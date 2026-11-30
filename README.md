@@ -2,6 +2,8 @@
 
 A living ant farm for the phone browser: one HTML file, a canvas, no build step.
 
+**Play it:** https://srp1612.github.io/ant-colony-simulation/ (on a phone, use Share → Add to Home Screen to install it; it then works offline). Every push to `main` redeploys the site, so merge only tested work.
+
 | Who | Owns |
 |---|---|
 | The Keeper | Direction, play-testing, final say |
@@ -26,5 +28,9 @@ A living ant farm for the phone browser: one HTML file, a canvas, no build step.
 2. Paste Gemini's whole reply (one or several ```json blocks) into **Paste asset pack** → Apply.
 3. If the game lists problems, **Copy problems for Gemini** and send them back.
 4. When happy, save the pack JSON as `assets.json` here and commit.
+
+## Releasing
+
+GitHub Pages serves `main` as-is. For a release: merge, run the tests, bump `VERSION` in `sw.js` (so installed copies update), rebuild `dist/Ant_Colony_Simulation.html` for anyone who wants a single offline file, then push.
 
 See `REVIEW.md` for the v1.1 review and the roadmap.
