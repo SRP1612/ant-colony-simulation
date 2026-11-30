@@ -15,8 +15,10 @@ const GOLDEN=path.join(__dirname,'golden.json');
 
 // Canonical text of a snapshot: typed arrays become their bytes in hex; the camera is view state, not sim, so it is left out.
 // This function also runs inside the page, so it must not use Node APIs.
-function canon(snap){
-  delete snap.cams;
+// v1.5: run and F (save.js, the resume state a load used to miss) are left out too, so the v1.4 hashes still apply; the
+// drift test (drift.js) hashes the whole snapshot.
+function canon(snap,all){
+  delete snap.cams;if(!all){delete snap.run;delete snap.F}
   const H='0123456789abcdef';
   return JSON.stringify(snap,(k,v)=>{
     if(!ArrayBuffer.isView(v))return v;
