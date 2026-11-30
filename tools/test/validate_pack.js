@@ -15,7 +15,9 @@ const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[
     return{problems:document.querySelector('#packErr').textContent,status:document.querySelector('#packStatus').textContent}},pack);
   console.log('STATUS: '+res.status);console.log(res.problems?res.problems:'PROBLEMS: none');
   // sprite sheet preview canvas from the control sheet
-  const prev=await pg.$('#preview');if(prev)await prev.screenshot({path:path.join(outDir,'preview.png')});
+  // the preview lives in the collapsed control sheet: open it for the shot, then close it and undo the scroll the screenshot causes
+  const prev=await pg.$('#preview');if(prev){await pg.evaluate(()=>{document.querySelector('#packDlg').hidden=true;document.querySelector('#sheet').classList.add('open')});await new Promise(r=>setTimeout(r,400));
+    await prev.screenshot({path:path.join(outDir,'preview.png')});await pg.evaluate(()=>{document.querySelector('#sheet').classList.remove('open');for(const el of[document.querySelector('#stage'),document.querySelector('#sheet'),document.scrollingElement])if(el)el.scrollTop=0})}
   for(const [sp,bi] of [['harvester','forest'],['leafcutter','jungle'],['fire','desert']]){
     await pg.evaluate((sp,bi)=>{const A=window.antsim;document.querySelector('#packDlg').hidden=true;A.setSpeed(0);A.S.map='S';A.init('balanced',{species:sp,biome:bi});for(let i=0;i<1800*3;i++)A.tick(1/30)},sp,bi);
     for(const v of['S','U']){await pg.evaluate(v=>{const A=window.antsim,s=A.state;A.setView(v);const c=s.cams[v];c.z=4;if(v==='U'){const h=s.CH[2];c.px=h.cx;c.py=h.cy}else{c.px=s.W/2;c.py=Math.round(s.H*.56)}},v);

@@ -1,6 +1,6 @@
-// Offline cache for when the app is self-hosted (the claude.ai viewer does not run service workers).
+﻿// Offline cache for when the app is self-hosted (the claude.ai viewer does not run service workers).
 // Bump VERSION with every release so installed copies pick up the new game instead of keeping the old one forever.
-const VERSION='1.1.0',C='antsim-'+VERSION,F=['./','./index.html','./manifest.json','./icon.svg','./assets.json'];
+const VERSION='1.2.0',C='antsim-'+VERSION,F=['./','./index.html','./manifest.json','./icon.svg','./assets.json'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('antsim-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Network first for the game files (so updates arrive), cache as the offline fallback; everything else (fonts) cache first.

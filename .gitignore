@@ -3,3 +3,5 @@ tools/test/*.png
 tools/test/*.json
 !tools/test/package.json
 tools/test/pack_shots/
+tools/gemini/ingame_shots/
+tools/test/*.txt
