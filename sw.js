@@ -7,10 +7,13 @@ const F=['./','./index.html','./manifest.json','./icon.svg','./assets.json','./s
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('antsim-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Network first for the game files (so updates arrive), cache as the offline fallback; everything else (fonts) cache first.
+// v1.7: offline, an address with a query (?seed=… world links, ?worker=1) falls back to the cached file without it,
+// and any page navigation falls back to the cached index.html.
+const offline=req=>caches.match(req).then(r=>r||caches.match(req,{ignoreSearch:true})).then(r=>r||(req.mode==='navigate'?caches.match('./index.html'):undefined));
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url),own=u.origin===location.origin;
   if(own&&u.pathname.includes('/docs/'))return;   // the booklet (a 5 MB PDF) stays out of the offline cache
-  if(own)e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request)));
+  if(own)e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>offline(e.request)));
   else e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{if(n.ok||n.type==='opaque'){const cp=n.clone();caches.open(C).then(c=>c.put(e.request,cp))}return n})));
 });

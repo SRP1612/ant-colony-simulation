@@ -105,7 +105,8 @@ function applyWorld(m){
   s.props=m.props||[];s.shade=m.shade||null;   // v1.4 worldgen
   s.ug=ugUnpack(m.ug);ugIn=[];   // v1.5 underground
   s.col=m.col;s.rival=m.rival;s.CH=m.CH;s.events=m.events;s.hist=m.hist;s.evDirty=true;s.dprogV=0;
-  resetMirror();for(const k of ['ants','rivals','brood','aphids','corpses','sdec','uFood','beetles','spiders','pits','webs','worms','spots'])s[k]=[];
+  resetMirror();for(const k of ['ants','rivals','brood','aphids','corpses','sdec','uFood','beetles','spiders','pits','webs','worms','spots','repletes','sprouts'])s[k]=[];
+  s.beacon=null;   // v1.7: repletes, sprouts and the Keeper beacon come with the frames
   frameIn=null;wSrc.world();
   hooks.alloc();hooks.paintSurface();hooks.paintUnder();
   if(m.kind==='restored')hooks.restored({cams:m.cams});else hooks.newColony();
@@ -126,7 +127,7 @@ export function pump(){
 }
 /* pause (and a hidden page), the view, the overlay switch: sent when they change */
 function syncPage(){
-  const p=!!page.paused||document.hidden,v=page.view,ov=!!S.overlay;
+  const p=!!page.paused||document.hidden,v=page.split?'B':page.view,ov=!!S.overlay;   // v1.7: 'B' = both panes (split view)
   if(sent.p!==p){sent.p=p;post({t:'pause',v:p})}
   if(sent.v!==v||sent.ov!==ov){sent.v=v;sent.ov=ov;post({t:'view',v,overlay:ov})}
 }
@@ -151,7 +152,7 @@ export function startWorker(url,save){
 /* ---------------- one interface for the page ---------------- */
 /* a command: runs here in local mode, in the worker otherwise (fire and forget; the effects come back as usual) */
 export function cmd(name,...args){
-  if(!mode.worker)return CMD[name](...args);
+  if(!mode.worker){const f=CMD[name];return typeof f==='function'?f(...args):undefined}   // a command this sim doesn't have yet does nothing
   if(name==='init')post({t:'aspect',v:hooks.aspect()});
   post({t:'cmd',name,args});
 }
@@ -177,7 +178,8 @@ export function restoreSave(d){
 /* the Stats panel's and the alerts' counts */
 export const summary=()=>mode.worker?(last&&last.sum||null):sumLocal();
 /* the inspector: which entity, and its rows (worker mode: the latest the worker sent, null until it has) */
-export function inspectTarget(o){if(o&&(o.kind==='prop'||o.kind==='ug'))o=null;if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}   // props are inspected on the page
+const PAGE_INSP=new Set(['prop','ug','chamber','rival_nest','replete']);
+export function inspectTarget(o){if(o&&PAGE_INSP.has(o.kind))o=null;if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}   // props, buried things, chambers, the rival nest and repletes are inspected on the page
 export function inspectRows(o){
   if(!mode.worker)return inspectInfo(o);
   const r=last&&last.insp;return r&&r.key===kindOf(o)+':'+o.id?r:null;

@@ -4,10 +4,11 @@ import {cmd,getSaveRecord,getSnapshot,log as logEvent,restoreSave} from '../brid
 import {packSave,unpackSave} from '../sim/savefile.js';
 import {checkSave} from '../sim/save.js';
 import {BIO,sim,SPC} from '../sim/state.js';
-import {$,esc} from './dom.js';
+import {$} from './dom.js';
 import {toast} from './hud.js';
 import {syncMap,syncPred,syncSeason,syncSliders} from './sheet.js';
 import {fmtT} from './stats.js';
+import {openSetupForSlot} from './title.js';
 /* ===================== persistence: five IndexedDB save slots ===================== */
 const IDB={db:null,
   open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{try{const r=indexedDB.open('antsim',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
@@ -92,27 +93,13 @@ async function slotAction(k,act,btn){
     try{await IDB.del('data'+k);await IDB.del('meta'+k)}catch(e){}
     const nm=slotMeta[k]&&slotMeta[k].name;delete slotMeta[k];if(k===activeSlot)setActive(null);toast(`Deleted ${nm||'colony'}`);renderSlots();return;
   }
-  if(act==='new'){if(occupied&&!arm(btn,'new'+k,'Tap again to replace'))return;openNew(k);return}
+  if(act==='new'){if(occupied&&!arm(btn,'new'+k,'Tap again to replace'))return;$('#slotsDlg').hidden=true;openSetupForSlot(k);return}   // v1.7: the title screen's full setup
   if(act==='export'){exportSlot(k);return}
   if(act==='import'){openImport(k);return}
 }
-/* ---- new colony: name + map + scenario ---- */
-let newSlot=1,newMap='S',newPreset='balanced',newSpecies='harvester',newBiome='forest';
-const newMapBtns=[...document.querySelectorAll('#newMap button')];
-$('#newPresets').innerHTML=Object.entries(PRESETS).map(([key,p])=>`<button data-k="${key}">${esc(p.name)}<small>${esc(p.desc)}</small></button>`).join('');
-const presetBtns=[...document.querySelectorAll('#newPresets button')];
-const segFill=(id,T,get,set)=>{const el=$(id);el.innerHTML=Object.entries(T).map(([key,v])=>`<button data-v="${key}">${esc(v.short)}<small>${esc(v.sub)}</small></button>`).join('');
-  const bs=[...el.querySelectorAll('button')];bs.forEach(b=>b.addEventListener('click',()=>{set(b.dataset.v);sync()}));
-  const sync=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===get())));$('#newSpDesc').textContent=`${SPECIES[newSpecies].desc} ${BIOMES[newBiome].desc}`};return sync};
-const syncNewSp=segFill('#newSpecies',SPECIES,()=>newSpecies,v=>{newSpecies=v}),syncNewBi=segFill('#newBiome',BIOMES,()=>newBiome,v=>{newBiome=v});
+/* ---- new colony: the title screen's setup (title.js) founds it here ---- */
 const NAMES=['Oak Hollow','Mossbank','Fern Gully','Pebble Reach','Rootstead','Clover Mound','Bramble Deep','Acorn Rise'];
-function openNew(k){
-  newSlot=k;newMap=S.map;newPreset='balanced';newSpecies=sim.col.species;newBiome=sim.col.biome;syncNewSp();syncNewBi();
-  newMapBtns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===newMap)));presetBtns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===newPreset)));
-  const used=new Set(Object.values(slotMeta).map(m=>m.name));$('#newName').value=NAMES.find(n=>!used.has(n))||`Colony ${k}`;
-  $('#newTitle').textContent=`New colony in slot ${k}`;$('#newDlg').hidden=false;
-}
-/* founds a colony and saves it in a slot (the New colony dialog and the title screen). o: {slot,name,map,preset,species,biome}
+/* founds a colony and saves it in a slot (the title screen's New colony). o: {slot,name,map,preset,species,biome}
    and, from the title screen, optional starting conditions: season ('Spring'..'Winter' starts there; seasons still turn),
    aggr (rival aggression %), predators (bool), seed (uint32: the same seed and settings give the same world) */
 const START={Spring:.02,Summer:.27,Autumn:.52,Winter:.77};
@@ -202,13 +189,7 @@ export async function bootSlots(){
 export function setup(){
 $('#openSlots').addEventListener('click',async()=>{if(activeSlot)await saveSlot(activeSlot,true);renderSlots();$('#slotsDlg').hidden=false});
 $('#slotsClose').addEventListener('click',()=>{$('#slotsDlg').hidden=true});
-newMapBtns.forEach(b=>b.addEventListener('click',()=>{newMap=b.dataset.v;newMapBtns.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
-presetBtns.forEach(b=>b.addEventListener('click',()=>{newPreset=b.dataset.k;presetBtns.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
-$('#newClose').addEventListener('click',()=>{$('#newDlg').hidden=true});
-$('#newStart').addEventListener('click',async()=>{
-  const name=await foundColony({slot:newSlot,name:$('#newName').value,map:newMap,preset:newPreset,species:newSpecies,biome:newBiome});
-  $('#newDlg').hidden=true;$('#slotsDlg').hidden=true;toast(`${name} founded`);
-});
+$('#ioClose').addEventListener('click',()=>{$('#ioDlg').hidden=true});
 $('#ioFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();$('#ioTxt').value=t;e.target.value='';doImport()});
 (async()=>{try{dlNS=window.claude&&claude.use?await claude.use('downloads'):null}catch(e){dlNS=null}})();
 /* ---- auto-save: every 30 s and whenever the app is hidden ---- */

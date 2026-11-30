@@ -297,7 +297,29 @@ body.photo #stage{border-bottom:0}
 @media (min-width:460px){.tsArtFrame{width:min(392px,100%)}#tsSetup .seg{gap:6px}#tsSetup .segMap button,#tsSetup .segSlot button{font-size:13.5px;padding:4px 2px}#tsSetup .segMap small,#tsSetup .segSlot small{font-size:11px}}
 @media (max-height:620px){.tsBox{gap:10px;padding:12px}.tsArtFrame{width:min(224px,100%)}.tsLogo{gap:6px}}
 @media (prefers-reduced-motion:reduce){.tsMenu button,.tsMenu a,#tsSetup .seg button{transition:none}}
+#tsDaily{grid-column:1/-1;min-height:52px;font-size:16px;border-color:#8a6a2a;background:linear-gradient(180deg,#4a3618 0%,#33240f 100%)}
+#tsDaily:hover{border-color:var(--gold)}
+#tsDaily small{color:#f3d78a}
+#tsSetup .note.gold:not(:empty){border-left-color:var(--gold);color:#f3d78a;background:rgba(61,45,18,.6)}
+.seedRow{display:flex;gap:6px;align-items:stretch}
+.seedRow .txt{flex:1}
+.seedRow button{flex:none;min-height:44px;font-size:13px;padding:0 10px}
+#tsSetup .seg2#tsSpecies button{min-height:52px}
 /* ===== end title screen ===== */
+/* ===== v1.7 keeper tools: split view, sandbox lab, inspector controls, postcard snapshot ===== */
+#splitHud[aria-pressed=true]{background:rgba(27,18,12,.85);border-color:var(--moss);color:var(--moss)}
+#inspBody .ictl{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#inspBody .ictl[hidden]{display:none}
+#inspBody .ictl .seg{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#inspBody .ictl button{min-height:38px;padding:0 2px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inspBody .ictl .go{background:var(--berry);border-color:#ff8f74;color:#fff;font-weight:700}
+#inspBody .ictl .go:disabled{opacity:.5;cursor:default}
+#inspBody .ictl small{font-size:12px;color:var(--mute);line-height:1.3}
+.labGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.labGrid[hidden]{display:none}
+.labGrid button{font-size:14px;padding:0 6px}
+#snapMode{grid-template-columns:repeat(2,minmax(0,1fr));flex:none}
+#snapMode button{font-size:14px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -318,7 +340,7 @@ body.photo #stage{border-bottom:0}
         <div class="sparkFoot" id="spFoot"></div>
       </div>
       <div id="statsBody"></div>
-      <button id="copyStats">Copy telemetry snapshot</button>
+      <div class="row2"><button id="copyStats">Copy telemetry</button><button id="shareWorld">Share world link</button></div>
       </div>
     </div>
     <div id="legend"><span><i style="background:#46a0ff"></i>Home</span><span><i style="background:#ffce40"></i>Food</span><span><i style="background:#ff4030"></i>Alarm</span><span><i style="background:#b07cff"></i>Rival</span></div>
@@ -330,6 +352,7 @@ body.photo #stage{border-bottom:0}
     <div id="hudIcons">
       <button id="goalsBtn" class="icon" aria-label="Goals"><svg viewBox="0 0 8 8"><rect x="1" y="0" width="6" height="3" fill="#f1c75b"/><rect x="0" y="1" width="1" height="2" fill="#f1c75b"/><rect x="7" y="1" width="1" height="2" fill="#f1c75b"/><rect x="2" y="3" width="4" height="1" fill="#f1c75b"/><rect x="3" y="4" width="2" height="2" fill="#c99a3a"/><rect x="2" y="6" width="4" height="2" fill="#c99a3a"/><rect x="2" y="1" width="1" height="1" fill="#fff3c4"/></svg><b id="goalsN">0/0</b></button>
       <button id="muteBtn" class="icon" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 8 8" id="muteIcon"></svg></button>
+      <button id="splitHud" class="icon" aria-label="Split view: surface above, underground below" aria-pressed="false"><svg viewBox="0 0 8 8"><rect x="0" y="0" width="8" height="3" fill="#93b85c"/><rect x="0" y="3" width="8" height="1" fill="#f1c75b"/><rect x="0" y="4" width="8" height="4" fill="#8a6440"/><rect x="2" y="5" width="4" height="1" fill="#2b1b10"/><rect x="3" y="4" width="1" height="1" fill="#2b1b10"/></svg></button>
     </div>
     <button id="fitBtn" hidden>Fit view</button>
     <div id="jump" role="group" aria-label="Jump to a chamber" hidden><button data-r="queen">Queen</button><button data-r="nursery">Nursery</button><button data-r="granary">Granary</button><button data-r="midden">Midden</button></div>
@@ -383,12 +406,23 @@ body.photo #stage{border-bottom:0}
       <button id="packReset" class="full">Back to placeholders</button>
       <h2 class="sub">Display &amp; feel</h2>
       <div class="row3"><button id="hapticBtn" aria-pressed="true">Haptics on</button><button id="photoBtn2">Photo mode</button><button id="snapBtn">Snapshot</button></div>
+      <button id="splitBtn" class="full" aria-pressed="false" style="margin-top:8px">Split view off</button>
+      <p class="note">Split view shows the surface above and the underground below; touch either half to work in it.</p>
       <p class="note">Haptics only work on phones that support web vibration (most Android phones; not iPhone).</p>
       <div class="row2"><button id="autoSlowBtn" aria-pressed="true">Auto-slow on</button><button id="coachAgain">Show the tips again</button></div>
       <p class="note">Auto-slow drops 8× and 16× to 2× when something serious happens: an outbreak, a flood, starvation, a raid.</p>
       <!-- the instruction booklet (docs/booklet/, built by tools/booklet/build.js) -->
       <a id="bookletLink" href="docs/booklet/" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;font:500 15px var(--px);color:var(--ink);background:var(--frame2);border:2px solid var(--edge);border-radius:6px;text-decoration:none">Instruction booklet</a>
       <button id="toTitle" class="full" style="margin-top:8px">Title screen</button>
+      <h2 class="sub">Sandbox lab</h2>
+      <button id="labBtn" class="full" aria-expanded="false" aria-controls="labGrid">Open sandbox tools</button>
+      <div id="labGrid" class="labGrid" hidden>
+        <button data-lab="workers">+20 Ants</button><button data-lab="meat">Drop meat</button>
+        <button data-lab="beetle">Spawn beetle</button><button data-lab="spider">Wolf spider</button>
+        <button data-lab="worm">Earthworm</button><button data-lab="pasture">Aphid patch</button>
+        <button data-lab="pit">Antlion pit</button><button data-lab="clear_rain">Clear storm</button>
+      </div>
+      <p class="note">Keeper experiments. Using any of them marks this colony (Sandbox) in Stats; things appear where the surface view is looking.</p>
     </section>
   </div>
   <div id="dock">
@@ -399,7 +433,7 @@ body.photo #stage{border-bottom:0}
       <button class="tool uTool" data-tool="carve" aria-pressed="false" hidden><svg viewBox="0 0 8 8"><rect x="0" y="0" width="8" height="8" fill="#8a6440"/><rect x="1" y="3" width="6" height="2" fill="#2b1b10"/><rect x="5" y="1" width="2" height="2" fill="#2b1b10"/><rect x="6" y="0" width="1" height="1" fill="#d9c09a"/></svg><span>Carve</span></button>
       <button class="tool uTool" data-tool="block" aria-pressed="false" hidden><svg viewBox="0 0 8 8"><rect x="0" y="3" width="8" height="2" fill="#2b1b10"/><rect x="2" y="1" width="4" height="6" fill="#a07850"/><rect x="3" y="2" width="1" height="1" fill="#c9a27a"/><rect x="5" y="5" width="1" height="1" fill="#6e4e30"/></svg><span>Block</span></button>
       <button class="tool uTool" data-tool="temp" aria-pressed="false" hidden><svg viewBox="0 0 8 8" id="tempIcon"><rect x="3" y="0" width="2" height="6" fill="#ff9a3c"/><rect x="2" y="5" width="4" height="3" fill="#ff9a3c"/><rect x="3" y="1" width="1" height="3" fill="#ffd9a8"/></svg><span id="tempLbl">Warm</span></button>
-      <button class="tool" data-tool="nudge" aria-pressed="false"><svg viewBox="0 0 8 8"><rect x="3" y="3" width="2" height="2" fill="#ff5a44"/><rect x="3" y="0" width="2" height="2" fill="#ff5a44"/><rect x="3" y="6" width="2" height="2" fill="#ff5a44"/><rect x="0" y="3" width="2" height="2" fill="#ff5a44"/><rect x="6" y="3" width="2" height="2" fill="#ff5a44"/></svg><span>Nudge</span></button>
+      <button class="tool" data-tool="nudge" aria-pressed="false"><svg viewBox="0 0 8 8" id="nudgeIcon"><rect x="3" y="3" width="2" height="2" fill="#ff5a44"/><rect x="3" y="0" width="2" height="2" fill="#ff5a44"/><rect x="3" y="6" width="2" height="2" fill="#ff5a44"/><rect x="0" y="3" width="2" height="2" fill="#ff5a44"/><rect x="6" y="3" width="2" height="2" fill="#ff5a44"/></svg><span id="nudgeLbl">Nudge</span></button>
       <button class="tool" id="tRain"><svg viewBox="0 0 8 8"><rect x="1" y="0" width="6" height="2" fill="#9aa6b2"/><rect x="1" y="3" width="1" height="2" fill="#7fb6ff"/><rect x="4" y="4" width="1" height="2" fill="#7fb6ff"/><rect x="6" y="3" width="1" height="2" fill="#7fb6ff"/><rect x="2" y="6" width="1" height="2" fill="#7fb6ff"/></svg><span id="rainLbl">Rainburst</span></button>
       <button class="tool" id="tTrails" aria-pressed="true"><svg viewBox="0 0 8 8"><rect x="0" y="6" width="2" height="1" fill="#46a0ff"/><rect x="2" y="5" width="2" height="1" fill="#46a0ff"/><rect x="4" y="3" width="2" height="1" fill="#ffce40"/><rect x="6" y="1" width="2" height="1" fill="#ffce40"/></svg><span id="trailsLbl">Trails</span></button>
     </div>
@@ -420,25 +454,6 @@ body.photo #stage{border-bottom:0}
     <div id="goalsList" class="gList"></div>
   </div>
 </div>
-<div id="newDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="newTitle">
-  <div class="dlgBox">
-    <div class="dlgHead"><h2 id="newTitle">New colony</h2><button id="newClose">Cancel</button></div>
-    <div class="scroll1">
-      <label class="lab2" for="newName">Name</label>
-      <input id="newName" class="txt" maxlength="28" autocomplete="off">
-      <div class="lab2">Map size</div>
-      <div class="seg segMap" id="newMap"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button><button data-v="XL">XL<small>Meadow</small></button><button data-v="XXL">XXL<small>Woodland</small></button></div>
-      <div class="lab2">Species</div>
-      <div class="seg seg3" id="newSpecies"></div>
-      <div class="lab2">Biome</div>
-      <div class="seg seg3" id="newBiome"></div>
-      <p class="note" id="newSpDesc"></p>
-      <div class="lab2">Scenario</div>
-      <div id="newPresets" class="presets"></div>
-    </div>
-    <button id="newStart" class="primary full">Found the colony</button>
-  </div>
-</div>
 <!-- title screen (v1.6): shown at launch; src/ui/title.js -->
 <div id="titleScr" hidden role="dialog" aria-modal="true" aria-labelledby="titleH">
   <div class="tsBox">
@@ -449,18 +464,20 @@ body.photo #stage{border-bottom:0}
     <div id="tsMain" class="tsMenu">
       <button id="tsContinue" class="primary" hidden>Continue<small id="tsContMeta"></small></button>
       <button id="tsNew">New colony<small>Choose the map and how it starts</small></button>
+      <button id="tsDaily">Daily terrarium<small id="tsDailyMeta">Today's world, the same for everyone</small></button>
       <button id="tsSlots">Saved colonies</button>
       <a id="tsBook" href="docs/booklet/" target="_blank" rel="noopener">Instruction booklet</a>
     </div>
     <div id="tsSetup" hidden>
       <div class="dlgHead"><h2>New colony</h2><button id="tsBack">Back</button></div>
       <div class="scroll1">
+        <p class="note gold" id="tsSetupNote"></p>
         <label class="lab2" for="tsName">Name</label>
         <input id="tsName" class="txt" maxlength="28" autocomplete="off">
         <div class="lab2">Map size</div>
         <div class="seg segMap" id="tsMap"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button><button data-v="XL">XL<small>Meadow</small></button><button data-v="XXL">XXL<small>Woodland</small></button></div>
         <div class="lab2">Species</div>
-        <div class="seg seg3" id="tsSpecies"></div>
+        <div class="seg seg2" id="tsSpecies"></div>
         <div class="lab2">Biome</div>
         <div class="seg seg3" id="tsBiome"></div>
         <p class="note" id="tsSpDesc"></p>
@@ -474,7 +491,7 @@ body.photo #stage{border-bottom:0}
         <div class="lab2">Predators</div>
         <div class="seg seg2" id="tsPred"><button data-v="1">On<small>Spiders and antlions</small></button><button data-v="0">Off<small>A safer start</small></button></div>
         <label class="lab2" for="tsSeed">World seed <span class="note">blank for a new world; share a seed to share a world</span></label>
-        <input id="tsSeed" class="txt" maxlength="20" autocomplete="off" placeholder="Random" inputmode="text">
+        <div class="seedRow"><input id="tsSeed" class="txt" maxlength="20" autocomplete="off" placeholder="Random" inputmode="text"><button id="tsShare">Share link</button></div>
         <div class="lab2">Save in slot</div>
         <div class="seg segSlot" id="tsSlot"></div>
         <p class="note" id="tsSlotNote"></p>
@@ -495,6 +512,7 @@ body.photo #stage{border-bottom:0}
 <div id="snapDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="snapTitle">
   <div class="dlgBox">
     <div class="dlgHead"><h2 id="snapTitle">Snapshot</h2><button id="snapClose">Close</button></div>
+    <div class="seg" id="snapMode" role="group" aria-label="Snapshot kind"><button id="snapCur" aria-pressed="true">Current view</button><button id="snapPost" aria-pressed="false">Postcard (both views)</button></div>
     <p class="note">Download it, or press and hold the picture to save it to your photos.</p>
     <img id="snapImg" alt="Snapshot of the colony">
     <button id="snapDl">Download PNG</button>
