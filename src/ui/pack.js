@@ -55,7 +55,7 @@ export function drawPreview(){
   const pc=$('#preview'),d=Math.min(3,window.devicePixelRatio||1),Wd=(pc.clientWidth||320)*d,s=Math.round(9*d),pad=6*d;
   const base={queen:5,soldier:3.7,rival_soldier:3.7,worker:3,callow:3,rival_worker:3,entrance:3.2,entrance_plugged:3.2,rival_entrance:3.2,beetle:3.7,alate:4.4,aphid:1.4,meat:1.4,leafcutter_worker:3,fire_worker:3,worm:3,leaf:1.3,fungus_garden:1.4,cactus_fruit:1.4,root:1,spider:4.4,antlion_pit:3,web:3,leafcutter_soldier:3.7,fire_soldier:3.7,leafcutter_queen:5,fire_queen:5};
   let x=pad,y=pad,rowH=0;const pos=[];
-  for(const kk of [...ANT_KEYS,...ITEM_KEYS]){
+  for(const kk of [...ANT_KEYS,...ITEM_KEYS]){if(kk==='title_art')continue;   // the title banner is too big for the strip
     const sp=SpriteManager.spr[kk],sz=(sp?Math.max(sp.w,sp.h)/3:(base[kk]||1))*s,cw=Math.max(sz,s*1.4)+pad*2;
     if(x+cw>Wd-pad){x=pad;y+=rowH;rowH=0}
     pos.push([kk,x+cw/2,y+sz/2+pad]);x+=cw;rowH=Math.max(rowH,sz+pad*2);
