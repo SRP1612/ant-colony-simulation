@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ant Colony Booklet</title>
+<meta name="description" content="The instruction booklet for Ant Colony Simulation, a living ant farm for the phone browser.">
+<meta name="theme-color" content="#2a1c12">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="booklet.css">
+</head>
+<body>
+<!--
+  SOURCE OF THE INSTRUCTION BOOKLET (also the web version). Edit this file, then rebuild from the repo root:
+    node tools/booklet/shots.js     only when the game looks different: retakes every picture
+    node tools/booklet/build.js     fills the generated blocks, renders Ant_Colony_Simulation_Booklet.pdf, checks every page fits
+  The tables between the gen:NAME and /gen:NAME comment markers, and every span.ver, are rewritten by build.js from
+  the game code (sw.js VERSION, src/config.js, src/sim/goals.js, src/ui/goals.js). Marker positions (data-at) come
+  from shots/layout.json. Edit text outside those blocks only.
+-->
+<div class="screenbar"><span>Ant Colony Simulation · booklet for v<span class="ver">1.4.0</span></span><span><a href="Ant_Colony_Simulation_Booklet.pdf" download>Download PDF</a> <a class="alt" href="../../">Play</a></span></div>
+
+<!-- ============ COVER ============ -->
+<section class="page cover" id="cover">
+  <div class="top"><span>INSTRUCTION BOOKLET</span><span>VER <span class="ver">1.4.0</span></span></div>
+  <div class="hero"><img src="shots/cover.jpg" alt="Harvester ants on a food trail beside their nest">
+    <div class="title"><div class="tagline">A living ant farm in your pocket</div>
+      <div class="big">Ant</div><div class="big g">Colony</div><div class="sim">SIMULATION</div></div>
+    <div class="burst">3 species!<br>5 map sizes!<br>Spiders!</div>
+    <div class="sprites"><img class="spr" src="sprites/fire_soldier.png" alt=""><img class="spr" src="sprites/worker.png" alt=""><img class="spr q" src="sprites/queen.png" alt=""><img class="spr" src="sprites/leafcutter_worker.png" alt=""><img class="spr" src="sprites/alate.png" alt=""></div>
+  </div>
+  <div class="bot"><span>1 PLAYER</span><span>★</span><span>TOUCH CONTROLS</span><span>★</span><span>5 SAVE SLOTS</span></div>
+</section>
+
+<!-- ============ WELCOME ============ -->
+<section class="page roomy" id="welcome" data-toc="Welcome, Keeper">
+  <header class="band walnut"><div class="kick">Please read before playing</div><h1>Welcome, Keeper</h1></header>
+  <div class="body">
+    <p class="lead">Thank you for choosing <b>ANT COLONY SIMULATION</b>. Please read this booklet before you play, and keep it somewhere safe for later (a phone is a fine place).</p>
+    <p>There are no levels and no bosses. You are the keeper of a living ant farm: ants who forage, dig, raise brood, milk aphids and fight, all on their own, every one of them making its own small decisions. You can feed them, flood them, tunnel for them and watch what they build. You can't control them, and that's the fun of it.</p>
+    <div class="dark"><b>IMPORTANT ANT ADVISORY.</b> This game contains anywhere from a few dozen ants to about three thousand at a time. Some of them will die of old age, hunger, disease, beetles, spiders, antlions, rivals, floods and falling ceilings. Their sisters will carry them to the midden. This is normal ant behaviour. No real ants were harmed in the making of this software.</div>
+    <h2>Handling your colony</h2>
+    <ul class="dots">
+      <li>Your colony lives on your device. It saves itself every 30 seconds and whenever you leave the app.</li>
+      <li>Simulated ants do not need water, but they do notice when you make it rain.</li>
+      <li>Do not leave a colony at 16× in a drought and walk away. You have been warned.</li>
+      <li>Best enjoyed on a phone held upright, with the sound on. The forest really does sound like a forest.</li>
+      <li>Times in this booklet are <b>sim time</b>: at 1× a sim second is a real second; at 8× it flies by eight times as fast.</li>
+    </ul>
+    <div class="hint"><span class="lab">KEEPER'S HINT</span>In a hurry? The one-page <b>Quick Start</b> is on page <span data-ref="quick">4</span>. Played v1.2 before? Everything new is on page <span data-ref="new">5</span>.</div>
+  </div>
+</section>
+
+<!-- ============ CONTENTS ============ -->
+<section class="page" id="contents">
+  <header class="band walnut"><div class="kick">Table of</div><h1>Contents</h1></header>
+  <div class="body"><nav class="toc" id="toc"></nav></div>
+</section>
+
+<!-- ============ QUICK START ============ -->
+<section class="page" id="quick" data-toc="Quick Start">
+  <header class="band moss"><div class="kick">One page, then go play</div><h1>Quick Start</h1></header>
+  <div class="body">
+    <div class="side r">
+      <ol class="keyed">
+        <li><b>Open the game</b> at <span class="px">srp1612.github.io/ant-colony-simulation</span>. Share → <b>Add to Home Screen</b> gives it an icon and offline play.</li>
+        <li><b>Your first colony</b>, Oak Hollow, is founded for you in save slot 1: Harvester ants in a temperate forest, Balanced Backyard scenario, Small map.</li>
+        <li><b>Follow the coach.</b> Three steps at the bottom of the screen: flip to Underground, tap an ant, drop some seeds. Skip it any time.</li>
+        <li><b>Watch.</b> Foragers find food, nurses raise brood, excavators dig. Tap any ant to see what it's doing.</li>
+        <li><b>Help a little.</b> The tool dock at the bottom: Seeds, Rock, Nudge, Rainburst and Trails on the surface; Carve, Block and Warm/Cool underground.</li>
+        <li><b>Chase goals.</b> The trophy button counts your colony's 16 goals. Tap it for hints.</li>
+        <li><b>Mind the alerts.</b> A red banner means trouble (a flood, a raid, starvation). Tap it to open Stats.</li>
+        <li><b>Speed up.</b> The pill at the bottom right: Pause, 0.5× up to 16×.</li>
+        <li><b>Swipe up</b> the Controls handle for sliders, maps, seasons, predators, sound and saves.</li>
+      </ol>
+      <div class="stack"><div class="phone"><img src="shots/coach.jpg" alt="The first-run coach at the bottom of the screen"></div><div class="cap">The coach, step 1 of 3</div></div>
+    </div>
+    <div class="hint"><span class="lab">THE GOLDEN RULE</span>A full granary is a happy colony. Food keeps the queen laying, and the queen is the colony.</div>
+  </div>
+</section>
+
+<!-- ============ WHAT'S NEW ============ -->
+<section class="page" id="new" data-toc="What's New Since v1.2">
+  <header class="band berry"><div class="kick">For returning keepers</div><h1>What's New</h1><span class="tag">v1.2 → v<span class="ver">1.4.0</span></span></header>
+  <div class="body">
+    <div class="cols">
+      <div class="stack">
+        <div><h3>Goals, alerts &amp; a coach</h3><p>16 goals per colony behind a trophy button, alert banners for real trouble, and a three-step coach on first run. <span class="small">p. <span data-ref="goals"></span></span></p></div>
+        <div><h3>A soundscape</h3><p>Living ambience for each biome, underground, rain and night. Sounds pan left and right. New Volume and Ambience sliders. <span class="small">p. <span data-ref="sound"></span></span></p></div>
+        <div><h3>Predators</h3><p>Wolf spiders hunt lone foragers, antlion pits wait in the sand, webs snag the careless. A Predators switch turns them off. <span class="small">p. <span data-ref="pred"></span></span></p></div>
+        <div><h3>Day, night &amp; weather</h3><p>The light follows the 4-minute day: dusk, dark nights, grey overcast and slanting rain. <span class="small">p. <span data-ref="year"></span></span></p></div>
+        <div><h3>Species soldiers &amp; queens</h3><p>Leafcutter and fire ant colonies now have their own soldiers and queens. <span class="small">p. <span data-ref="species"></span></span></p></div>
+      </div>
+      <div class="stack">
+        <div><h3>A smarter inspector</h3><p>Tap an ant to see its <b>caste</b> (its body) and its <b>job</b> (what it's doing now), plus age, energy and load. Rivals show their health. <span class="small">p. <span data-ref="cast"></span></span></p></div>
+        <div><h3>XL &amp; XXL maps</h3><p>Two new sizes, 192 and 256 cells wide, with colonies of 1,000 to 3,000 ants and a minimap. <span class="small">p. <span data-ref="big"></span></span></p></div>
+        <div><h3>Generated worlds</h3><p>Every colony's surface is generated from its seed: logs, stones, pebbles, twigs, leaf litter, toadstools and grass that change with the seasons. <span class="small">p. <span data-ref="world"></span></span></p></div>
+        <div><h3>Faster, smaller saves</h3><p>The simulation runs in its own thread, so drawing never waits. Saves are compressed (an XXL colony: 8.5 MB down to about 1.9 MB). <span class="small">p. <span data-ref="save"></span></span></p></div>
+        <div><h3>A speed pill</h3><p>Pause and every speed are one tap away at the bottom right of the glass.</p></div>
+      </div>
+    </div>
+    <div class="hint"><span class="lab">FIXED IN THIS BOOKLET</span>The v1.2 booklet got a few things wrong. Chambers cap at 4 of each kind <i>in total</i>; heat spots last 60 <i>sim</i> seconds; egg to adult takes about a minute only in ideal conditions; the nuptial flight can happen in autumn; rivals raid only at 25% aggression or more; and the root and collapse rules are spelled out properly on page <span data-ref="soil"></span>.</div>
+  </div>
+</section>
+
+<!-- ============ STORY ============ -->
+<section class="page roomy" id="story" data-toc="The Story So Far">
+  <header class="band earth"><div class="kick">Chapter one</div><h1>The Story So Far</h1></header>
+  <div class="body">
+    <div class="side r">
+      <div class="stack">
+        <p class="lead">Beneath the moss of a quiet backyard, a single queen has sealed herself into a chamber of cool soil. Around her, thirty-six workers wait for orders that will never come.</p>
+        <p>Ants don't take orders. Each one smells the ground, follows what its sisters left behind, and does the next useful thing: carry a seed, dig a grain of soil, feed a larva, bite an intruder.</p>
+        <p>Out of a thousand tiny choices, a colony appears. Trails form between the nest and the best food. Tunnels branch into nurseries, granaries and middens. Soldiers gather at the entrance when trouble comes.</p>
+        <p>But the world beyond the crater is not kind. Rain floods the shafts. Beetles prowl the leaf litter. At night a wolf spider creeps in from the edge of the map, and in the sand an antlion waits at the bottom of its pit. Dry soil gives way. And across the clearing, a rival colony is growing too.</p>
+      </div>
+      <div class="stack"><div class="phone"><img src="shots/nest_old.jpg" alt="A ten-minute-old nest in cross-section"></div><div class="cap">Ten minutes in: the nest so far</div></div>
+    </div>
+    <div class="dark" style="text-align:center"><span class="px" style="font-size:15px;color:var(--gold)">YOUR JOB</span><br>Keep the queen laying. Keep the colony growing. Survive the seasons.</div>
+  </div>
+</section>
+
+<!-- ============ BOOTING UP ============ -->
+<section class="page" id="boot" data-toc="Getting Started">
+  <header class="band walnut"><div class="kick">Booting up</div><h1>Getting Started</h1></header>
+  <div class="body">
+    <div class="side">
+      <div class="stack"><div class="phone crop"><img src="shots/slots.jpg" alt="The Colonies screen with five save slots"></div><div class="cap">Colonies: five save slots</div></div>
+      <div class="stack">
+        <div><h2>1 Open the game</h2><p>Open the link in your phone's browser. Add it to your home screen for a full-screen game with its own icon that also works offline.</p></div>
+        <div><h2>2 Your first colony</h2><p>The very first time, <b>Oak Hollow</b> is founded in slot 1: Harvester ants, temperate forest, Balanced Backyard, on a Small map. The coach walks you through three first steps.</p></div>
+        <div><h2>3 Coming back</h2><p>Next time, the colony you were playing loads by itself, right where you left it.</p></div>
+        <div><h2>4 The Colonies menu</h2><p>Tap the stacked-cards button at the top right (or Colonies in the Controls sheet). Each card shows species, biome, map, season, ants, food, sim time and when it was saved.</p></div>
+      </div>
+    </div>
+    <table class="tbl">
+      <tr><th>Button</th><th>What it does</th></tr>
+      <tr><td>Load</td><td>Switch to that colony (the one you're playing is saved first)</td></tr>
+      <tr><td>Save now / Save here</td><td>Save the current colony in its own slot, or copy it into another</td></tr>
+      <tr><td>New colony</td><td>Found a fresh colony in that slot (page <span data-ref="found"></span>)</td></tr>
+      <tr><td>Export / Import</td><td>Back a colony up as a .json file, or bring one back into an empty slot</td></tr>
+      <tr><td>Delete</td><td>Erase the slot</td></tr>
+    </table>
+    <p class="small">Anything that overwrites or erases a slot asks you to <b>tap twice</b> within 3 seconds.</p>
+  </div>
+</section>
+
+<!-- ============ FOUNDING ============ -->
+<section class="page" id="found" data-toc="Founding a Colony">
+  <header class="band moss"><div class="kick">Start a new game</div><h1>Founding a Colony</h1></header>
+  <div class="body">
+    <div class="side">
+      <div class="stack"><div class="phone crop"><img src="shots/newcol.jpg" alt="The New colony dialog"></div><div class="cap">Leafcutters in the jungle, coming up</div></div>
+      <div class="stack">
+        <p>Tap <b>New colony</b> on any slot card, make five choices, then tap <b>Found the colony</b>.</p>
+        <table class="tbl wrap">
+          <tr><th>Choice</th><th>Options</th></tr>
+          <tr><td>Name</td><td>Up to 28 letters. One is suggested.</td></tr>
+          <tr><td>Map size</td><td>Five sizes, below.</td></tr>
+          <tr><td>Species</td><td>Harvester · Leafcutter · Fire ants (p. <span data-ref="species"></span>)</td></tr>
+          <tr><td>Biome</td><td>Forest · Desert · Jungle (p. <span data-ref="biomes"></span>)</td></tr>
+          <tr><td>Scenario</td><td>Sets the four sliders and the starting season (p. <span data-ref="strategy"></span>)</td></tr>
+        </table>
+      </div>
+    </div>
+    <!-- gen:maps -->
+    <table class="tbl num"><tr><th>Map</th><th>Width</th><th>Colony scale</th></tr>
+      <tr><td>Small · Terrarium</td><td>64 cells</td><td>×1</td></tr>
+      <tr><td>Medium · Backyard</td><td>96 cells</td><td>×1</td></tr>
+      <tr><td>Large · Forest floor</td><td>128 cells</td><td>×1</td></tr>
+      <tr><td>XL · Meadow</td><td>192 cells</td><td>×1.5</td></tr>
+      <tr><td>XXL · Woodland</td><td>256 cells</td><td>×2</td></tr></table>
+    <!-- /gen:maps -->
+    <p class="small">The height follows your screen's shape. XL and XXL grow much bigger colonies (p. <span data-ref="big"></span>).</p>
+    <p>Every colony starts with a queen, 36 workers (54 on XL, 72 on XXL), 5 soldiers (14 in Rival Turf War, at least 7 for fire ants), 15 brood and five ready-dug chambers: the queen's chamber, two nurseries, a granary (a fungus garden for leafcutters) and a midden.</p>
+    <div class="hint"><span class="lab">KEEPER'S HINT</span>New to ant-keeping? Harvester + Forest + Balanced Backyard on a Medium map. Leafcutters need damp soil; fire ants burn through food; the desert is hard work for anyone.</div>
+  </div>
+</section>
+
+<!-- ============ GLASS: SURFACE ============ -->
+<section class="page" id="glass" data-toc="The Glass: Surface">
+  <header class="band gold"><div class="kick">Know your screen</div><h1>The Glass</h1></header>
+  <div class="body">
+    <div class="side" style="grid-template-columns:236px 1fr">
+      <div class="phone anno"><img src="shots/surface.jpg" alt="The surface view with its controls numbered">
+        <i class="mk" data-at="surface.stats" style="left:3.6%;top:1.8%">1</i><i class="mk" data-at="surface.flip" style="left:63.5%;top:1.8%">2</i><i class="mk" data-at="surface.goals" style="left:73.3%;top:9.6%">3</i><i class="mk" data-at="surface.col" style="left:86.6%;top:9.6%">4</i><i class="mk" data-at="surface.photo" style="left:73.3%;top:15.5%">5</i><i class="mk" data-at="surface.mute" style="left:86.6%;top:15.5%">6</i><i class="mk" data-at="surface.legend" style="left:3.6%;top:76.0%">7</i><i class="mk" data-at="surface.speed" style="left:82.0%;top:73.8%">8</i><i class="mk" data-at="surface.handle" style="left:3.6%;top:81.1%">9</i><i class="mk" data-at="surface.dock" style="left:3.6%;top:85.3%">10</i></div>
+      <div class="stack">
+        <p>The screen is the glass of your ant farm. It shows one of two views: the <b>Surface</b>, looking down on the ground around the nest, or the <b>Underground</b>, a side-on slice through the soil.</p>
+        <ol class="keyed">
+          <li><b>Stats</b>: ants and food at a glance. Tap for the panel.</li>
+          <li><b>Flip</b>: turn the farm over to the other view.</li>
+          <li><b>Goals</b>: how many of the 16 you've reached.</li>
+          <li><b>Colonies</b>: your five save slots.</li>
+          <li><b>Photo mode</b>: hide everything but the glass.</li>
+          <li><b>Mute</b>.</li>
+          <li><b>Legend</b>: the scent colours (Trails on).</li>
+          <li><b>Speed</b>: tap for Pause, 0.5×, 1×, 2×, 4×, 8×, 16×.</li>
+          <li><b>Controls handle</b>: swipe or tap for the sheet.</li>
+          <li><b>Tool dock</b>: it changes with the view.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="small">Zoomed in? A <b>Fit view</b> button zooms back out, and a <b>minimap</b> appears in the corner (p. <span data-ref="big"></span>). Alerts and goal cards drop in at the top; the coach and tool hints sit just above the dock.</p>
+  </div>
+</section>
+
+<!-- ============ GLASS: UNDERGROUND ============ -->
+<section class="page" id="glassU" data-toc="The Glass: Underground">
+  <header class="band earth"><div class="kick">Flip the farm</div><h1>Underground</h1></header>
+  <div class="body">
+    <div class="side r" style="grid-template-columns:1fr 236px">
+      <div class="stack">
+        <p>Flip, and you're looking at the nest in cross-section: the sky strip and the mound at the top, then soil bands down to the deep sand. Every tunnel and chamber is drawn as it is dug.</p>
+        <ol class="keyed">
+          <li><b>Jump strip</b>: Queen, Nursery, Granary (Garden for leafcutters), Midden. Tap again to visit the next chamber of that kind.</li>
+          <li><b>Chamber labels</b>, with each chamber's temperature. The brood chamber is marked <i>(brood)</i>.</li>
+          <li><b>Heat legend</b> (Heat on): chambers tinted cold blue to hot orange around 27°C, the brood's favourite.</li>
+          <li><b>Underground tools</b>: Carve, Block, Warm/Cool, Nudge, Rain, Heat.</li>
+        </ol>
+        <div class="hint"><span class="lab">TRY IT!</span>Tap a nurse carrying a pupa. The inspector says where she's taking it, and why: to the nursery closest to 27°C.</div>
+      </div>
+      <div class="stack"><div class="phone anno"><img src="shots/under.jpg" alt="The underground view">
+        <i class="mk" data-at="under.jump" style="left:3.6%;top:7.9%">1</i><i class="mk" style="left:28%;top:22%">2</i><i class="mk" data-at="under.legendU" style="left:3.6%;top:76.0%">3</i><i class="mk" data-at="under.dock" style="left:3.6%;top:85.3%">4</i></div><div class="cap">Four minutes into Oak Hollow</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HANDS ON ============ -->
+<section class="page" id="tools" data-toc="Touch Controls &amp; Tools">
+  <header class="band berry"><div class="kick">Hands on</div><h1>Touch &amp; Tools</h1></header>
+  <div class="body">
+    <table class="tbl">
+      <tr><th>Touch</th><th>What it does</th></tr>
+      <tr><td>Tap</td><td>Inspect an ant, rival, beetle, spider or antlion pit (a worm underground), or a log, stone or toadstool</td></tr>
+      <tr><td>Drag</td><td>Pan the camera (with no tool picked)</td></tr>
+      <tr><td>Pinch</td><td>Zoom up to 8× (a mouse wheel works too); Fit view zooms out</td></tr>
+      <tr><td>Drag + tool</td><td>Paint with the tool. Tap the tool again (or Done on its hint) to put it down</td></tr>
+    </table>
+    
+    <div class="cols">
+      <div class="stack">
+        <h2>Surface</h2>
+        <div class="phone dock"><img src="shots/dock_S.jpg" alt="Surface tools"></div>
+        <p><b>Seeds</b>: tap or drag to scatter seed. Tap the button again for <b>Berries</b> (sugary, worth more). Not right on the entrance.</p>
+        <p><b>Rock</b>: 3×3 pebbles that block paths and scent. Start a stroke on a rock to erase. Drop rock on an <b>antlion pit</b> to fill it in. Logs and stones can't be moved.</p>
+        <h2>Both views</h2>
+        <p><b>Nudge</b>: startles workers within 6 cells (soldiers stand firm) and, on the surface, lays alarm scent and scatters rivals.</p>
+        <p><b>Rainburst / Rain</b>: a 20-second storm. Trails wash down to a fifth, about half the aphids are swept away, and the entrance may flood.</p>
+      </div>
+      <div class="stack">
+        <h2>Underground</h2>
+        <div class="phone dock"><img src="shots/dock_U.jpg" alt="Underground tools"></div>
+        <p><b>Carve</b>: dig tunnels by hand.</p>
+        <p><b>Block</b>: cave tunnels in, 3×3 at a time (never the entrance or the queen). The colony digs the shortest bypass round it.</p>
+        <p><b>Warm / Cool</b>: a heat spot that lasts 60 sim seconds and warms or cools chambers within 12 cells by up to 9°C. Tap the button again to swap. Up to 8 at once.</p>
+        <p><b>Trails / Heat</b>: show or hide the scent overlay (surface) or chamber heat (underground).</p>
+        <div class="hint"><span class="lab">TRY IT!</span>Block the main shaft and watch the excavators dig round it.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTROL SHEET ============ -->
+<section class="page" id="sheet" data-toc="The Controls Sheet">
+  <header class="band walnut"><div class="kick">Swipe up</div><h1>Controls</h1></header>
+  <div class="body">
+    <div class="side">
+      <div class="stack"><div class="phone crop"><img src="shots/sheet1.jpg" alt="The Controls sheet"></div><div class="phone crop"><img src="shots/sheet2.jpg" alt="The lower half of the Controls sheet"></div></div>
+      <div class="stack">
+        <h2>Colony controls</h2>
+        <table class="tbl wrap">
+          <tr><td>Food spawn rate</td><td>How often new food appears</td></tr>
+          <tr><td>Pheromone decay</td><td>Slow: rigid highways. Fast: chaotic foraging</td></tr>
+          <tr><td>Soil moisture / rain</td><td>Dry and crumbly, or wet with showers</td></tr>
+          <tr><td>Rival aggression</td><td>At 0% rival ants never fight. They raid you only at 25% or more</td></tr>
+        </table>
+        <h2>Time &amp; place</h2>
+        <ul class="dots">
+          <li><b>Sim speed</b>: 0.5× to 16× (also on the speed pill).</li>
+          <li><b>Map size</b>: tap a size twice to found a new colony at that size. The old one stays saved in its slot.</li>
+          <li><b>Season</b>: Auto cycles the year; or hold Spring, Summer, Autumn or Winter.</li>
+          <li><b>Predators</b>: spiders and antlion pits on or off.</li>
+          <li><b>Pause</b>, and <b>Reset colony</b> (tap twice): same species, biome and scenario, a new colony.</li>
+        </ul>
+        <h2>Art &amp; sound pack</h2>
+        <p>A preview of every sprite; <b>Copy brief for Gemini</b> and <b>Paste asset pack</b> to try new art; a menu to play any of the 34 sound events; <b>Volume</b> and <b>Ambience</b>; <b>Back to placeholders</b>.</p>
+        <h2>Display &amp; feel</h2>
+        <p><b>Haptics</b>, <b>Photo mode</b>, <b>Snapshot</b> (a PNG of the glass), <b>Auto-slow</b> (p. <span data-ref="alerts"></span>), <b>Show the tips again</b>, and a link to this booklet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GOALS ============ -->
+<section class="page" id="goals" data-toc="Goals">
+  <header class="band gold"><div class="kick">Milestones</div><h1>Goals</h1><span class="tag">16 per colony</span></header>
+  <div class="body">
+    <div class="side r" style="grid-template-columns:1fr 128px">
+      <div class="stack">
+        <p>Every colony has the same 16 goals. They are reached on their own as the colony grows: you can only help. Each pops a gold card with a chime; tap it or the trophy for the list, with three to aim for <b>Up next</b>.</p>
+        <p class="small">Goals belong to the colony and save with it. Loading an old colony files what it already did, quietly.</p>
+      </div>
+      <div class="phone"><img src="shots/goals.jpg" alt="The Goals panel" style="aspect-ratio:390/300;object-fit:cover;object-position:50% 40%"></div>
+    </div>
+    <!-- gen:goals -->
+    <table class="tbl wrap compact"><tr><th>Goal</th><th>How to help</th></tr>
+      <tr><td>Bring home 100 food</td><td>Foragers lay food trails home. Drop seeds near the nest to help them.</td></tr>
+      <tr><td>Dig a new chamber</td><td>A crowded nest digs: as the colony grows, excavators carve a new room.</td></tr>
+      <tr><td>Milk the aphids</td><td>Ants stroke aphids in the green pastures for honeydew.</td></tr>
+      <tr><td>Carve a tunnel by hand</td><td>Underground, pick Carve and drag through 20 cells of soil.</td></tr>
+      <tr><td>Fill the granary</td><td>Store food up to the granary’s limit. A bigger colony digs more granaries.</td></tr>
+      <tr><td>Grow to 100 ants</td><td>A stocked granary keeps the queen laying.</td></tr>
+      <tr><td>Swarm a beetle</td><td>Beetles wander in from the edges. Too tough for one ant, but not for a crowd.</td></tr>
+      <tr><td>See off a spider</td><td>Wolf spiders hunt lone foragers at night. Soldiers and crowds can drive one off.</td></tr>
+      <tr><td>Ride out a storm</td><td>In heavy rain workers plug the entrance, or the tunnels flood. Try a Rainburst.</td></tr>
+      <tr><td>Survive the first winter</td><td>Winter has almost no food: fill the granary in autumn.</td></tr>
+      <tr><td>First nuptial flight</td><td>A big, well-fed colony raises winged alates in spring and summer; they fly after rain.</td></tr>
+      <tr><td>Survive a rival raid</td><td>Rivals raid at 25%+ aggression. Soldiers meet them at the entrance.</td></tr>
+      <tr><td>March on the rivals</td><td>With 6+ soldiers and a bigger colony, your ants raid the rival nest.</td></tr>
+      <tr><td>Grow to 200 ants</td><td>Nurseries near 27°C raise brood fastest. Use Warm or Cool on them.</td></tr>
+      <tr><td>Defeat the rival colony</td><td>Win skirmishes and raids until their crater collapses.</td></tr>
+      <tr><td>Reach year III</td><td>Keep the colony going through two full years.</td></tr></table>
+    <!-- /gen:goals -->
+  </div>
+</section>
+
+<!-- ============ ALERTS & STATS ============ -->
+<section class="page narrow" id="alerts" data-toc="Alerts &amp; Stats">
+  <header class="band berry"><div class="kick">Keeping watch</div><h1>Alerts &amp; Stats</h1></header>
+  <div class="body">
+    <div class="side">
+      <div class="stack"><div class="phone crop"><img src="shots/alert.jpg" alt="An alert banner above a goal card"></div><div class="phone crop"><img src="shots/stats.jpg" alt="The Stats panel"></div></div>
+      <div class="stack">
+        <p>When something needs you, a banner drops in with a warning tone, and the Stats button gets a red dot. Tap the banner to open Stats. <b>Alerts</b> (red) are serious; <b>Heads up</b> (gold) is just news.</p>
+        <!-- gen:alerts -->
+    <table class="tbl wrap"><tr><th>Banner</th><th>When</th></tr>
+          <tr><td><span style="color:#c0392b">!</span> Disease outbreak</td><td>Disease reached 30%. Clear corpses, give the midden room</td></tr>
+          <tr><td><span style="color:#c0392b">!</span> The nest is flooding</td><td>Rain is pouring down the open entrance</td></tr>
+          <tr><td><span style="color:#c0392b">!</span> The colony is starving</td><td>The granary is empty and workers are weakening</td></tr>
+          <tr><td><span style="color:#c0392b">!</span> The queen has stopped laying</td><td>No eggs for a minute outside winter. The card says why</td></tr>
+          <tr><td><span style="color:#c0392b">!</span> A ceiling is cracking</td><td>A wide chamber in dry soil is about to fall in</td></tr>
+          <tr><td><span style="color:#c0392b">!</span> Rival raid incoming</td><td>A rival raid column is marching on your nest</td></tr>
+          <tr><td><span style="color:#9a6a10">·</span> Entrance plugged</td><td>Workers sealed the entrance against heavy rain</td></tr>
+          <tr><td><span style="color:#9a6a10">·</span> Midday heat</td><td>Desert noon above 40°C: foragers shelter</td></tr>
+          <tr><td><span style="color:#9a6a10">·</span> Fungus garden withering</td><td>Leafcutters: the fungus garden is failing</td></tr></table>
+    <!-- /gen:alerts -->
+        <p class="small"><b>Auto-slow</b> (on by default): a red alert at 8× or 16× drops the speed to 2×.</p>
+      </div>
+    </div>
+    <h2>The Stats panel</h2>
+    <p>Six key numbers: <b>Ants</b>, <b>Food</b>, <b>Brood</b>, <b>Disease</b>, <b>Moisture</b>, <b>Season</b>, each red in danger; then <b>Recent events</b>. <b>More details</b> adds sparklines (drag across one to read it), the full table and <b>Copy telemetry snapshot</b>.</p>
+  </div>
+</section>
+
+<!-- ============ CAST ============ -->
+<section class="page" id="cast" data-toc="Meet the Colony">
+  <header class="band moss"><div class="kick">The cast</div><h1>Meet the Colony</h1></header>
+  <div class="body">
+    <p>Every ant has a <b>caste</b>, the body it was born with, and a <b>job</b>, what it's doing now. Every 3 seconds the colony rebalances jobs by age: the youngest nurse (about one per three brood, up to 40% of workers), then excavators (one when there's nothing to dig, 15% when crowded or rain is coming), then foragers; the oldest ~8% scout.</p>
+    <div class="cast"><img class="spr" src="sprites/queen.png" alt=""><div><b>QUEEN</b>: lays every egg, never leaves her chamber, never dies of old age. She lays only while the stores hold food and she has energy; nurses feed her. Meat makes her lay faster.</div></div>
+    <div class="cast"><img class="spr" src="sprites/callow.png" alt=""><div><b>CALLOW</b>: a worker in her first 45 seconds, pale amber. She darkens as she ages.</div></div>
+    <div class="cast"><img class="spr" src="sprites/worker.png" alt=""><div><b>WORKER</b> (minor), four jobs. <b>Nurse</b>: moves brood to the best nursery, feeds the queen, carries the dead to the midden. <b>Excavator</b>: digs, hauls soil to the mound, plugs the entrance in heavy rain, fills known antlion pits. <b>Forager</b>: follows trails to food and milks aphids. <b>Scout</b>: wanders far off the trails for new food.</div></div>
+    <div class="cast"><img class="spr" src="sprites/soldier.png" alt=""><div><b>SOLDIER</b> (major): big head, bigger bite, 2.5× the health. Job: <b>Guard</b>: the entrance, aphid pastures, fights and raids. 10% of the brood hatch as soldiers (fire ants 18%).</div></div>
+    <div class="cast"><img class="spr" src="sprites/alate.png" alt=""><div><b>ALATE</b>: a winged queen or male, reared by big, well-fed colonies in spring and summer. It waits near the entrance for the nuptial flight.</div></div>
+    <div class="side r" style="grid-template-columns:1fr 170px">
+      <p class="small">Workers live about 7 to 12 sim minutes, soldiers 9 to 14; disease ages them faster, and a starving ant weakens before it dies. Tap any ant to read its card: <b>Caste</b>, <b>Job</b>, <b>Age</b>, <b>Energy</b>, <b>Carrying</b>, <b>Doing</b>, <b>Where</b>. Turn on <b>Follow</b> to ride along.</p>
+      <div class="phone"><img src="shots/insp.jpg" alt="The inspector card on a forager" style="aspect-ratio:1;object-fit:cover;object-position:top"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SPECIES ============ -->
+<section class="page" id="species" data-toc="Species Select">
+  <header class="band berry"><div class="kick">Choose your ants</div><h1>Species Select</h1><span class="tag">P1</span></header>
+  <div class="body">
+    <div class="cols3">
+      <div class="card"><div class="art"><img class="spr" src="sprites/worker.png" alt=""><img class="spr" src="sprites/soldier.png" alt=""><img class="spr" src="sprites/queen.png" alt=""></div><h3>Harvester</h3><div class="sub">Seed gatherers</div>
+        <div class="bars" data-bars="harvester"></div><p class="small">The classic. Gathers seeds, berries, cactus fruit, meat and honeydew into a dry granary. Steady and forgiving.</p></div>
+      <div class="card"><div class="art"><img class="spr" src="sprites/leafcutter_worker.png" alt=""><img class="spr" src="sprites/leafcutter_soldier.png" alt=""><img class="spr" src="sprites/leafcutter_queen.png" alt=""></div><h3>Leafcutter</h3><div class="sub">Fungus farmers</div>
+        <div class="bars" data-bars="leafcutter"></div><p class="small">Snip leaves (<i>snip!</i>) and feed them to a fungus garden, which grows the colony's food. They leave seeds alone. Keep the soil damp.</p></div>
+      <div class="card"><div class="art"><img class="spr" src="sprites/fire_worker.png" alt=""><img class="spr" src="sprites/fire_soldier.png" alt=""><img class="spr" src="sprites/fire_queen.png" alt=""></div><h3>Fire ants</h3><div class="sub">Raiders</div>
+        <div class="bars" data-bars="fire"></div><p class="small">20% faster, brood grows 30% quicker, nearly 1 in 5 hatch as soldiers, and they bite 50% harder. They raid often, and they're always hungry (30% more).</p></div>
+    </div>
+    <p class="small">Worker, soldier and queen of each species, as drawn by the art pack. Rival colonies are always a cool blue-black species of their own.</p>
+    <div class="dark"><b>FUNGUS GARDEN TROUBLE.</b> A leaf fragment is worth 1.3, and the garden turns stored leaves into food at 1.4×. The garden withers when the soil dries below about 6% moisture, the midden overflows, or disease passes 45%. Below 35% health the alert sounds; a withering garden grows less. Fix the cause and it recovers.</div>
+    <div class="hint"><span class="lab">PRO TIP!</span>Fire ants win wars but empty the granary. Pair them with high food, or a scenario like Rival Turf War.</div>
+  </div>
+</section>
+
+<!-- ============ BIOMES ============ -->
+<section class="page" id="biomes" data-toc="The Three Biomes">
+  <header class="band moss"><div class="kick">Choose your world</div><h1>The Three Biomes</h1></header>
+  <div class="body">
+    <div class="cols3">
+      <div class="stack"><div class="phone crop2"><img src="shots/biome_forest.jpg" alt="Temperate forest"></div><div class="cap">Temperate forest</div></div>
+      <div class="stack"><div class="phone crop2"><img src="shots/biome_desert.jpg" alt="Arid desert"></div><div class="cap">Arid desert</div></div>
+      <div class="stack"><div class="phone crop2"><img src="shots/biome_jungle.jpg" alt="Tropical jungle"></div><div class="cap">Tropical jungle</div></div>
+    </div>
+    <p><b>Temperate forest.</b> Moss, leaf litter, fallen logs and mild seasons. Seeds and berries, aphid pastures, the odd beetle, and a few antlion pits in the sandy patches. The baseline the others are measured against.</p>
+    <p><b>Arid desert.</b> Sun-baked sand over red sandstone, stone outcrops and sparse scrub. No berries, but one food find in four is a ripe cactus fruit. Summer middays reach 48°C: above 40°C foragers shelter underground until it drops below 37°C. Antlion pits everywhere; spiders are rare. Dry sand is crumbly, so wide shallow chambers can fall in (p. <span data-ref="soil"></span>).</p>
+    <p><b>Tropical jungle.</b> Emerald moss and wet black humus. Heavy monsoons flood the entrance. Aphids and leaves everywhere, beetles twice as often, more spiders, toadstools after every shower, and waste rots into disease faster. No antlions.</p>
+    <table class="tbl num">
+      <tr><th></th><th>Forest</th><th>Desert</th><th>Jungle</th></tr>
+      <tr><td>Rain</td><td>×1</td><td>×0.2</td><td>×2.3</td></tr>
+      <tr><td>Aphids</td><td>×1</td><td>×0.15</td><td>×1.7</td></tr>
+      <tr><td>Beetles</td><td>×1</td><td>×0.5</td><td>×2</td></tr>
+      <tr><td>Spiders / antlion pits</td><td>×1 / ×0.6</td><td>×0.3 / ×3</td><td>×1.7 / none</td></tr>
+      <tr><td>Disease</td><td>×1</td><td>×0.7</td><td>×1.6</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ THE WORLD ABOVE ============ -->
+<section class="page" id="world" data-toc="Generated Worlds">
+  <header class="band earth"><div class="kick">No two backyards alike</div><h1>Generated Worlds</h1></header>
+  <div class="body">
+    <p>Every colony's surface is generated from its <b>seed</b>: the ground's patches of moss and litter, and the terrain props on top, placed to suit the biome. The same seed always makes the same world, and a save stores only what has changed since.</p>
+    <div class="side">
+      <div class="stack"><div class="phone"><img src="shots/prop.jpg" alt="Inspecting a fallen log" style="aspect-ratio:1;object-fit:cover;object-position:top"></div><div class="cap">Tap a prop to read about it</div></div>
+      <table class="tbl wrap">
+        <tr><th>Prop</th><th>What it does</th></tr>
+        <tr><td><img class="spr" src="sprites/log.png" alt="" style="height:16px"> Fallen log</td><td>An obstacle: ants walk round. Cool shade (60%). Forest and jungle</td></tr>
+        <tr><td><img class="spr" src="sprites/stone.png" alt="" style="height:16px"> Flat stone</td><td>An obstacle with a little shade. All biomes, most in the desert</td></tr>
+        <tr><td>Pebbles, twig</td><td>Scenery: ants clamber over</td></tr>
+        <tr><td>Leaf litter</td><td>Shade on hot days. Not food. Thickens every autumn</td></tr>
+        <tr><td>Toadstools</td><td>Sprout after rain near logs and damp ground; fade in a couple of minutes (at once in a frost). Not in the desert</td></tr>
+        <tr><td>Grass tuft</td><td>A sliver of shade. Dries in autumn (and the desert summer), greens in spring</td></tr>
+      </table>
+    </div>
+    <p>Nothing is ever walled off: the generator checks that the entrance, the rival nests and all food can be reached. Logs and stones can't be moved, even with the Rock tool.</p>
+    <div class="hint"><span class="lab">DID YOU KNOW?</span>Above 36°C, ants on the surface tire faster in the sun. Standing in shade beside a log or under leaf litter spares them.</div>
+  </div>
+</section>
+
+<!-- ============ ABOVE GROUND ============ -->
+<section class="page" id="above" data-toc="Life on the Surface">
+  <header class="band moss"><div class="kick">Above ground</div><h1>On the Surface</h1></header>
+  <div class="body">
+    <div class="cols">
+      <div class="stack">
+        <h2>Following the scent</h2>
+        <p>Ants find their way by smell. Turn on <b>Trails</b> to see it:</p>
+        <ul class="dots">
+          <li><b style="color:#2f7fd8">Home</b>: laid on the way out, followed back.</li>
+          <li><b style="color:#b08a10">Food</b>: laid by ants carrying food. Strong trails become highways.</li>
+          <li><b style="color:#d03020">Alarm</b>: fights and danger. Workers avoid it; soldiers run to it.</li>
+          <li><b style="color:#8a5ad8">Rival</b>: the other colony's trails.</li>
+        </ul>
+        <p class="small">Scent fades (Pheromone decay) and rain washes it away.</p>
+        <h2>Aphid ranching</h2>
+        <p>Green aphids gather in pastures on the moss. Foragers stroke them for honeydew, and every third soldier guards the nearest pasture. Heavy rain, Rainbursts and winter thin them out; rival soldiers sometimes raid a pasture.</p>
+      </div>
+      <div class="stack">
+        <h2>The larder</h2>
+        <table class="tbl">
+          <tr><td><img class="spr" src="sprites/seed.png" alt="" style="height:16px"> Seed</td><td>1 food. Common</td></tr>
+          <tr><td><img class="spr" src="sprites/leaf.png" alt="" style="height:16px"> Leaf</td><td>1.3. Leafcutters only</td></tr>
+          <tr><td><img class="spr" src="sprites/berry.png" alt="" style="height:16px"> Berry</td><td>1.6. Sugary</td></tr>
+          <tr><td><img class="spr" src="sprites/honeydew.png" alt="" style="height:16px"> Honeydew</td><td>2. From aphids</td></tr>
+          <tr><td><img class="spr" src="sprites/cactus_fruit.png" alt="" style="height:16px"> Cactus fruit</td><td>2.2. Desert</td></tr>
+          <tr><td><img class="spr" src="sprites/meat.png" alt="" style="height:16px"> Meat</td><td>2.5. Prey; boosts laying</td></tr>
+        </table>
+        <p class="small">Food heaps are richest in autumn and nearly gone in winter. Big maps drop half their new food within reach of the nest.</p>
+      </div>
+    </div>
+    <div class="hint"><span class="lab">PRO TIP!</span>Drop a few berries along a path and you'll draw a food trail where you want it. Rocks make good dams for traffic.</div>
+  </div>
+</section>
+
+<!-- ============ BELOW GROUND ============ -->
+<section class="page" id="below" data-toc="Life Underground">
+  <header class="band earth"><div class="kick">Below ground</div><h1>Underground</h1></header>
+  <div class="body">
+    <div class="cols">
+      <div class="stack">
+        <h2>Chambers</h2>
+        <ul class="dots">
+          <li><b>Queen</b>: the royal chamber, deep and safe.</li>
+          <li><b>Nursery</b>: eggs, larvae, pupae. Nurses keep the brood in whichever nursery is closest to 27°C.</li>
+          <li><b>Granary</b> (<b>Fungus garden</b>): 5 food per cell.</li>
+          <li><b>Midden</b>: waste and the dead, 2 per cell (more on XL/XXL). Old refuse slowly composts.</li>
+        </ul>
+        <p>When a store runs short of room, the colony digs a new chamber and names it: Granary II, Midden III and so on. Waste comes first. The cap is <b>4 of each kind in total</b>, counting the starting ones (6 on XL, 8 on XXL). A chamber nobody needs yet becomes a <b>Spare chamber</b>.</p>
+        <h2>Digging</h2>
+        <p>Crowding drives digging, plus the odd exploratory tunnel. Every pellet goes up the shaft to the mound; the busiest single-file tunnels get widened. Sand digs fastest, clay slowest, damp soil faster than dry. No digging in winter.</p>
+      </div>
+      <div class="stack">
+        <div class="phone"><img src="shots/insp_u.jpg" alt="A nurse moving a pupa" style="aspect-ratio:390/330;object-fit:cover;object-position:top"></div>
+        <h2>Raising brood</h2>
+        <p>Egg (16 s), larva (24 s), pupa (16 s), adult: <b>about a minute, but only in ideal conditions</b>: at 27°C with a nurse in the room. Away from 27°C brood grows slower (as slow as a quarter speed); a larva with no nurse nearby grows at about a third. Meat in the diet speeds larvae up to 80%; fire ant brood is 30% quicker. Larvae eat from the stores. A larva starved for 25 s, or brood in water for 4 s, dies.</p>
+        <h2>Temperature</h2>
+        <p>Shallow chambers follow the weather; deep ones stay near 19°C. Wetter soil runs a little cooler. Use Warm and Cool to steer the brood, and Heat to see each chamber's temperature.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVING SOIL ============ -->
+<section class="page roomy" id="soil" data-toc="Earth, Water &amp; Roots">
+  <header class="band earth"><div class="kick">The living soil</div><h1>Earth &amp; Water</h1></header>
+  <div class="body">
+    <div class="cols">
+      <div class="stack">
+        <h2>Rain &amp; flooding</h2>
+        <p>In heavy rain (above 45%) excavators race to <b>plug the entrance</b> with soil; it reopens once the rain has been light for about 6 seconds. Water that gets in runs down and pools. Ants wade slowly and tire; brood left in water drowns.</p>
+        <h2>Cave-ins &amp; bypasses</h2>
+        <p>If a tunnel is cut, by your Block tool or a collapse, trapped ants flash red and excavators dig the shortest bypass round the rubble.</p>
+        <h2>Roots</h2>
+        <p>Woody roots creep down through the topsoil and loam (fewer in the desert, more in the jungle). Aphids on them drip <b>honeydew</b> into nearby tunnels. Roots right over or beside a chamber hold its ceiling up.</p>
+        <h2>Earthworms</h2>
+        <p>Worms burrow through deep soil (not in winter). When one breaks into a tunnel, workers swarm it; soldiers bite hardest. Win, and the colony gets a heap of meat. Take longer than 70 seconds and it wriggles away.</p>
+      </div>
+      <div class="stack">
+        <h2>Natural collapses: the exact rules</h2>
+        <p>Every 3 seconds the colony checks each chamber of 8 cells or more (never the Queen's chamber). A ceiling starts to <b>crack</b> when all of these are true:</p>
+        <ul class="dots">
+          <li>its widest row is more than <b>7 cells</b> (more than <b>6</b> for desert chambers in the top 40% of the soil);</li>
+          <li>no root grows inside it or just above or beside it;</li>
+          <li>the soil is dry: moisture under <b>15%</b>. A root within 4 cells counts as +6%, and deep desert sand as +12%.</li>
+        </ul>
+        <p>Cracks grow faster the wider and drier the room, and heal if things improve. Then it falls in: rubble drops, a packed pillar shores up the middle, and excavators clear the rest. The <b>A ceiling is cracking</b> alert warns you first.</p>
+        <div class="hint"><span class="lab">SAVE THE CEILING</span>Rain or a Rainburst dampens the soil. In the desert, keep chambers narrow or deep.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ UNDERGROUND WORLD (v1.5 placeholder) ============ -->
+<!-- UNDERGROUND WORLD: update this page when feat/underground (v1.5) merges.
+     Source of truth until then: handoff/v1.5_contract.md. Swap the "arriving" stamp for real rules and numbers
+     from src/world/ and src/sim/dig.js, and retake shots (tools/booklet/shots.js) to add an underground screenshot. -->
+<section class="page roomy" id="deep" data-toc="The Underground World">
+  <header class="band sky"><div class="kick">Coming up from below</div><h1>Underground World</h1><span class="tag">v1.5</span></header>
+  <div class="body">
+    <div><span class="stamp">ARRIVING IN v1.5</span></div>
+    <p>The soil is getting deeper. The next release fills it with things your diggers will run into. Here is what's planned; this page will be updated with the details once it lands.</p>
+    <div class="wip">
+      <table class="tbl wrap">
+        <tr><th>Find</th><th>What it means for the colony</th></tr>
+        <tr><td>Buried stone</td><td>Can't be dug: tunnels route round it</td></tr>
+        <tr><td>Boulder</td><td>A big buried rock deeper down, also undiggable</td></tr>
+        <tr><td>Fossil</td><td>An ammonite, bones or a fossil leaf. Scenery, and a find when the ants dig next to it (with a goal and an inspector card)</td></tr>
+        <tr><td>Root mass</td><td>A tangle of thick roots: slow to dig, and it holds the ceiling up (no cave-ins nearby)</td></tr>
+        <tr><td>Grub</td><td>A beetle grub curled in the soil: meat for the diggers who reach it</td></tr>
+        <tr><td>Clay lens</td><td>Slow to dig, and it holds water, so puddles pool above it</td></tr>
+      </table>
+    </div>
+    <p>Also in v1.5: rival colonies rebalanced for the big XL and XXL maps.</p>
+    <div class="hint"><span class="lab">KEEPER'S HINT</span>Root masses will be a desert keeper's best friend: dig the big rooms next to them.</div>
+  </div>
+</section>
+
+<!-- ============ THE TURNING YEAR ============ -->
+<section class="page" id="year" data-toc="Day, Night &amp; Seasons">
+  <header class="band sky"><div class="kick">The turning year</div><h1>Day &amp; Seasons</h1></header>
+  <div class="body">
+    <p>A day takes about <b>4 sim minutes</b>; a year about <b>9</b> (each season roughly 2¼). The light follows the sun: dusk, dark nights (when spiders hunt), grey skies and slanting rain in a storm. In the desert the hot middays matter most.</p>
+    <div class="cols3">
+      <div class="stack"><div class="phone crop2"><img src="shots/night.jpg" alt="Night"></div><div class="cap">Night</div></div>
+      <div class="stack"><div class="phone crop2"><img src="shots/rain.jpg" alt="Rain"></div><div class="cap">Rain</div></div>
+      <div class="stack"><div class="phone crop2"><img src="shots/autumn.jpg" alt="Autumn"></div><div class="cap">Autumn litter</div></div>
+    </div>
+    <table class="tbl wrap">
+      <tr><th>Season</th><th>What happens</th></tr>
+      <tr><td>Spring</td><td>Showers, good food, aphids waking. Alates may be reared.</td></tr>
+      <tr><td>Summer</td><td>Warm and busy. Aphids boom. Alates may be reared.</td></tr>
+      <tr><td>Autumn</td><td>The richest food of the year. Fill the stores! Leaves fall, grass dries.</td></tr>
+      <tr><td>Winter</td><td>Frost, almost no food. Seven foragers in eight huddle by the queen; she lays far less; aphids die back; no digging; no new spiders, beetles or worms. Waiting alates die off.</td></tr>
+    </table>
+    <div class="cols">
+      <div><h2>The nuptial flight</h2><p>A big, well-fed colony (90+ ants and 100+ food) raises winged alates in spring and summer. They gather at the entrance and wait. Soon after a heavy shower clears, they all take off together. <b>Fwoosh!</b> Any season but winter: waiting alates often fly in autumn.</p></div>
+      <div class="hint"><span class="lab">DID YOU KNOW?</span>Rainburst counts as rain. Waiting alates make showers five times likelier, too.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PREDATORS ============ -->
+<section class="page" id="pred" data-toc="Predators">
+  <header class="band violet"><div class="kick">Things that eat ants</div><h1>Predators</h1></header>
+  <div class="body">
+    <div class="side">
+      <div class="stack"><div class="phone sq"><img src="shots/spider.jpg" alt="A wolf spider beside its web"></div><div class="cap">A wolf spider and its web</div><div class="phone sq"><img src="shots/pit.jpg" alt="An antlion pit, inspected"></div><div class="cap">An antlion pit the colony knows</div></div>
+      <div class="stack">
+        <h2>Wolf spider</h2>
+        <p>Creeps in from the map's edge, five times likelier at night; common in the jungle, rare in the desert, never in winter. It stalks a <b>lone</b> forager off the trails and lunges. Ants on a busy trail or near the crater are safe in numbers.</p>
+        <p>Soldiers attack it on sight, and a crowd of three or more workers joins in. Two attackers for 3 seconds, or a badly hurt spider, drives it off; kill it and it's meat. A spider that eats twice goes home.</p>
+        <h2>Webs</h2>
+        <p>After a catch, and across trails at night, a spider may spin a web. It snags a passing ant for a couple of seconds (soldiers tear free faster) and breaks after three snags or two to three minutes.</p>
+        <h2>Antlion pits</h2>
+        <p>Sandy cones on bare ground, not moss: many in the desert, a few in the forest, none in the jungle. An ant that steps in may be caught (about 1 in 3; soldiers 1 in 12). Either way the colony <b>learns</b> the pit: for 90 seconds ants skirt the rim and mark it with alarm scent, and excavators carry soil to known pits near the nest until they're filled. Or fill one yourself with the <b>Rock</b> tool.</p>
+        <div class="dark"><b>PREDATORS OFF.</b> The switch in Controls removes every spider, web and pit at once.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHO'S WHO ============ -->
+<section class="page roomy" id="who" data-toc="Friends &amp; Foes">
+  <header class="band walnut"><div class="kick">Who's who</div><h1>Friends &amp; Foes</h1></header>
+  <div class="body">
+    <div class="cast"><img class="spr" src="sprites/rival_worker.png" alt=""><div><b>RIVAL COLONY</b> (blue-black): lives in its own crater across the clearing, competes for the same food and fights at the border. Its soldiers sometimes raid your aphids. See <b>Rival Sieges</b>.</div></div>
+    <div class="cast"><img class="spr" src="sprites/beetle.png" alt=""><div><b>BEETLE</b>: too tough for one ant. A lone worker raises the alarm, soldiers rush in, and a swarm brings it down into a heap of meat. Beetles heal slowly and leave after a couple of minutes if left alone. Not in winter.</div></div>
+    <div class="cast"><img class="spr" src="sprites/spider.png" alt=""><div><b>WOLF SPIDER</b> and <b>ANTLION</b>: see <b>Predators</b>.</div></div>
+    <div class="cast"><img class="spr" src="sprites/aphid.png" alt=""><div><b>APHIDS</b>: friends! Livestock that turns sap into honeydew. Heavy rain and winter thin them out.</div></div>
+    <div class="cast"><img class="spr" src="sprites/worm.png" alt=""><div><b>EARTHWORM</b>: harmless, but a lot of meat if your workers can pin one down underground.</div></div>
+    <div class="cast"><img class="spr" src="sprites/waste.png" alt=""><div><b>MOULD &amp; WASTE</b>: dead ants left lying for more than 25 seconds, or a midden over its room, breed disease. Disease shortens lives, kills the weak and slows laying; at 30% it's an outbreak. Clear the corpses, give the midden room, and it fades on its own.</div></div>
+    <div class="hint"><span class="lab">NEVER GIVE UP!</span>If the colony falls below ten ants, the queen raises a few new workers from her own body reserves, just as a real founding queen does. Feed them and the colony can bounce back.</div>
+  </div>
+</section>
+
+<!-- ============ RIVALS ============ -->
+<section class="page roomy" id="rivals" data-toc="Rival Sieges">
+  <header class="band berry"><div class="kick">War in the leaf litter</div><h1>Rival Sieges</h1></header>
+  <div class="body">
+    <div class="side r">
+      <div class="stack">
+        <h2>Strength &amp; morale</h2>
+        <p>The rival colony has its own food, population and morale. Its <b>strength</b> (in Stats) is its population boosted by morale. Hungry, battered rivals lose heart and stop growing.</p>
+        <h2>They raid you</h2>
+        <p>Only when <b>Rival aggression is 25% or more</b>, never in winter or rain, and only from a strong, confident rival. A raid column (up to a third of their colony) marches on your entrance (raid call + alert). Raiders try to carry off food from your granary. A plugged entrance keeps thieves out, and your soldiers rush to defend.</p>
+      </div>
+      <div class="stack"><div class="phone crop2"><img src="shots/raid.jpg" alt="A fire ant raid column at the rival crater"></div><div class="cap">Fire ants at the rival's door</div></div>
+    </div>
+    <h2>You raid them</h2>
+    <p>When your colony has at least <b>6 soldiers</b>, at least 30 ants and 1.6 times the rival's numbers, and a well-stocked granary, it may march on them (any aggression above 0%, not in winter or rain, at most every 4 minutes). Soldiers fight at the rival crater; foragers loot its stores. Fire ants raid twice as often, every 2 minutes 40 at most.</p>
+    <div class="cols">
+      <div class="dark"><b>VICTORY!</b> When the rival's numbers fall to zero, its crater collapses: DEFEATED. You get 5 sim minutes of peace. Then a new rival queen founds a nest in a different corner of the map, and it all starts again.</div>
+      <div class="hint"><span class="lab">PEACENIKS</span>Set Rival aggression to 0%: rival ants never fight and nobody raids. Beetles and spiders still bite.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BIG MAPS ============ -->
+<section class="page roomy" id="big" data-toc="Big Maps: XL &amp; XXL">
+  <header class="band gold"><div class="kick">Thinking big</div><h1>XL &amp; XXL</h1></header>
+  <div class="body">
+    <div class="side">
+      <div class="stack"><div class="phone anno"><img src="shots/xxl.jpg" alt="An XXL map zoomed in, with the minimap"><i class="mk" data-at="xxl.mini" style="left:79.0%;top:57.3%">M</i></div><div class="cap">XXL, zoomed in: the minimap (M)</div></div>
+      <div class="stack">
+        <p>The two biggest maps, <b>XL Meadow</b> (192 cells wide) and <b>XXL Woodland</b> (256), are built for colonies of thousands: about <b>1,000 ants</b> on XL and <b>2,500 to 3,000</b> on XXL.</p>
+        <p>On them everything scales up by the <b>colony scale</b> (×1.5 on XL, ×2 on XXL): a bigger founding colony, roomier chambers and more of each kind, more brood room, more food (half of it dropped within reach of the nest), more creatures, a bigger rival. While the granary is stocked the queen lays up to 3.4× faster on XL and 8× faster on XXL, so a hungry colony isn't outrun by its own brood.</p>
+        <h2>The minimap</h2>
+        <p>Zoom in on any map and a minimap appears in the bottom-right corner: the whole map, the part on screen as a box, both nests, food and creatures. Tap or drag it to jump there.</p>
+        <h2>Is my phone keeping up?</h2>
+        <p>The simulation runs in its own thread, so the glass stays smooth. If a big colony at 16× is too much, the Stats table says <i>running at about N×</i>.</p>
+      </div>
+    </div>
+    <div class="hint"><span class="lab">KEEPER'S HINT</span>Start an XXL colony at 4× and let it grow before you reach for 16×.</div>
+  </div>
+</section>
+
+<!-- ============ SAVING ============ -->
+<section class="page roomy" id="save" data-toc="Saving Your Colony">
+  <header class="band walnut"><div class="kick">Memory card not required</div><h1>Saving</h1></header>
+  <div class="body">
+    <div class="cols">
+      <div class="stack">
+        <h2>Automatic saving</h2>
+        <p>The colony you're playing saves itself every 30 seconds and whenever you switch apps or close the page. Opening Colonies saves it too. There are five slots, each a separate colony with its own species, biome, map and history.</p>
+        <p>Everything is kept: every ant and what it's carrying, every tunnel, the fungus garden, roots and rubble pillars, worms in the soil, spiders and pits, the rival, the goals and the event log. A generated world stores only what changed since it was made.</p>
+        <h2>Compressed slots</h2>
+        <p>Slots are packed into one compact record and compressed where the browser can: an XXL colony of 2,000 ants takes about 1.9 MB instead of 8.5. Older saves still load.</p>
+      </div>
+      <div class="stack">
+        <h2>Export &amp; import</h2>
+        <p><b>Export</b> makes a backup: Copy it into a note, or Download a .json file. <b>Import</b> (on an empty slot) brings it back, on this phone or another one.</p>
+        <table class="tbl wrap">
+          <tr><th colspan="2">Slot 1 · Oak Hollow</th></tr><tr><td colspan="2">Harvester · Forest · Small · Winter · 102 ants</td></tr>
+          <tr><th colspan="2">Slot 2 · Emerald Garden</th></tr><tr><td colspan="2">Leafcutter · Jungle · Medium · 180 ants</td></tr>
+          <tr><th colspan="2">Slot 3 · Red Mesa</th></tr><tr><td colspan="2">Fire ants · Desert · XXL · 2,140 ants</td></tr>
+          <tr><th colspan="2">Slot 4 · Empty</th></tr><tr><th colspan="2">Slot 5 · Empty</th></tr>
+        </table>
+        <div class="hint"><span class="lab">NOTE</span>Saves live in this browser on this device. Clearing your browser data clears your colonies, so Export the ones you love.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SOUND & FEEL ============ -->
+<section class="page roomy" id="sound" data-toc="Sound &amp; Feel">
+  <header class="band sky"><div class="kick">Turn it up</div><h1>Sound &amp; Feel</h1></header>
+  <div class="body">
+    <h2>The soundscape</h2>
+    <p>Under the ants' own sounds runs a quiet <b>ambience</b>: birdsong and rustling leaves in the forest, wind and insects in the desert, frogs and cicadas in the jungle. Flip underground and the biome fades to a muffled hum of soil and a distant scuttle. Rain fades in with the weather, and night brings its own hush. Winter is quieter.</p>
+    <p>Sounds come from where they happen: a fight on the left of the screen sounds on the left; things far from your view are quieter, and the half of the farm you aren't looking at is muffled.</p>
+    <table class="tbl wrap">
+      <tr><th>Setting</th><th>Where</th></tr>
+      <tr><td>Mute</td><td>The speaker button on the glass</td></tr>
+      <tr><td>Volume</td><td>Controls → Art &amp; sound pack. Everything (starts at 70%)</td></tr>
+      <tr><td>Ambience</td><td>Same place: just the background beds (starts at 70%)</td></tr>
+      <tr><td>Sound test</td><td>Pick any of the 34 sound events and press Play</td></tr>
+    </table>
+    <div class="cols">
+      <div><h2>Listen for</h2><p>A soft chime: a goal. A two-tone warning: an alert. A rising flourish: a beetle, worm or spider beaten, or a rival defeated. A creeping rasp: a spider.</p></div>
+      <div><h2>Feel &amp; photos</h2><p><b>Haptics</b> buzz for big events (phones with web vibration: most Android, not iPhone). <b>Photo mode</b> hides everything but the glass; tap to come back. <b>Snapshot</b> saves the glass as a PNG.</p></div>
+    </div>
+    <div class="dark"><b>MAKE YOUR OWN ART.</b> All art and sound comes from an asset pack. <b>Copy brief for Gemini</b>, paste the reply into <b>Paste asset pack</b>, and the game checks it and lists any problems to send back.</div>
+  </div>
+</section>
+
+<!-- ============ STRATEGY ============ -->
+<section class="page" id="strategy" data-toc="Scenarios &amp; Pro Tips">
+  <header class="band gold"><div class="kick">Strategy guide</div><h1>Scenarios &amp; Tips</h1></header>
+  <div class="body">
+    <!-- gen:presets -->
+    <table class="tbl wrap"><tr><th>Scenario</th><th>Setup</th><th>Sliders</th></tr>
+      <tr><td>Balanced Backyard</td><td>Moderate food, mild rivals, seasons on auto.</td><td class="small">food 40 · decay 40 · moist 25 · rivals 30 · Spring</td></tr>
+      <tr><td>Harsh Drought</td><td>Scarce food, bone-dry soil, fast-fading trails, starts in summer.</td><td class="small">food 20 · decay 65 · moist 5 · rivals 30 · Summer</td></tr>
+      <tr><td>Rival Turf War</td><td>Hostile rivals, plenty of berries and aphids, a bigger guard of soldiers. 14 soldiers to start.</td><td class="small">food 75 · decay 40 · moist 25 · rivals 80 · Spring</td></tr>
+      <tr><td>Lush Paradise</td><td>Abundant food, gentle rivals, rich aphid patches, starts in spring.</td><td class="small">food 85 · decay 35 · moist 45 · rivals 10 · Spring</td></tr></table>
+    <!-- /gen:presets -->
+    <h2>Pro tips</h2>
+    <div class="cols">
+      <ul class="dots">
+        <li><b>Autumn is harvest time.</b> Winter food is scarce, so go in with full stores.</li>
+        <li><b>Meat makes babies.</b> Beetles, worms and spiders send egg-laying soaring.</li>
+        <li><b>Desert keepers:</b> roots and narrow chambers stay up. Don't over-dig dry sand.</li>
+        <li><b>Leafcutters</b> need soil moisture above about 6% and a tidy midden, or the garden fails.</li>
+        <li><b>Fill antlion pits</b> on your foragers' favourite routes with one drag of Rock.</li>
+      </ul>
+      <ul class="dots">
+        <li><b>Fire ants</b> win wars but eat a lot. Keep plenty of food coming in.</li>
+        <li><b>Jungle monsoons</b> plug the entrance often. Big stores carry you through.</li>
+        <li><b>Steer brood</b> with a Warm spot near a cold nursery.</li>
+        <li><b>Lone foragers at night</b> are spider food. Strong trails keep them safe.</li>
+        <li><b>Play at 8×</b> to watch a year go by in just over a minute, if your phone keeps up.</li>
+      </ul>
+    </div>
+    <div class="hint"><span class="lab">KEEPER'S CHALLENGE</span>All 16 goals on one colony: <i>“Every goal reached. A legendary colony!”</i></div>
+  </div>
+</section>
+
+<!-- ============ GALLERY ============ -->
+<section class="page" id="gallery" data-toc="Field Guide">
+  <header class="band moss"><div class="kick">From the art pack</div><h1>Field Guide</h1></header>
+  <div class="body">
+    <h3>Your colony</h3>
+    <div class="gal" data-gal="worker:Worker,callow:Callow,soldier:Soldier,queen:Queen,alate:Alate,egg:Egg,larva:Larva,pupa:Pupa,corpse:Corpse,dirt:Dirt,waste:Waste,root:Root"></div>
+    <h3>Other species</h3>
+    <div class="gal" data-gal="leafcutter_worker:Leafcutter,leafcutter_soldier:Leaf soldier,leafcutter_queen:Leaf queen,fire_worker:Fire ant,fire_soldier:Fire soldier,fire_queen:Fire queen,rival_worker:Rival,rival_soldier:Rival soldier"></div>
+    <h3>Creatures</h3>
+    <div class="gal" data-gal="beetle:Beetle,spider:Wolf spider,worm:Earthworm,aphid:Aphid,antlion_pit:Antlion pit,web:Web"></div>
+    <h3>Food</h3>
+    <div class="gal" data-gal="seed:Seed,berry:Berry,honeydew:Honeydew,cactus_fruit:Cactus fruit,meat:Meat,leaf:Leaf,fungus_garden:Fungus"></div>
+    <h3>Ground</h3>
+    <div class="gal pale" data-gal="entrance:Entrance,entrance_plugged:Plugged,rival_entrance:Rival nest,log:Log,stone:Stone,pebbles:Pebbles,twig:Twig,leaf_litter:Litter,mushrooms:Toadstools,grass_tuft:Grass"></div>
+  </div>
+</section>
+
+<!-- ============ CREDITS ============ -->
+<section class="page credits" id="credits" data-toc="Credits">
+  <div class="body">
+    <h1>CREDITS</h1>
+    <div class="role">Producer &amp; Director</div><div class="who">The Keeper (you)</div>
+    <div class="role">Design Bible &amp; Milestone Specs</div><div class="who">Gemini</div>
+    <div class="role">Pixel Art &amp; Sound Recipes</div><div class="who">Gemini</div>
+    <div class="role">Engine, Simulation, UI &amp; Testing</div><div class="who">Claude</div>
+    <div class="role">This Booklet</div><div class="who">Claude</div>
+    <div class="role">Starring</div><div class="who">Several thousand simulated ants</div>
+    <div class="role">Special Thanks</div><div class="who">Every forager who never came home</div>
+    <div class="line"><img class="spr" src="sprites/fire_worker.png" alt=""><img class="spr" src="sprites/soldier.png" alt=""><img class="spr" src="sprites/queen.png" alt="" style="height:64px"><img class="spr" src="sprites/leafcutter_worker.png" alt=""><img class="spr" src="sprites/spider.png" alt=""></div>
+    <div class="end">THANK YOU FOR PLAYING!</div>
+    <div class="fine">ANT COLONY SIMULATION · VERSION <span class="ver">1.4.0</span> · <span class="year">2026</span></div>
+  </div>
+</section>
+
+<!-- ============ NOTES ============ -->
+<section class="page notes" id="notes">
+  <header class="band walnut"><div class="kick">Keeper's log</div><h1>Notes</h1></header>
+  <div class="body"><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div><div class="rule"></div>
+    <p class="px small" style="text-align:center;margin-top:auto">“THE COLONY REMEMBERS.”</p></div>
+</section>
+
+<script>
+/* page numbers, the contents, page references, species bars and sprite galleries; runs on screen and before the PDF print */
+(function(){
+  const pages=[...document.querySelectorAll('section.page')],num={};
+  pages.forEach((p,i)=>{if(i>0){p.dataset.n=i+1}num[p.id]=i+1});
+  document.querySelectorAll('[data-ref]').forEach(e=>{e.textContent=num[e.dataset.ref]||'?'});
+  document.getElementById('toc').innerHTML=pages.filter(p=>p.dataset.toc).map(p=>`<a href="#${p.id}"><span>${p.dataset.toc}</span><span></span><span>${num[p.id]}</span></a>`).join('');
+  const SP={harvester:[2,2,2,2,2],leafcutter:[2,2,2,2,2],fire:[3,3,4,4,3]},L=['Speed','Brood','Soldiers','Bite','Appetite'];   // from SPECIES in src/config.js: 1 = 2 boxes; fire 1.2, 1.3, 18% soldiers (10% = 2), 1.5, 1.3
+  document.querySelectorAll('[data-bars]').forEach(e=>{const v=SP[e.dataset.bars];e.innerHTML=L.map((l,i)=>`<span>${l}</span><span class="bar">${[0,1,2,3,4].map(k=>`<i class="${k<v[i]?'on':''}"></i>`).join('')}</span>`).join('')});
+  document.querySelectorAll('[data-gal]').forEach(e=>{e.innerHTML=e.dataset.gal.split(',').map(s=>{const [k,n]=s.split(':');return`<figure class="${e.classList.contains('pale')?'pale':''}"><img class="spr" src="sprites/${k}.png" alt=""><figcaption>${n}</figcaption></figure>`}).join('')});
+})();
+</script>
+</body>
+</html>
