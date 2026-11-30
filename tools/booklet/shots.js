@@ -67,6 +67,10 @@ const HIDE='#coach,#toast,#noteBox,#pinBox{display:none!important}';
     await pg.evaluate(()=>window.antsim.setView('U'));await wait(800);await d.screenshot({path:path.join(OUT,'dock_U.jpg'),type:'jpeg',quality:90});console.error('shot dock')});
   await run('sheet',async pg=>{await scene(pg,{map:'M',seed:7,secs:30});await pg.evaluate(()=>document.querySelector('#handle').click());await wait(900);await snap(pg,'sheet1');
     await pg.evaluate(()=>{const s=document.querySelector('#sheet');s.scrollTop=s.scrollHeight});await snap(pg,'sheet2')});
+  /* v1.6: the title screen and its New colony setup (opened by hand: automation skips it at launch) */
+  await run('title',async pg=>{await scene(pg,{map:'M',seed:7,secs:200});await pg.evaluate(()=>window.antsim.openTitle());await wait(900);await snap(pg,'title',true)});
+  await run('tsetup',async pg=>{await scene(pg,{map:'M',seed:7,secs:30});await pg.evaluate(()=>{window.antsim.openTitle();document.querySelector('#tsNew').click();
+    for(const s of ['#tsSpecies [data-v="leafcutter"]','#tsBiome [data-v="jungle"]','#tsMap [data-v="M"]'])document.querySelector(s).click();document.querySelector('#tsName').value='Fern Gully'});await wait(600);await snap(pg,'tsetup',true)});
   await run('newcol',async pg=>{await wait(300);await pg.evaluate(()=>document.querySelector('#openSlots').click());await wait(700);
     await snap(pg,'slots');
     await pg.evaluate(()=>{const b=[...document.querySelectorAll('#slotList button')].filter(b=>/New colony/.test(b.textContent)&&b.offsetParent)[1];b.click()});await wait(700);

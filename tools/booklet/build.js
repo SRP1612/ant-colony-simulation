@@ -24,7 +24,7 @@ const ALERT_WHEN={
   crack:'A wide chamber in dry soil is about to fall in',
   raid:'A rival raid column is marching on your nest',
   plug:'Workers sealed the entrance against heavy rain',
-  heat:'Desert noon above 40°C: foragers shelter',
+  heat:'Desert noon above 104°F: foragers shelter',
   wither:'Leafcutters: the fungus garden is failing'
 };
 
