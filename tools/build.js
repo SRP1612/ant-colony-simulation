@@ -16,7 +16,10 @@ function rep(s,a,b,where){
 // source edits for the offline file: the art pack is inline instead of fetched, and there is no service worker
 const EDITS={
   'src/main.js':[["fetch('assets.json').then(r=>r.ok?r.json():null).then(p=>{if(p)applyPack(p)}).catch(()=>{})","applyPack(window.__ANTSIM_ASSETS)"],
-    ["if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});",""]],
+    ["if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});",""],
+    // the sim's worker: a classic worker made from a Blob of the bundled worker code (file:// can't load module workers)
+    ["const makeWorker=()=>new Worker(new URL('./sim/worker.js',import.meta.url),{type:'module'});",
+     "const makeWorker=()=>{const u=URL.createObjectURL(new Blob([window.__ANTSIM_WORKER],{type:'text/javascript'}));const w=new Worker(u);setTimeout(()=>URL.revokeObjectURL(u),10000);return w};"]],
 };
 
 async function main(){
@@ -30,6 +33,9 @@ async function main(){
     target:'es2020',charset:'utf8',legalComments:'none',plugins:[plugin],logLevel:'warning'});
   for(const k of Object.keys(EDITS))if(!seen.has(k))throw new Error('build: edit target not bundled: '+k);
   const js=r.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+  const wr=await esbuild.build({entryPoints:[path.join(root,'src/sim/worker.js')],bundle:true,format:'iife',write:false,
+    target:'es2020',charset:'utf8',legalComments:'none',logLevel:'warning'});
+  const wjs=JSON.stringify(wr.outputFiles[0].text).replace(/<\//g,'<\\/');
 
   const icon='data:image/svg+xml;base64,'+Buffer.from(rd('icon.svg')).toString('base64');
   const pack=JSON.stringify(JSON.parse(rd('assets.json'))).replace(/<\//g,'<\\/');
@@ -38,7 +44,7 @@ async function main(){
   h=rep(h,'<link rel="icon" href="icon.svg" type="image/svg+xml">',`<link rel="icon" href="${icon}" type="image/svg+xml">`,'index.html');
   h=rep(h,'<link rel="apple-touch-icon" href="icon.svg">',`<link rel="apple-touch-icon" href="${icon}">`,'index.html');
   h=rep(h,'<script type="module" src="src/main.js"></script>',
-    `<script>window.__ANTSIM_ASSETS=${pack};</script>\n<script>\n${js}</script>`,'index.html');
+    `<script>window.__ANTSIM_ASSETS=${pack};window.__ANTSIM_WORKER=${wjs};</script>\n<script>\n${js}</script>`,'index.html');
   fs.mkdirSync(path.join(root,'dist'),{recursive:true});
   const out=path.join(root,'dist/Ant_Colony_Simulation.html');fs.writeFileSync(out,h);
   console.log(path.relative(root,out),(fs.statSync(out).size/1024).toFixed(0)+' KB');

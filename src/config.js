@@ -1,18 +1,24 @@
-/* Settings (S, kept in localStorage) and the fixed game tables: seasons, maps, presets, species, biomes, predators.
-   Safe to import without a page: localStorage is only touched inside try/catch. */
+/* Settings (S) and the fixed game tables: seasons, maps, presets, species, biomes, predators.
+   No storage here: the page loads S from localStorage (src/settings.js) and passes it to the sim, which may run in a
+   worker. saveS() tells whoever listens (onSaveS) that S changed: the page stores it, the worker posts it to the page. */
 export const QKEY=[null,'seed','berry','meat','leaf','cactus_fruit'],KQ={seed:1,berry:2,meat:3,leaf:4,cactus_fruit:5,honeydew:2};
 /* ===================== settings ===================== */
 export const S={foodRate:40,decay:40,moist:25,speed:1,overlay:true,sound:true,aggr:30,map:'S',season:'auto',haptics:true,predators:true};
-try{Object.assign(S,JSON.parse(localStorage.getItem('antsim-v1')||'{}'))}catch(e){}
-if(![.5,1,2,4,8,16].includes(S.speed))S.speed=1;
-if(!['S','M','L'].includes(S.map))S.map='S';
-if(!['auto','Spring','Summer','Autumn','Winter'].includes(S.season))S.season='auto';
-export const saveS=()=>{try{localStorage.setItem('antsim-v1',JSON.stringify(S))}catch(e){}};
+/* fixes up settings from storage or a save: unknown speeds, maps and seasons fall back to the defaults */
+export function cleanS(){
+  if(![.5,1,2,4,8,16].includes(S.speed))S.speed=1;
+  if(!MAPS[S.map])S.map='S';
+  if(!['auto','Spring','Summer','Autumn','Winter'].includes(S.season))S.season='auto';
+}
+const saveHooks=[];
+export const onSaveS=f=>{saveHooks.push(f)};
+export const saveS=()=>{for(const f of saveHooks)f(S)};
 export const SEASONS=['Spring','Summer','Autumn','Winter'],YEAR=540;   // one year ≈ 9 sim minutes
 export const SEAS={Spring:{t:17,a:8,rain:1.8,food:1.3,berry:.3,aphid:1.2},Summer:{t:27,a:9,rain:.7,food:1.2,berry:.35,aphid:1.6},
   Autumn:{t:16,a:7,rain:1.1,food:1.7,berry:.45,aphid:.4},Winter:{t:7,a:3,rain:.5,food:.12,berry:.2,aphid:0}};
 export const ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-export const MAPS={S:{w:64,name:'Small (terrarium)'},M:{w:96,name:'Medium (backyard)'},L:{w:128,name:'Large (forest floor)'}};
+export const MAPS={S:{w:64,name:'Small (terrarium)'},M:{w:96,name:'Medium (backyard)'},L:{w:128,name:'Large (forest floor)'},
+  XL:{w:192,name:'XL (meadow)'},XXL:{w:256,name:'XXL (woodland)'}};   // v1.4: XL and XXL hold colonies of thousands
 /* ===================== world state ===================== */
 export const G=8;   // sky rows above ground in the cross-section
 export const CQ=0,CBS=1,CBD=2,CGR=3,CMI=4;   // chamber ids

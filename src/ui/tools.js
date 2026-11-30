@@ -2,15 +2,12 @@
 import {AudioManager} from '../audio.js';
 import {S,saveS} from '../config.js';
 import {cams,clampCam,k,kfit,ox,oy,setCam,size,updateFit} from '../render/camera.js';
-import {blockCell,handCarve} from '../sim/dig.js';
-import {burstAlarm} from '../sim/fields.js';
-import {fillPitAt} from '../sim/predators.js';
-import {logEvent,sim} from '../sim/state.js';
+import {cmd} from '../bridge.js';
+import {sim} from '../sim/state.js';
 import {$,cv,stage} from './dom.js';
 import {buzz,exitPhoto,toast} from './hud.js';
 import {closeInsp,insp,openInsp} from './inspector.js';
-import {clamp,dcos,dsin,TAU} from '../util/math.js';
-import {rnd} from '../util/rng.js';
+import {clamp} from '../util/math.js';
 import {page} from '../view.js';
 export let foodType=1;
 export let tempMode=1;
@@ -35,30 +32,17 @@ function applyTool(g,first){
   const x=g.x|0,y=g.y|0;if(x<1||y<1||x>=sim.W-1||y>=sim.H-1)return;
   if(page.tool==='nudge'){
     const now=performance.now();if(!first&&now-nudgeT<250)return;nudgeT=now;
-    if(page.view==='S'){burstAlarm(g.x,g.y,3,3);for(const r of sim.rivals)if(Math.hypot(r.x-g.x,r.y-g.y)<6)r.panic=1.5}
-    for(const a of sim.ants){if(a.L!==page.view||a.role==='queen')continue;if(Math.hypot(a.x-g.x,a.y-g.y)<6&&a.role!=='soldier')a.panic=1.5}
-    AudioManager.play('alarm');buzz(12);return;
+    cmd('nudge',page.view,g.x,g.y);AudioManager.play('alarm');buzz(12);return;
   }
   if(page.view==='U'){
-    if(page.tool==='carve'){handCarve(x,y,first);return}
-    if(page.tool==='block'){for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++)blockCell(xx,yy);if(first){AudioManager.play('cavein');buzz(18)}return}
-    if(page.tool==='temp'){const l=sim.spots[sim.spots.length-1];if(first||!l||Math.hypot(l.x-g.x,l.y-g.y)>3){sim.spots.push({x:g.x,y:g.y,k:tempMode,t:60});if(sim.spots.length>8)sim.spots.shift();sim.dirty=true;AudioManager.play('heat')}return}
+    if(page.tool==='carve'){cmd('carve',x,y,first);return}
+    if(page.tool==='block'){cmd('block',x,y);if(first){AudioManager.play('cavein');buzz(18)}return}
+    if(page.tool==='temp'){const l=sim.spots[sim.spots.length-1];if(first||!l||Math.hypot(l.x-g.x,l.y-g.y)>3){cmd('temp',g.x,g.y,tempMode,true);AudioManager.play('heat')}return}
     if(first)toast('Flip to the surface to use this tool');return;
   }
   if(page.tool==='carve'||page.tool==='block'||page.tool==='temp')return;
-  if(page.tool==='food'){
-    for(let s=0,n=foodType===2?1:2;s<n;s++){
-      const a=rnd()*TAU,d=rnd()*1.4,xx=Math.round(g.x-.5+dcos(a)*d),yy=Math.round(g.y-.5+dsin(a)*d);
-      if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const j=yy*sim.W+xx;if(sim.rock[j]||Math.hypot(xx-sim.ex,yy-sim.ey)<2)continue;
-      if(foodType===2){sim.fAmt[j]=Math.min(14,sim.fAmt[j]+8);sim.fQ[j]=2}else{sim.fAmt[j]=Math.min(8,sim.fAmt[j]+2);if(sim.fQ[j]!==2)sim.fQ[j]=1}
-    }
-  }else if(page.tool==='rock'){
-    if(!erase&&fillPitAt(g.x,g.y))return;   // v1.3: dropping soil on an antlion pit fills it in
-    for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){
-      if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const j=yy*sim.W+xx;
-      if(erase)sim.rock[j]=0;else if(Math.hypot(xx-sim.ex,yy-sim.ey)>3&&Math.hypot(xx-sim.rival.x,yy-sim.rival.y)>3){sim.rock[j]=1;sim.fAmt[j]=0;sim.fQ[j]=0;sim.home[j]=sim.food[j]=sim.alarm[j]=0}
-    }
-  }
+  if(page.tool==='food')cmd('food',g.x,g.y,foodType);
+  else if(page.tool==='rock')cmd('rock',g.x,g.y,erase);
   if(first){AudioManager.play('place');buzz(8)}
 }
 function pinchState(){const [a,b]=[...ptrs.values()],m=canvasXY((a.x+b.x)/2,(a.y+b.y)/2);return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,m}}
@@ -71,7 +55,7 @@ function handleTap(e){
 }
 const endPtr=e=>{
   if(gest&&gest.mode==='pan'&&ptrs.size===1&&Math.hypot(e.clientX-gest.sx,e.clientY-gest.sy)<10&&performance.now()-gest.t<400)handleTap(e);
-  if(painting&&page.tool==='block')sim.col.checkBypass=true;
+  if(painting&&page.tool==='block')cmd('blockEnd');
   ptrs.delete(e.pointerId);
   if(gest&&gest.mode==='pinch'&&ptrs.size<2){gest=null;if(ptrs.size===1){const p=[...ptrs.values()][0];gest={mode:'pan',x:p.x,y:p.y}}}
   if(!ptrs.size){painting=false;gest=null}
@@ -85,7 +69,7 @@ toolBtns.forEach(b=>b.addEventListener('click',()=>{
   page.tool=page.tool===t?null:t;toolBtns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tool===page.tool)));
   // v1.3: the tool's hint is pinned above the dock while it is active (see syncToolHint)
 }));
-$('#tRain').addEventListener('click',()=>{logEvent('Rainburst');sim.col.burst=20;sim.col.rain=Math.max(sim.col.rain,.6);for(let i=0;i<sim.N;i++){sim.home[i]*=.2;sim.food[i]*=.2;sim.rHome[i]*=.2;sim.rFood[i]*=.2}let w=0;for(let k2=sim.aphids.length-1;k2>=0;k2--)if(rnd()<.5){sim.aphids[k2].dead=true;sim.aphids.splice(k2,1);w++}AudioManager.play('rain');toast(`Rainburst: trails wash out${w?`, ${w} aphids swept away`:''}, entrance at risk of flooding`)});
+$('#tRain').addEventListener('click',()=>{cmd('rain');AudioManager.play('rain')});
 trails.addEventListener('click',()=>setOverlay(!S.overlay));
 cv.addEventListener('pointerdown',e=>{
   if(document.body.classList.contains('photo')){exitPhoto();e.preventDefault();return}
@@ -94,7 +78,7 @@ cv.addEventListener('pointerdown',e=>{
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){painting=false;setCam(page.view);const s=pinchState();gest={mode:'pinch',d0:s.d,z0:cams[page.view].z,g:{x:(s.m.x-ox)/k,y:(s.m.y-oy)/k}};return}
   if(ptrs.size>2)return;
-  if(page.tool){const g=toGrid(e);painting=true;lastG=g;sim.lastCarve=null;if(page.tool==='block')sim.col.blocked=new Set();erase=page.tool==='rock'&&page.view==='S'&&sim.rock[(g.y|0)*sim.W+(g.x|0)]===1;applyTool(g,true)}
+  if(page.tool){const g=toGrid(e);painting=true;lastG=g;if(page.tool==='block')cmd('blockStart');erase=page.tool==='rock'&&page.view==='S'&&sim.rock[(g.y|0)*sim.W+(g.x|0)]===1;applyTool(g,true)}
   else gest={mode:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()};
 });
 cv.addEventListener('pointermove',e=>{
