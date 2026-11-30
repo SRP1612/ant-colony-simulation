@@ -2,6 +2,7 @@
 export const page={
   paused:false,
   view:'S',
+  split:false,   // v1.7: surface on top, underground below, each in its own half of the canvas
   flip:null,
   simRate:1,
   tool:null,

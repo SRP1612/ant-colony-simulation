@@ -8,7 +8,7 @@
      give no hint at all: those are the finds.
    Works the same in both modes: sim.ug is the sim's list (local) or the page's mirror of it (worker: bridge.js). */
 import {G} from '../config.js';
-import {k,ox,oy,P,Q} from './camera.js';
+import {k,ox,oy,P,Q,viewBounds} from './camera.js';
 import {SpriteManager} from './sprites.js';
 import {sim} from '../sim/state.js';
 import {cv} from '../ui/dom.js';
@@ -102,7 +102,7 @@ function masked(it,src,key,mask){
 }
 export function drawUG(c){
   const L=sim.ug;if(!L||!L.length||!sim.soil)return;
-  const x0=-ox/k-7,y0=-oy/k-5,x1=(cv.width-ox)/k+1,y1=(cv.height-oy)/k+1,W=sim.W,so=sim.soil;
+  const vb=viewBounds('U'),x0=-ox/k-7,y0=(vb.y0-oy)/k-5,x1=(cv.width-ox)/k+1,y1=(vb.y0+vb.h-oy)/k+1,W=sim.W,so=sim.soil;
   for(const it of L){
     if(!(it.st&RV)||(it.st&GONE)||it.x<x0||it.x>x1||it.y<y0||it.y>y1)continue;
     const U=UG[it.k];let mask=0;
