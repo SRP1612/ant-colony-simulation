@@ -80,7 +80,7 @@ function ovCellU(i,w,d,T){
   const p=i*4;if((i/sim.W|0)<G||sim.soil[i]!==0){d[p+3]=0;return}
   let keep=1,r=0,g=0,b=0;const add=(C,t)=>{r=r*(1-t)+C[0]*t;g=g*(1-t)+C[1]*t;b=b*(1-t)+C[2]*t;keep*=1-t};
   const c=sim.cham[i];
-  if(heatOn&&c>=0&&heatT&&heatT[c]!=null){const dT=heatT[c]-27,h=clamp(Math.abs(dT)/12,0,.55);if(h>0)add(dT>0?[255,110,50]:[70,130,255],h)}
+  if(heatOn&&c>=0&&heatT&&heatT[c]!=null){const dT=heatT[c]-27,h=clamp(Math.abs(dT)/12,0,.55);if(h>0)add(dT>0?[255,110,50]:[150,90,230],h)}
   if(w)add(T.water,w/255*.85);
   if(i===sim.entI&&sim.col.plugged)add(T.plug,1);
   if(keep>=1){d[p+3]=0;return}

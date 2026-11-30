@@ -72,7 +72,7 @@ function drawUnder(c){
   if(sim.digT>=0&&sim.soil[sim.digT]){const t=.25+(digProg()||0)*.4,x=sim.digT%sim.W,y=(sim.digT/sim.W)|0;c.fillStyle=`rgba(230,200,150,${t.toFixed(3)})`;c.fillRect(Math.round(P(x)),Math.round(Q(y)),Math.round(P(x+1))-Math.round(P(x)),Math.round(Q(y+1))-Math.round(Q(y)))}   // the cell being dug
   for(const sp of sim.spots){   // warm / cool spots glow through the soil
     const R=k*7,gx=P(sp.x),gy=Q(sp.y),a=Math.min(1,sp.t/10)*.6,gr2=c.createRadialGradient(gx,gy,0,gx,gy,R);
-    gr2.addColorStop(0,sp.k>0?`rgba(255,140,40,${a})`:`rgba(80,160,255,${a})`);gr2.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr2;c.fillRect(gx-R,gy-R,R*2,R*2);
+    gr2.addColorStop(0,sp.k>0?`rgba(255,140,40,${a})`:`rgba(160,100,240,${a})`);gr2.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr2;c.fillRect(gx-R,gy-R,R*2,R*2);
   }
   {const L=rootList.a,W=sim.W;for(let n=0;n<rootList.n;n++){const i=L[n],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.root(c,P(x+.5),Q(y+.5),k)}}
   const lc=sim.col.species==='leafcutter',gf=Math.min(1,(sim.col.food+sim.col.leaf)/Math.max(1,capOf('granary')*5)),mf=Math.min(1,sim.col.midden/Math.max(1,midCap()));
