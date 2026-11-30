@@ -2,7 +2,7 @@
 import {AudioManager} from '../audio.js';
 import {CQ,S,saveS} from '../config.js';
 import {GOALS,goalsDone,goalsNext,goalsState} from '../sim/goals.js';
-import {sim} from '../sim/state.js';
+import {popB,sim} from '../sim/state.js';
 import {log as logEvent,summary} from '../bridge.js';
 const wEnt=()=>(summary()||{}).wEnt||0,antsN=()=>(summary()||{}).n||0;
 import {$,cv,esc} from './dom.js';
@@ -56,7 +56,7 @@ export const ALERTS=[
     sub:()=>'Rain is pouring down the entrance shaft. Brood left lying in water drowns.'},
   {id:'starve',sev:2,cd:180,log:1,on:c=>c.food<1&&hungryAnts()>=3,off:c=>c.food>5,title:'The colony is starving',
     sub:()=>'The granary is empty and workers are weakening. Drop seeds or berries near the nest.'},
-  {id:'queen',sev:2,cd:300,log:1,on:c=>c.season!=='Winter'&&antsN()>=10&&sim.simT-glEggT>60&&sim.brood.length<63*sim.SC,off:()=>!!(summary()||{}).eggs,title:'The queen has stopped laying',
+  {id:'queen',sev:2,cd:300,log:1,on:c=>c.season!=='Winter'&&antsN()>=10&&sim.simT-glEggT>60&&sim.brood.length<63*sim.SC*popB()**2,off:()=>!!(summary()||{}).eggs,title:'The queen has stopped laying',
     sub:()=>{const q=sim.col.queen;return q.energy<=.15?'She is exhausted: nurses need food in the granary to feed her.':sim.col.food<=2?'The food stores are empty, so she can’t lay.':sim.col.disease>.5?'Disease is sapping her strength.':sim.cham[q.cy*sim.W+q.cx]!==CQ?'She has been driven out of the Queen chamber.':'The colony can’t support more brood right now.'}},
   {id:'crack',sev:2,cd:240,log:1,on:()=>!!crackCh(),off:()=>!sim.CH.some(h=>h.stress>.15),title:'A ceiling is cracking',
     sub:()=>{const h=crackCh();return `${h&&h.name?h.name+': w':'W'}ide rooms in dry soil fall in. Rain or a Rainburst dampens the soil; roots hold it up.`}},

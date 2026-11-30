@@ -2,7 +2,7 @@
 import {ABS,G,S} from '../config.js';
 import {chT} from './colony.js';
 import {bypass} from './dig.js';
-import {sim} from './state.js';
+import {popB,sim} from './state.js';
 import {dexp,INF} from '../util/math.js';
 /* ===================== underground navigation ===================== */
 /* reuses the previous field's buffer and one shared queue: rebuilding fields used to allocate ~200 KB per pass on big maps */
@@ -15,6 +15,8 @@ function bfs(seeds,out){
 }
 const roleCells=r=>{const a=[];for(const ch of sim.CH)if(ch.role===r)for(const i of ch.cells)a.push(i);return a};
 export const capOf=r=>{let n=0;for(const ch of sim.CH)if(ch.role===r)n+=ch.cells.length;return n};
+/* how much refuse the middens hold: 2 per cell (v1.4: times popB^2 on big maps, whose colonies die by the thousand) */
+export const midCap=()=>capOf('midden')*2*popB()**2;
 export const nurseries=()=>{const r=[];sim.CH.forEach((h,i)=>{if(h.role==='nursery'&&h.cells.length>=4)r.push(i)});return r};
 export const needsMove=b=>{
   if(b.carried||b.ch===sim.col.pref)return false;

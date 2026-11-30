@@ -83,4 +83,7 @@ export const sim={
   headless:false   // headless: tests skip the alerts (UI: their log lines are timed by the wall clock)
 };
 export function logEvent(m){sim.events.push({t:sim.simT||0,m});if(sim.events.length>30)sim.events.shift();sim.evDirty=true}
+/* v1.4: big-map colony scale. 1 on Small, Medium and Large (so they play exactly as before), SC/2 above that: 1.5 on XL,
+   2 on XXL. Laying, brood room, role chambers, creatures and the rival grow with it, so an XXL colony can reach thousands. */
+export const popB=()=>sim.SC>2?sim.SC/2:1;
 export const SPC=()=>SPECIES[sim.col&&sim.col.species]||SPECIES.harvester,BIO=()=>BIOMES[sim.col&&sim.col.biome]||BIOMES.forest;

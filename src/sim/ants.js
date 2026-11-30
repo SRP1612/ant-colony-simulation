@@ -5,7 +5,7 @@ import {dig} from './dig.js';
 import {capOf,chooseNursery,needsMove,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {raidS} from './rival.js';
-import {sim,SPC} from './state.js';
+import {popB,sim,SPC} from './state.js';
 import {clamp,datan2,dcos,dexp,dsin,INF,PI,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
 import {pickCell} from '../world/terrain.js';
@@ -35,7 +35,7 @@ function stepGreedy(a,tx,ty){
 function idleIn(a,c){const i=a.cy*sim.W+a.cx;if(sim.cham[i]!==c)stepField(a,sim.fields[c]);else if(rnd()<.3)wanderIn(a,c)}
 export function uMove(a,dt){
   if(!a.mv)return true;
-  const sp=(a.role==='queen'?1.2:3.6*SPC().spd)*(sim.water[a.ty*sim.W+a.tx]>.4?.45:1)*(a.panic>0?1.6:1)*dt;
+  const sp=(a.role==='queen'?1.2:3.6*SPC().spd)*(sim.water[a.ty*sim.W+a.tx]>.4?.45:1)*(a.panic>0?1.6:1)*dt*popB();   // v1.4: big maps have more, smaller cells: ants cross more of them per second
   const tx=a.tx+.5,ty=a.ty+.5,dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);
   if(d<=sp){a.x=tx;a.y=ty;a.cx=a.tx;a.cy=a.ty;a.mv=0;sim.traffic[a.cy*sim.W+a.cx]+=1;return true}
   a.x+=dx/d*sp;a.y+=dy/d*sp;a.ang=datan2(dy,dx);return false;
@@ -147,7 +147,7 @@ export function tendStep(a,dt){
 }
 export function moveS(a,sp,dt){
   if(a.panic>0){a.ang+=(rnd()-.5)*1.2;sp*=1.6}
-  sp*=1-sim.col.rain*.3;if(!a.rival&&a.kind!=='beetle')sp*=SPC().spd;
+  sp*=1-sim.col.rain*.3;if(!a.rival&&a.kind!=='beetle')sp*=SPC().spd;sp*=popB();
   const nx=a.x+dcos(a.ang)*sp*dt,ny=a.y+dsin(a.ang)*sp*dt;
   if(nx<1||ny<1||nx>=sim.W-1||ny>=sim.H-1||sim.rock[(ny|0)*sim.W+(nx|0)])a.ang+=PI*.5+rnd()*PI;else{a.x=nx;a.y=ny}
   if(a.ang>TAU*4||a.ang<-TAU*4)a.ang%=TAU;

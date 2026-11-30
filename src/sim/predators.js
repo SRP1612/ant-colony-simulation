@@ -5,7 +5,7 @@ import {recordFight} from './combat.js';
 import {burstAlarm,scented} from './fields.js';
 import {buildGrid,GC,grid} from './grid.js';
 import {hooks} from './hooks.js';
-import {BIO,logEvent,sim} from './state.js';
+import {BIO,logEvent,popB,sim} from './state.js';
 import {clamp,datan2,dcos,dsin,PI,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
 let pmask=null;
@@ -200,7 +200,7 @@ export function predatorTick(dt){
   if(!S.predators){if(sim.spiders.length||sim.pits.length||sim.webs.length)setPredators(false);return}
   const PS=PRED.spider,B=predBio(),night=isNight(),winter=sim.col.season==='Winter';
   if(sim.col.spiderCD>0)sim.col.spiderCD-=dt;
-  if(!winter&&sim.col.spiderCD<=0&&sim.spiders.length<(sim.SC>1.6?2:1)&&rnd()<dt*PS.rate*B.spider*(night?2.4:.45)*Math.sqrt(sim.SC))spawnSpider();
+  if(!winter&&sim.col.spiderCD<=0&&sim.spiders.length<Math.round((sim.SC>1.6?2:1)*popB())&&rnd()<dt*PS.rate*B.spider*(night?2.4:.45)*Math.sqrt(sim.SC))spawnSpider();
   if(!winter&&B.pits>0&&sim.pits.length<pitCap()&&rnd()<dt*.0015*B.pits)placePit();
   for(let k=sim.spiders.length-1;k>=0;k--)if(spiderStep(sim.spiders[k],dt,night)){sim.spiders[k].dead=true;sim.spiders.splice(k,1);sim.col.spiderCD=PS.cd*(.7+rnd()*.6)}
   for(let k=sim.webs.length-1;k>=0;k--){const w=sim.webs[k];if((w.t-=dt)<=0||w.hp<=0){sim.webs.splice(k,1);sim.pmDirty=true}}

@@ -1,8 +1,8 @@
 /* Digging: dig plans, new chambers and their jobs, shaft widening, hand carving and blocking, cave-in bypasses, ceiling collapse. */
 import {CGR,CMI,CQ,G,HARD,ROMAN,S} from '../config.js';
-import {capOf} from './fields.js';
+import {capOf,midCap} from './fields.js';
 import {hooks} from './hooks.js';
-import {logEvent,sim} from './state.js';
+import {logEvent,popB,sim} from './state.js';
 import {datan2,INF} from '../util/math.js';
 import {rnd} from '../util/rng.js';
 import {adjAir,carve,inb,nearAir} from '../world/terrain.js';
@@ -21,10 +21,10 @@ export function assignRole(c){
   setRole(c,neededRole()||'spare');
 }
 export function neededRole(){
-  const nr=r=>{let n=0;for(const h of sim.CH)if(h.role===r)n++;return n};   // v1.4: counted, not filtered (this runs every tick)
-  if(sim.col.midden>capOf('midden')*2*.75&&nr('midden')<4)return 'midden';   // waste first: an overflowing midden breeds disease
-  if(sim.col.food+sim.col.leaf>capOf('granary')*5*.75&&nr('granary')<4)return 'granary';
-  if(sim.brood.length>capOf('nursery')*.9&&nr('nursery')<4)return 'nursery';
+  const nr=r=>{let n=0;for(const h of sim.CH)if(h.role===r)n++;return n},mx=Math.round(4*popB());   // v1.4: counted, not filtered (this runs every tick); more of each on big maps
+  if(sim.col.midden>midCap()*.75&&nr('midden')<mx)return 'midden';   // waste first: an overflowing midden breeds disease
+  if(sim.col.food+sim.col.leaf>capOf('granary')*5*.75&&nr('granary')<mx)return 'granary';
+  if(sim.brood.length>capOf('nursery')*.9&&nr('nursery')<mx)return 'nursery';
   return '';
 }
 export function setRole(c,r){
@@ -65,8 +65,9 @@ function tunnelPlan(force){
   if(added<3){sim.digPlan=[];return}
   sim.col.tunnels++;
   if((force||rnd()<.5)&&sim.CH.length<12+8*sim.SC&&!sim.CH.some(h=>h.pending)){
-    const c=sim.CH.length;sim.CH.push({name:'',cx:x,cy:y,rx:3.3,ry:2.2,cells:[],role:'',pending:true});const bl=[];
-    for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-3;xx<=x+3;xx++){const j=yy*sim.W+xx;if(((xx-x)/3.3)**2+((yy-y)/2.2)**2<=1&&inb(j)&&sim.soil[j]>=1&&sim.soil[j]<=4)bl.push([Math.hypot(xx-x,yy-y),j])}
+    const B=popB(),rx=3.3*Math.sqrt(B),ry=2.2*Math.sqrt(B),bx=B>1?Math.ceil(rx):3,by=B>1?Math.ceil(ry):2;   // v1.4: roomier chambers on big maps
+    const c=sim.CH.length;sim.CH.push({name:'',cx:x,cy:y,rx,ry,cells:[],role:'',pending:true});const bl=[];
+    for(let yy=y-by;yy<=y+by;yy++)for(let xx=x-bx;xx<=x+bx;xx++){const j=yy*sim.W+xx;if(((xx-x)/rx)**2+((yy-y)/ry)**2<=1&&inb(j)&&sim.soil[j]>=1&&sim.soil[j]<=4)bl.push([Math.hypot(xx-x,yy-y),j])}
     bl.sort((p,q)=>p[0]-q[0]).forEach(p=>sim.digPlan.push({i:p[1],ch:c}));
   }
 }
@@ -74,7 +75,7 @@ export function planDig(){
   sim.col.planCD=2;sim.digPlan=sim.digPlan.filter(p=>p.widen||p.bypass||p.rubble);
   const need=neededRole();
   tunnelPlan(!!need);
-  if(!sim.digPlan.length&&need==='midden')expand(CMI,8);else if(!sim.digPlan.length&&need==='granary')expand(CGR,8);
+  const ex=Math.round(8*popB());if(!sim.digPlan.length&&need==='midden')expand(CMI,ex);else if(!sim.digPlan.length&&need==='granary')expand(CGR,ex);
   nextDig();
 }
 export function dig(a,dt){

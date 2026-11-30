@@ -4,7 +4,7 @@ import {cams,clampCam,dpr,k,ox,oy,P,Q,setCam,updateFit} from './camera.js';
 import {groundPass,rainPass,skyPass} from './overlays.js';
 import {foodList,lay,rootList,syncLayers} from './layers.js';
 import {SpriteManager} from './sprites.js';
-import {capOf} from '../sim/fields.js';
+import {capOf,midCap} from '../sim/fields.js';
 import {sim} from '../sim/state.js';
 import {digProg,temps} from '../bridge.js';
 import {ctx,cv} from '../ui/dom.js';
@@ -71,7 +71,7 @@ function drawUnder(c){
     gr2.addColorStop(0,sp.k>0?`rgba(255,140,40,${a})`:`rgba(80,160,255,${a})`);gr2.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr2;c.fillRect(gx-R,gy-R,R*2,R*2);
   }
   {const L=rootList.a,W=sim.W;for(let n=0;n<rootList.n;n++){const i=L[n],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.root(c,P(x+.5),Q(y+.5),k)}}
-  const lc=sim.col.species==='leafcutter',gf=Math.min(1,(sim.col.food+sim.col.leaf)/Math.max(1,capOf('granary')*5)),mf=Math.min(1,sim.col.midden/Math.max(1,capOf('midden')*2));
+  const lc=sim.col.species==='leafcutter',gf=Math.min(1,(sim.col.food+sim.col.leaf)/Math.max(1,capOf('granary')*5)),mf=Math.min(1,sim.col.midden/Math.max(1,midCap()));
   for(const ch of sim.CH){   // every granary and midden fills to the same level, as heaps
     if(ch.role!=='granary'&&ch.role!=='midden'||!ch.cells.length)continue;
     const hp=heap(ch),gr=ch.role==='granary',n=Math.round((gr?(lc?Math.max(.12,gf):gf):mf)*hp.length),kind=gr?(lc?'fungus_garden':'seed'):'waste';
