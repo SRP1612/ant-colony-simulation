@@ -229,30 +229,72 @@ body.photo #stage{border-bottom:0}
 .gItem.done .gMark{background:var(--moss);border-color:#c9e39a;color:#18210d}
 @media (prefers-reduced-motion:reduce){.ncard,.coachPulse{animation:none}.gProg i{transition:none}}
 /* ===== title screen (v1.6) — layout and look owned by the art stream; ids and data-v values are the contract ===== */
-#titleScr{position:fixed;inset:0;z-index:30;display:flex;align-items:stretch;justify-content:center;background:radial-gradient(120% 80% at 50% 20%,rgba(58,40,26,.82),rgba(14,9,6,.96));padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+#titleScr{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;overflow-y:auto;overflow-x:hidden;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:radial-gradient(ellipse 90% 58% at 50% 24%,rgba(148,104,62,.28),rgba(20,12,8,0) 70%),repeating-linear-gradient(90deg,rgba(255,232,198,.018) 0 2px,transparent 2px 6px),linear-gradient(180deg,#1a110b 0%,#23170f 23%,#2b1d13 23.5%,#241810 47%,#312116 47.5%,#261911 73%,#2e1f15 73.5%,#160e09 100%)}
 #titleScr[hidden]{display:none}
 #titleScr [hidden]{display:none!important}
+#titleScr.setup{align-items:stretch}
 #titleScr.setup .tsLogo{display:none}
-.tsBox{width:min(520px,100%);display:flex;flex-direction:column;gap:12px;min-height:0}
-.tsLogo{text-align:center;padding:8px 0 0}
-.tsLogo canvas{display:block;margin:0 auto 6px;image-rendering:pixelated;image-rendering:crisp-edges;width:192px;height:96px}
-.tsLogo h1{font:700 34px/1 var(--px);margin:0;color:var(--gold);text-shadow:3px 3px 0 #000}
-.tsVer{font:500 13px var(--px);color:var(--mute);margin-top:6px}
-.tsMenu{display:flex;flex-direction:column;gap:10px;margin-top:auto;margin-bottom:auto}
-.tsMenu button,.tsMenu a{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 18px var(--px);text-decoration:none;color:var(--ink);background:var(--frame2);border:2px solid var(--edge);border-radius:8px}
-.tsMenu small{font:13px system-ui,sans-serif;font-weight:400;opacity:.85}
-.tsMenu .primary{background:var(--moss);border-color:#c9e39a;color:#18210d}
+.tsBox{position:relative;width:min(430px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px;min-height:0;padding:16px 16px 18px;background:linear-gradient(180deg,#332216 0%,#2a1c12 18%,#22160e 100%);border:3px solid var(--edge);border-radius:14px;box-shadow:0 18px 46px rgba(0,0,0,.68),0 4px 0 #140c07,inset 0 1px 0 rgba(244,233,216,.15),inset 0 -3px 0 rgba(0,0,0,.35)}
+#titleScr.setup .tsBox{width:min(520px,100%);height:100%;max-height:760px;margin:auto;padding:14px 14px 14px;gap:10px}
+.tsBox::before{content:"";position:absolute;inset:5px;border:1px solid rgba(241,199,91,.13);border-radius:9px;pointer-events:none}
+.tsLogo{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:2px 0 0}
+.tsArtFrame{position:relative;width:min(288px,100%);padding:4px;background:#160e09;border:3px solid #5b4230;border-radius:10px;box-shadow:inset 0 2px 8px rgba(0,0,0,.65),0 2px 0 #140c07,0 0 0 1px rgba(241,199,91,.16)}
+.tsArtFrame::after{content:"";position:absolute;inset:4px;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(0,0,0,.38);pointer-events:none}
+.tsLogo canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:5px;image-rendering:pixelated;image-rendering:crisp-edges}
+.tsHead{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.tsLogo h1{font:700 clamp(24px,6.8vw,31px)/1.05 var(--px);margin:0;color:var(--gold);letter-spacing:.01em;text-shadow:0 2px 0 #6b4514,2px 3px 0 #140c07,0 4px 10px rgba(0,0,0,.55)}
+.tsVer{display:inline-flex;align-items:center;gap:8px;font:500 12px/1 var(--px);color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.tsVer::before,.tsVer::after{content:"";width:28px;height:2px;background:linear-gradient(90deg,transparent,var(--edge));border-radius:1px}
+.tsVer::after{background:linear-gradient(90deg,var(--edge),transparent)}
+.tsMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:4px;border-top:2px solid rgba(91,66,48,.55)}
+.tsMenu button,.tsMenu a{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 10px;font:700 15px/1.15 var(--px);text-align:center;text-decoration:none;color:var(--ink);background:linear-gradient(180deg,#3d2a1c 0%,#2d1e14 100%);border:2px solid var(--edge);border-radius:8px;box-shadow:0 3px 0 #140c07,inset 0 1px 0 rgba(244,233,216,.1);transition:transform .08s ease,border-color .12s ease,background .12s ease}
+.tsMenu button:active,.tsMenu a:active{transform:translateY(2px);box-shadow:0 1px 0 #140c07}
+.tsMenu button:hover,.tsMenu a:hover{border-color:#7d5c43}
+.tsMenu a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#tsContinue,#tsNew{grid-column:1/-1;min-height:58px;font-size:18px;padding:10px 14px}
+#tsContinue{min-height:64px}
+#tsSlots,#tsBook{min-height:48px;font-size:14px;font-weight:500;color:var(--mute);background:linear-gradient(180deg,#2c1e14 0%,#22160e 100%);border-color:#4d3727}
+#tsSlots:hover,#tsBook:hover{color:var(--ink);border-color:var(--edge)}
+.tsMenu small{font:400 12.5px/1.25 system-ui,-apple-system,sans-serif;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsMenu .primary{background:linear-gradient(180deg,#a6cb6d 0%,var(--moss) 58%,#7da148 100%);border-color:#d4ecaa;color:#141e09;box-shadow:0 4px 0 #4c6a28,inset 0 1px 0 rgba(255,255,255,.35)}
+.tsMenu .primary:hover{border-color:#e4f6c4}
+.tsMenu .primary:active{transform:translateY(2px);box-shadow:0 2px 0 #4c6a28}
+.tsMenu .primary small{color:#1f2e0f;font-weight:500}
 #tsSetup{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
 #tsSetup[hidden]{display:none}
-#tsSetup .scroll1{flex:1;min-height:0;overflow:auto;padding-right:2px}
+#tsSetup .dlgHead{padding-bottom:8px;border-bottom:2px solid var(--edge);flex:none}
+#tsSetup .dlgHead h2{font:700 22px/1 var(--px);margin:0;color:var(--gold);text-shadow:2px 2px 0 #140c07}
+#tsSetup #tsBack{min-height:44px;min-width:72px;font-size:15px;padding:0 14px;background:var(--frame2);box-shadow:0 2px 0 #140c07}
+#tsSetup .scroll1{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 4px 8px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+#tsSetup .lab2{display:block;font:700 14px/1.2 var(--px);color:var(--ink);letter-spacing:.02em;margin:10px 0 6px}
+#tsSetup .scroll1>.lab2:first-child{margin-top:2px}
+#tsSetup .lab2 .note{display:block;font:400 12px/1.3 system-ui,-apple-system,sans-serif;color:var(--mute);margin:2px 0 0;letter-spacing:0}
+#tsSetup .txt{background:#18100a;border-color:#5b4230;border-radius:8px;min-height:44px;padding:0 12px;box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
+#tsSetup .seg{gap:5px;margin-bottom:8px}
+#tsSetup .seg button{background:linear-gradient(180deg,#3d2a1c 0%,#302015 100%);border-color:#5b4230;border-radius:7px;box-shadow:0 2px 0 #140c07,inset 0 1px 0 rgba(244,233,216,.08);min-height:48px;padding:4px 3px;line-height:1.15;transition:transform .08s ease}
+#tsSetup .seg button:active{transform:translateY(1px);box-shadow:0 1px 0 #140c07}
+#tsSetup .seg button[aria-pressed=true]{background:linear-gradient(180deg,#ea644f 0%,var(--berry) 60%,#c6422e 100%);border-color:#ffa086;color:#fff;box-shadow:0 2px 0 #7b2216,inset 0 1px 0 rgba(255,255,255,.25)}
+#tsSetup .seg button[aria-pressed=true] small{color:rgba(255,255,255,.92);opacity:1}
+#tsSetup .segMap button,#tsSetup .segSlot button{font-size:11.5px;padding:4px 1px}
+#tsSetup .segMap small,#tsSetup .segSlot small{font-size:10px}
+#tsSetup .seg4 button,#tsSetup .seg2 button,#tsSetup .seg3 button{font-size:14px;padding:4px 4px}
+#tsSetup .note:not(.lab2 .note){margin:0 0 8px;padding:6px 10px;background:rgba(20,12,8,.55);border-left:3px solid var(--edge);border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.35;color:var(--mute)}
+#tsSetup .note:empty{display:none}
+#tsSlotNote:not(:empty){border-left-color:var(--gold);color:#f3d78a}
+.tsFoot{flex:none;padding-top:8px;border-top:2px solid var(--edge)}
+#tsStart{min-height:52px;font-size:18px;border-radius:9px;background:linear-gradient(180deg,#a6cb6d 0%,var(--moss) 58%,#7da148 100%);border-color:#d4ecaa;color:#141e09;box-shadow:0 4px 0 #4c6a28,inset 0 1px 0 rgba(255,255,255,.35)}
+#tsStart:active{transform:translateY(2px);box-shadow:0 2px 0 #4c6a28}
 .tsRow{display:flex;gap:8px}
 .tsRow button{flex:1}
 .seg4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
-.seg4 button,.seg2 button{padding:0 2px;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:48px}
-.seg4 small,.seg2 small,.segSlot small{font:11px system-ui,sans-serif;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.seg4 button,.seg2 button{padding:0 2px;font-size:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:48px}
+.seg4 small,.seg2 small,.segSlot small,.segMap small,.seg3 small{font:11px/1.15 system-ui,-apple-system,sans-serif;opacity:.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .seg2{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
 .segSlot{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:6px}
-.segSlot button{padding:0 2px;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:48px}
+.segSlot button{padding:0 2px;font-size:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:48px}
+@media (min-width:460px){.tsArtFrame{width:min(392px,100%)}#tsSetup .seg{gap:6px}#tsSetup .segMap button,#tsSetup .segSlot button{font-size:13.5px;padding:4px 2px}#tsSetup .segMap small,#tsSetup .segSlot small{font-size:11px}}
+@media (max-height:620px){.tsBox{gap:10px;padding:12px}.tsArtFrame{width:min(224px,100%)}.tsLogo{gap:6px}}
+@media (prefers-reduced-motion:reduce){.tsMenu button,.tsMenu a,#tsSetup .seg button{transition:none}}
 /* ===== end title screen ===== */
 </style>
 </head>
@@ -399,7 +441,10 @@ body.photo #stage{border-bottom:0}
 <!-- title screen (v1.6): shown at launch; src/ui/title.js -->
 <div id="titleScr" hidden role="dialog" aria-modal="true" aria-labelledby="titleH">
   <div class="tsBox">
-    <div class="tsLogo"><canvas id="tsArt" width="192" height="96" aria-hidden="true"></canvas><h1 id="titleH">Ant Colony Simulation</h1><div class="tsVer" id="tsVer"></div></div>
+    <div class="tsLogo">
+      <div class="tsArtFrame"><canvas id="tsArt" width="192" height="96" aria-hidden="true"></canvas></div>
+      <div class="tsHead"><h1 id="titleH">Ant Colony Simulation</h1><div class="tsVer" id="tsVer"></div></div>
+    </div>
     <div id="tsMain" class="tsMenu">
       <button id="tsContinue" class="primary" hidden>Continue<small id="tsContMeta"></small></button>
       <button id="tsNew">New colony<small>Choose the map and how it starts</small></button>
@@ -433,7 +478,7 @@ body.photo #stage{border-bottom:0}
         <div class="seg segSlot" id="tsSlot"></div>
         <p class="note" id="tsSlotNote"></p>
       </div>
-      <button id="tsStart" class="primary full">Found the colony</button>
+      <div class="tsFoot"><button id="tsStart" class="primary full">Found the colony</button></div>
     </div>
   </div>
 </div>

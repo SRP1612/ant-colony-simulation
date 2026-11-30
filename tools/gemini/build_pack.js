@@ -7,6 +7,7 @@ const { ITEM_SPRITES } = require('./sprites_items');
 const { ANT_SPRITES } = require('./sprites_ants');
 const { PROP_SPRITES } = require('./sprites_props');
 const { UNDERGROUND_SPRITES } = require('./sprites_underground');
+const { TITLE_SPRITES } = require('./sprites_title');
 
 const root = path.resolve(__dirname, '..', '..');
 const outPath = path.join(root, 'assets.json');
@@ -19,7 +20,8 @@ const pack = {
     ...ANT_SPRITES,
     ...ITEM_SPRITES,
     ...PROP_SPRITES,
-    ...UNDERGROUND_SPRITES
+    ...UNDERGROUND_SPRITES,
+    ...TITLE_SPRITES
   },
   sounds: SOUNDS,
   biomes: BIOMES,
@@ -102,7 +104,9 @@ const EXPECTED = {
   leaf_litter: [18, 18], mushrooms: [12, 12], grass_tuft: [12, 12],
   // v1.5 underground sprites (res 2)
   buried_stone: [18, 18], boulder: [36, 24], fossil: [18, 18],
-  root_mass: [24, 24], grub: [12, 12], clay: [18, 18]
+  root_mass: [24, 24], grub: [12, 12], clay: [18, 18],
+  // v1.6 title screen banner (res 2 = 96x48 at res 1)
+  title_art: [192, 96]
 };
 
 const NEED_IDLE = [
