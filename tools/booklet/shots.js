@@ -48,7 +48,7 @@ const HIDE='#coach,#toast,#noteBox,#pinBox{display:none!important}';
   /* ---------- the cover and the two annotated screens ---------- */
   await run('cover',async pg=>{const s=await scene(pg,{map:'M',seed:21,secs:290});await look(pg,'S',3.2,s.ex+.5,s.ey+2);await snap(pg,'cover',true)});
   await run('surface',async pg=>{const s=await scene(pg,{map:'M',seed:7,secs:300});await look(pg,'S',1);await snap(pg,'surface');
-    layout.surface=await rects(pg,{stats:'#statsBtn',flip:'#flip',goals:'#goalsBtn',col:'#colBtn',photo:'#photoBtn',mute:'#muteBtn',icons:'#hudIcons',legend:'#legend',speed:'#speedBtn',handle:'#handle',dock:'#dock .tools'});
+    layout.surface=await rects(pg,{stats:'#statsBtn',flip:'#flip',goals:'#goalsBtn',mute:'#muteBtn',icons:'#hudIcons',legend:'#legend',speed:'#speedBtn',handle:'#handle',dock:'#dock .tools'});
     layout.surface.nest=[(s.ex+.5)/s.W,null];});
   await run('under',async pg=>{await scene(pg,{map:'M',seed:7,secs:240,view:'U'});await look(pg,'U',1);await snap(pg,'under');
     layout.under=await rects(pg,{jump:'#jump',legendU:'#legendU',flip:'#flip',dock:'#dock .tools',speed:'#speedBtn',stats:'#statsBtn'})});

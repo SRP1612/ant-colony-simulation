@@ -86,10 +86,12 @@ export function openTitle(cb){
 }
 /* the ambience waits until the farm is actually running: ten drawn frames and the sim's clock moving on twice (the worker
    sends colony state 4 times a second), or paused; so a new colony's world generation and first paint pass in silence.
-   Reopening the title keeps it held; 10 s is the backstop */
+   A dialog left open over the farm (Saved colonies from the title) starts the wait again; reopening the title keeps it held;
+   10 s after the last dialog closes is the backstop */
 function releaseAmb(){
-  let f=0,moved=0,yt=null;const t0=performance.now();
+  let f=0,moved=0,yt=null,t0=performance.now();
   const step=()=>{if(!scr.hidden)return;
+    if(document.querySelector('.dlg:not([hidden])')){f=moved=0;t0=performance.now();requestAnimationFrame(step);return}
     const c=sim.col,y=c&&c.yearT;if(c){f++;if(yt!=null&&y!==yt)moved++;yt=y}
     if((f>=10&&(moved>=2||page.paused))||performance.now()-t0>10000){AudioManager.ambHold=false;return}
     requestAnimationFrame(step)};
@@ -102,7 +104,10 @@ export function setup(){
   $('#toTitle').addEventListener('click',async()=>{if(activeSlot)await saveSlot(activeSlot,true);openTitle()});
   $('#tsNew').addEventListener('click',openSetup);
   $('#tsBack').addEventListener('click',showMain);
-  $('#tsSlots').addEventListener('click',async()=>{closeTitle();if(activeSlot)await saveSlot(activeSlot,true);$('#openSlots').click()});
+  /* Saved colonies: the title closes once the dialog is up, so the ambience never gets a gap to start in */
+  $('#tsSlots').addEventListener('click',async()=>{$('#openSlots').click();const t0=performance.now();
+    while($('#slotsDlg').hidden&&performance.now()-t0<3000)await new Promise(r=>requestAnimationFrame(r));
+    closeTitle()});
   $('#tsStart').addEventListener('click',async()=>{
     const b=$('#tsStart');if(b.disabled)return;b.disabled=true;
     try{

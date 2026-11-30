@@ -48,7 +48,6 @@ $('#statsBtn').addEventListener('click',e=>{const p=$('#stats');p.hidden=!p.hidd
 $('#copyStats').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(statsText);toast('Telemetry copied')}catch(e){const r=document.createRange();r.selectNodeContents($('#statsBody'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Text selected: copy it from the menu')}});
 $('#muteBtn').addEventListener('click',()=>{setSound(!S.sound);syncMute();toast(S.sound?'Sound on':'Sound muted')});
 sndBtn.addEventListener('click',syncMute);
-$('#photoBtn').addEventListener('click',enterPhoto);
 $('#photoBtn2').addEventListener('click',enterPhoto);
 $('#snapBtn').addEventListener('click',()=>{try{const u=cv.toDataURL('image/png');$('#snapImg').src=u;$('#snapDlg').hidden=false;snapBlob=null;cv.toBlob(b=>{snapBlob=b},'image/png')}catch(e){toast('Couldn’t take a snapshot')}});
 $('#snapClose').addEventListener('click',()=>{$('#snapDlg').hidden=true});

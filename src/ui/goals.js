@@ -127,7 +127,6 @@ function coachSync(){
 export function setup(){
 $('#goalsBtn').addEventListener('click',openGoals);
 $('#goalsClose').addEventListener('click',()=>{$('#goalsDlg').hidden=true});
-$('#colBtn').addEventListener('click',()=>$('#openSlots').click());
 /* ---- alerts: bad news gets a banner, a sound, a red dot on Stats, and (sev 2, at 8x+) an automatic slow-down ---- */
 if(typeof S.autoSlow!=='boolean')S.autoSlow=true;
 $('#statsBtn').addEventListener('click',()=>{if(!$('#stats').hidden){$('#statsBtn').classList.remove('alerted');statsKey()}});

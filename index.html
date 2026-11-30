@@ -30,9 +30,10 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 button{font:500 15px/1.1 var(--px);color:var(--ink);background:var(--frame2);border:2px solid var(--edge);border-radius:6px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button[aria-pressed=true]{background:var(--berry);border-color:#ff8f74;color:#fff}
-#handle{min-height:32px;height:32px;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:14px}
-.grip{width:38px;height:5px;border-radius:3px;background:var(--edge)}
-#handle[aria-expanded=true] .grip{background:var(--moss)}
+#handle{min-height:34px;height:34px;align-self:center;padding:0 18px;background:var(--frame2);border:2px solid var(--edge);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink);font:500 14px var(--px);cursor:pointer}
+#handle:hover,#handle[aria-expanded=true]{border-color:var(--moss)}
+.chev{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:7px solid var(--moss);transition:transform .2s}
+#handle[aria-expanded=true] .chev{transform:rotate(180deg)}
 .tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:1;min-height:0}
 .tool[hidden]{display:none}
 .tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;font-size:13px;min-height:52px}
@@ -85,6 +86,7 @@ input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--moss)}
 #toast{position:absolute;left:50%;bottom:110px;z-index:2;transform:translate(-50%,16px);opacity:0;background:rgba(27,18,12,.95);border:2px solid var(--edge);border-radius:8px;padding:8px 12px;font-size:14px;width:max-content;max-width:calc(100% - 24px);text-align:center;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .sheet h2.sub{margin:16px 0 4px;padding-top:12px;border-top:2px solid var(--edge)}
+.colRow+h2.sub{border-top:0;padding-top:0;margin-top:12px}
 #preview{display:block;width:100%;height:120px;border-radius:6px;image-rendering:pixelated;margin:8px 0 10px}
 select{font:500 16px var(--px);color:var(--ink);background:var(--frame2);border:2px solid var(--edge);border-radius:6px;min-height:44px;padding:0 8px;flex:1}
 .primary{background:var(--moss);color:#18210d;border-color:#c9e39a;font-weight:700}
@@ -327,8 +329,6 @@ body.photo #stage{border-bottom:0}
     </div>
     <div id="hudIcons">
       <button id="goalsBtn" class="icon" aria-label="Goals"><svg viewBox="0 0 8 8"><rect x="1" y="0" width="6" height="3" fill="#f1c75b"/><rect x="0" y="1" width="1" height="2" fill="#f1c75b"/><rect x="7" y="1" width="1" height="2" fill="#f1c75b"/><rect x="2" y="3" width="4" height="1" fill="#f1c75b"/><rect x="3" y="4" width="2" height="2" fill="#c99a3a"/><rect x="2" y="6" width="4" height="2" fill="#c99a3a"/><rect x="2" y="1" width="1" height="1" fill="#fff3c4"/></svg><b id="goalsN">0/0</b></button>
-      <button id="colBtn" class="icon" aria-label="Colonies: save slots"><svg viewBox="0 0 8 8"><rect x="0" y="0" width="8" height="2" fill="currentColor"/><rect x="0" y="3" width="8" height="2" fill="currentColor"/><rect x="0" y="6" width="8" height="2" fill="#93b85c"/><rect x="1" y="1" width="2" height="1" fill="#2a1c12"/><rect x="1" y="4" width="2" height="1" fill="#2a1c12"/><rect x="1" y="7" width="2" height="1" fill="#2a1c12"/></svg></button>
-      <button id="photoBtn" class="icon" aria-label="Photo mode: hide the interface"><svg viewBox="0 0 8 8"><rect x="0" y="2" width="8" height="5" fill="currentColor"/><rect x="5" y="1" width="2" height="1" fill="currentColor"/><rect x="2" y="3" width="4" height="3" fill="#2a1c12"/><rect x="3" y="4" width="2" height="1" fill="currentColor"/></svg></button>
       <button id="muteBtn" class="icon" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 8 8" id="muteIcon"></svg></button>
     </div>
     <button id="fitBtn" hidden>Fit view</button>
@@ -353,7 +353,11 @@ body.photo #stage{border-bottom:0}
         <div class="colInfo"><span class="lab3">Playing</span><b id="slotName">Unsaved colony</b><span class="note" id="slotMeta"></span></div>
         <button id="openSlots" class="primary">Colonies</button>
       </div>
-      <h2>Colony controls</h2>
+      <h2 class="sub">Sound</h2>
+      <button id="sndToggle" class="full" aria-pressed="true">Sound on</button>
+      <label class="sl"><span>Sound effects <b id="vVol"></b></span><input id="sVol" type="range" min="0" max="100" aria-label="Sound effects volume"></label>
+      <label class="sl"><span>Ambience <b id="vAmb"></b></span><input id="sAmb" type="range" min="0" max="100" aria-label="Ambience volume"></label>
+      <h2 class="sub">Colony controls</h2>
       <label class="sl"><span>Food spawn rate <b id="vFood"></b></span><input id="sFood" type="range" min="0" max="100"></label>
       <div class="ends"><span>Scarce</span><span>Abundant</span></div>
       <label class="sl"><span>Pheromone decay <b id="vDecay"></b></span><input id="sDecay" type="range" min="0" max="100"></label>
@@ -371,10 +375,6 @@ body.photo #stage{border-bottom:0}
       <div class="lab2">Predators <span class="note">wolf spiders and antlion pits</span></div>
       <button id="predBtn" class="full" aria-pressed="true">Predators on</button>
       <div class="row2"><button id="pause">Pause</button><button id="reset">Reset colony</button></div>
-      <h2 class="sub">Sound</h2>
-      <button id="sndToggle" class="full" aria-pressed="true">Sound on</button>
-      <label class="sl"><span>Sound effects <b id="vVol"></b></span><input id="sVol" type="range" min="0" max="100" aria-label="Sound effects volume"></label>
-      <label class="sl"><span>Ambience <b id="vAmb"></b></span><input id="sAmb" type="range" min="0" max="100" aria-label="Ambience volume"></label>
       <h2 class="sub">Art &amp; sound pack</h2>
       <p id="packStatus" class="note"></p>
       <canvas id="preview" aria-label="Preview of every sprite on moss and in a tunnel"></canvas>
@@ -392,7 +392,7 @@ body.photo #stage{border-bottom:0}
     </section>
   </div>
   <div id="dock">
-    <button id="handle" aria-expanded="false" aria-controls="sheet"><span class="grip"></span><span id="handleTxt">Controls &amp; assets</span><span class="grip"></span></button>
+    <button id="handle" aria-expanded="false" aria-controls="sheet"><span class="chev"></span><span id="handleTxt">Controls &amp; assets</span><span class="chev"></span></button>
     <div class="tools">
       <button class="tool sTool" data-tool="food" aria-pressed="false"><svg viewBox="0 0 8 8" id="foodIcon"><rect x="2" y="1" width="4" height="6" fill="#e7c46a"/><rect x="1" y="2" width="6" height="4" fill="#e7c46a"/><rect x="3" y="2" width="1" height="2" fill="#fff3c4"/></svg><span id="foodLbl">Seeds</span></button>
       <button class="tool sTool" data-tool="rock" aria-pressed="false"><svg viewBox="0 0 8 8"><rect x="1" y="3" width="6" height="4" fill="#8d8b86"/><rect x="2" y="2" width="4" height="1" fill="#a9a7a1"/><rect x="2" y="6" width="5" height="1" fill="#5e5c58"/></svg><span>Rock</span></button>
