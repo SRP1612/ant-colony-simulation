@@ -1,8 +1,8 @@
-// Renders visual inspection sheets for the full v6 pack (50 sprites, resolving derive entries):
-// - sheet_check.png: all 50 sprites
+// Renders visual inspection sheets for the full v7 pack (58 sprites, resolving derive entries):
+// - sheet_check.png: all 58 sprites
 // - sheet_v5_props.png: v5 surface props (including v6 readability fixes for leaf_litter & rotated log)
-// - sheet_v6_underground.png: v6 underground sprites on all 3 biomes' strata (zoomed & 1:1 phone scale),
-//   grub vs brood (egg/larva/pupa) & food comparison, and v5 log-rotation / leaf_litter zoom-out checks.
+// - sheet_v6_underground.png: v6 underground sprites on all 3 biomes' strata (zoomed & 1:1 phone scale)
+// - sheet_v7_honeypot.png: v7 honeypot castes, hanging ceiling repletes, rally_flag, sprout & firefly
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require(path.resolve(__dirname, '..', 'test', 'node_modules', 'puppeteer-core'));
@@ -12,6 +12,7 @@ const packPath = path.join(root, 'assets.json');
 const outPath = path.join(__dirname, 'sheet_check.png');
 const v5OutPath = path.join(__dirname, 'sheet_v5_props.png');
 const v6OutPath = path.join(__dirname, 'sheet_v6_underground.png');
+const v7OutPath = path.join(__dirname, 'sheet_v7_honeypot.png');
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
@@ -146,7 +147,7 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   for (const [, d] of ants) totalH += d.h * S + 26;
   totalH += 44;
   const itemRows = Math.ceil(items.length / 4);
-  totalH += itemRows * (24 * 4 + 44) + 320;
+  totalH += itemRows * (24 * 4 + 54) + 380;
 
   const cv = document.getElementById('c');
   cv.width = W; cv.height = totalH;
@@ -158,7 +159,7 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   let y = 16;
   ctx.font = 'bold 12px monospace';
   ctx.fillStyle = '#f1c75b';
-  ctx.fillText('DIRECTIONAL SPRITES (50 TOTAL IN PACK): e0 | e1 | e2 | idle0 | idle1 | se0 | se2 | idle_se0 | e0 tunnel+rim | se0 tunnel+rim | e0 sand', 10, y);
+  ctx.fillText('DIRECTIONAL SPRITES (58 TOTAL IN PACK): e0 | e1 | e2 | idle0 | idle1 | se0 | se2 | idle_se0 | e0 tunnel+rim | se0 tunnel+rim | e0 sand', 10, y);
   y += 14;
 
   for (const [name, d] of ants) {
@@ -200,7 +201,7 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   let colIdx = 0;
   let rowH = 0;
   for (const [name, d] of items) {
-    const sc = d.w >= 24 ? 2 : d.w >= 18 ? 3 : d.w >= 12 ? 4 : 6;
+    const sc = d.w >= 96 ? 0.5 : d.w >= 24 ? 2 : d.w >= 18 ? 3 : d.w >= 12 ? 4 : 6;
     const cellW = 330;
     const cellH = Math.max(d.h * sc + 28, 84);
     const ox = 10 + colIdx * (cellW + 8);
@@ -798,10 +799,201 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   window.__H = y + 12;
   </script></body></html>`;
 
+  // 4) Dedicated v7 Honeypot Castes, Ceiling Repletes, Rally Flag, Sprout & Firefly Sheet
+  const v7Html = `<!doctype html><html><body style="margin:0;background:#1e1610;color:#f4e9d8;font:12px monospace">
+  <canvas id="c"></canvas>
+  <script>
+  const pack = ${JSON.stringify(pack)};
+  ${drawHelper}
+  const W = 1380;
+  const H = 2200;
+  const cv = document.getElementById('c');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#1b130d';
+  ctx.fillRect(0, 0, W, H);
+
+  let y = 18;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('V7 HONEYPOT ANTS (Myrmecocystus) — 5x ZOOMED GAIT, DIAGONAL PARITY, SYMMETRIC IDLE & BIOME CONTRAST', 12, y);
+  y += 14;
+
+  const hpAnts = ['honeypot_worker', 'callow', 'worker', 'honeypot_soldier', 'soldier', 'honeypot_queen', 'queen'];
+  for (const name of hpAnts) {
+    const d = pack.sprites[name];
+    const S = d.w >= 30 ? 4 : 5;
+    const bw = d.w * S + 14;
+    const bh = d.h * S + 24;
+    ctx.fillStyle = name.startsWith('honeypot') ? '#ffd26a' : '#b9a68d';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(name + ' (' + d.w + 'x' + d.h + ')', 12, y + 16);
+    const cols = [
+      ['e0', d.e[0], '#cfa770', false],
+      ['e1', d.e[1], '#cfa770', false],
+      ['e2', d.e[2], '#cfa770', false],
+      ['se0', d.se[0], '#cfa770', false],
+      ['se2', d.se[2], '#cfa770', false],
+      ['idle0', d.idle[0], '#4e6e32', false],
+      ['idle_se0', d.idle_se[0], '#4e6e32', false],
+      ['chamber+rim', d.e[0], '#442d1f', true],
+      ['d_cham+rim', d.se[0], '#5c3824', true],
+      ['j_humus', d.e[0], '#443424', false]
+    ];
+    let x = 186;
+    for (const [lbl, fr, bg, rim] of cols) {
+      if (x + bw > W - 8) break;
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, bw, bh);
+      drawFrame(ctx, fr, x + 7, y + 18, S, rim);
+      ctx.fillStyle = bg === '#cfa770' ? '#24140a' : '#f4e9d8';
+      ctx.font = '10px monospace';
+      ctx.fillText(lbl, x + 4, y + 12);
+      x += bw + 5;
+    }
+    y += bh + 6;
+  }
+
+  // Section 2: REPLETE (18x18, 4 frames) on Forest (#442d1f), Desert (#5c3824), and Jungle (#322218) chamber ceilings!
+  y += 12;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('V7 LIVING HONEYPOT REPLETE (18x18, 4 frames) — Hanging from Forest (#442d1f), Desert (#5c3824) & Jungle (#322218) Chamber Ceilings', 12, y);
+  y += 14;
+
+  const chamSpecs = [
+    ['Forest Chamber (#442d1f)', '#442d1f', '#7c5a3a'],
+    ['Desert Chamber (#5c3824)', '#5c3824', '#ae7046'],
+    ['Jungle Chamber (#322218)', '#322218', '#5c422b']
+  ];
+  {
+    let bx = 12;
+    for (const [lbl, chBg, roofBg] of chamSpecs) {
+      const pw = 444, ph = 196;
+      ctx.fillStyle = chBg;
+      ctx.fillRect(bx, y, pw, ph);
+      // Solid soil ceiling band at top!
+      ctx.fillStyle = roofBg;
+      ctx.fillRect(bx, y, pw, 36);
+      ctx.fillStyle = 'rgba(10,6,2,0.35)';
+      ctx.fillRect(bx, y + 36, pw, 6);
+      ctx.fillStyle = '#f4e9d8';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(lbl + ' — 6x (left) & 1:1 phone 2x (right)', bx + 8, y + 15);
+
+      // 4 frames at 6x hanging right off the ceiling (y + 36)!
+      for (let f = 0; f < 4; f++) {
+        const rx = bx + 10 + f * 78;
+        drawFrame(ctx, pack.sprites.replete.frames[f], rx, y + 36, 4, false);
+        ctx.fillStyle = '#f1c75b';
+        ctx.font = '10px monospace';
+        ctx.fillText('f' + f + ' (4x)', rx + 12, y + 122);
+      }
+      // 1:1 phone scale (2x) ceiling cluster on the right + honeypot_worker & honeydew below!
+      for (let f = 0; f < 4; f++) {
+        drawFrame(ctx, pack.sprites.replete.frames[f], bx + 328 + f * 26, y + 36, 2, false);
+      }
+      drawFrame(ctx, pack.sprites.honeypot_worker.e[0], bx + 334, y + 142, 2, true);
+      drawFrame(ctx, pack.sprites.honeypot_queen.e[0], bx + 22, y + 130, 2, true);
+      drawFrame(ctx, pack.sprites.honeydew.frames[0], bx + 388, y + 154, 2, false);
+      ctx.fillStyle = '#f1c75b';
+      ctx.fillText('1:1 phone ceiling cluster + queen/worker', bx + 150, y + 186);
+      bx += pw + 12;
+    }
+    y += 210;
+  }
+
+  // Section 3: RALLY_FLAG (12x18, 4 frames), SPROUT (6x8, 2 frames), FIREFLY (6x6, 4 frames)
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('V7 RALLY_FLAG (12x18, 4f) | SPROUT (6x8, 2f) | FIREFLY (6x6, 4f) — Zoomed 6x-8x & 1:1 Phone Scale (2x)', 12, y);
+  y += 14;
+
+  // Rally flag panel
+  {
+    const bgs = [['Forest Moss', '#4e6e32'], ['Forest Litter', '#745636'], ['Desert Sand', '#cfa770'], ['Jungle Humus', '#443424']];
+    let bx = 12;
+    for (const [lbl, bg] of bgs) {
+      const pw = 330, ph = 156;
+      ctx.fillStyle = bg;
+      ctx.fillRect(bx, y, pw, ph);
+      ctx.fillStyle = 'rgba(20,14,10,0.68)';
+      ctx.fillRect(bx, y, pw, 18);
+      ctx.fillStyle = '#f4e9d8';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('rally_flag on ' + lbl, bx + 6, y + 13);
+      for (let f = 0; f < 4; f++) {
+        drawFrame(ctx, pack.sprites.rally_flag.frames[f], bx + 10 + f * 64, y + 26, 5, false);
+      }
+      // 1:1 phone scale (2x) next to soldier on right
+      drawFrame(ctx, pack.sprites.rally_flag.frames[0], bx + 272, y + 40, 2, false);
+      drawFrame(ctx, pack.sprites.honeypot_soldier.e[0], bx + 268, y + 88, 2, false);
+      bx += pw + 12;
+    }
+    y += 170;
+  }
+
+  // Sprout & Firefly side-by-side panels
+  {
+    // Left half: sprout (6x8, 2f) in Forest/Desert/Jungle granary chambers vs seed & pupa
+    const pw = 668, ph = 156;
+    ctx.fillStyle = '#442d1f';
+    ctx.fillRect(12, y, pw, ph);
+    ctx.fillStyle = 'rgba(20,14,10,0.72)';
+    ctx.fillRect(12, y, pw, 18);
+    ctx.fillStyle = '#f4e9d8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('sprout (6x8, 2f) in Damp Granary (#442d1f / #5c3824 / #322218) @ 8x & 1:1 (2x) vs seed & pupa', 20, y + 13);
+    ctx.fillStyle = '#5c3824'; ctx.fillRect(235, y + 18, 215, ph - 18);
+    ctx.fillStyle = '#322218'; ctx.fillRect(450, y + 18, 230, ph - 18);
+    for (let b = 0; b < 3; b++) {
+      const ox = 26 + b * 218;
+      drawFrame(ctx, pack.sprites.sprout.frames[0], ox, y + 32, 8, false);
+      drawFrame(ctx, pack.sprites.sprout.frames[1], ox + 60, y + 32, 8, false);
+      // 1:1 scale (2x) comparison
+      drawFrame(ctx, pack.sprites.sprout.frames[0], ox + 126, y + 54, 2, false);
+      drawFrame(ctx, pack.sprites.sprout.frames[1], ox + 144, y + 54, 2, false);
+      drawFrame(ctx, pack.sprites.seed.frames[0], ox + 166, y + 58, 2, false);
+      drawFrame(ctx, pack.sprites.pupa.frames[0], ox + 184, y + 54, 2, false);
+      ctx.fillStyle = '#f1c75b';
+      ctx.font = '10px monospace';
+      ctx.fillText('f0   f1 (8x)  | 1:1 vs seed/pupa', ox, y + 144);
+    }
+
+    // Right half: firefly (6x6, 4f) on nocturnal sky & dusk moss @ 8x & 1:1 (2x)
+    const fx = 696;
+    ctx.fillStyle = '#141a24';
+    ctx.fillRect(fx, y, pw, ph);
+    ctx.fillStyle = '#1e2c1a';
+    ctx.fillRect(fx + 340, y + 18, pw - 340, ph - 18);
+    ctx.fillStyle = 'rgba(10,12,18,0.78)';
+    ctx.fillRect(fx, y, pw, 18);
+    ctx.fillStyle = '#f4e9d8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('firefly (6x6, 4f: dim -> bright -> peak -> soft) on Night Sky & Dusk Moss @ 8x & 1:1 (2x)', fx + 8, y + 13);
+    for (let f = 0; f < 4; f++) {
+      drawFrame(ctx, pack.sprites.firefly.frames[f], fx + 18 + f * 66, y + 40, 8, false);
+      ctx.fillStyle = '#f1c75b';
+      ctx.font = '10px monospace';
+      ctx.fillText('f' + f, fx + 34 + f * 66, y + 106);
+      drawFrame(ctx, pack.sprites.firefly.frames[f], fx + 292, y + 34 + f * 26, 2, false);
+    }
+    for (let f = 0; f < 4; f++) {
+      drawFrame(ctx, pack.sprites.firefly.frames[f], fx + 356 + f * 66, y + 40, 8, false);
+      drawFrame(ctx, pack.sprites.firefly.frames[f], fx + 630, y + 34 + f * 26, 2, false);
+    }
+    y += ph + 16;
+  }
+
+  window.__H = y + 12;
+  </script></body></html>`;
+
   const br = await puppeteer.launch({ executablePath: CHROME, headless: 'new' });
   await renderHtmlToPng(br, fullHtml, 1380, outPath);
   await renderHtmlToPng(br, v5Html, 1360, v5OutPath);
   await renderHtmlToPng(br, v6Html, 1420, v6OutPath);
+  await renderHtmlToPng(br, v7Html, 1380, v7OutPath);
   await br.close();
-  console.log('Saved inspection sheets:', outPath, v5OutPath, 'and', v6OutPath);
+  console.log('Saved inspection sheets:', outPath, v5OutPath, v6OutPath, 'and', v7OutPath);
 })();

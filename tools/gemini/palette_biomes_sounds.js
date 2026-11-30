@@ -1,5 +1,5 @@
-// Palette (64 / 64 colors), Biome terrain colors, 34 warm field-naturalist sound recipes,
-// and 6 layered ambience beds for Ant Colony Simulation asset pack v4 (format: "antsim-assets/3", res: 2).
+// Palette (64 / 64 colors), Biome terrain colors, 38 warm field-naturalist sound recipes,
+// and 6 layered ambience beds for Ant Colony Simulation asset pack v7 (format: "antsim-assets/3", res: 2).
 
 const PALETTE = {
   // Outlines & Neutrals (6)
@@ -277,6 +277,30 @@ const SOUNDS = {
     { wave: 'triangle', freq: 340, freqEnd: 332, dur: 0.14, vol: 0.13, attack: 0.012, lowpass: 950 },
     { wave: 'triangle', freq: 255, freqEnd: 245, dur: 0.20, vol: 0.13, attack: 0.014, delay: 0.15, lowpass: 850 },
     { wave: 'sine', freq: 170, freqEnd: 164, dur: 0.18, vol: 0.06, attack: 0.015, delay: 0.15, lowpass: 500 }
+  ],
+
+  // --- v1.7 / v7 New Sound Events ---
+  // beacon: crisp wooden pin tap + warm rising two-note call (vol <= 0.12, under 0.28 s)
+  beacon: [
+    { wave: 'noise', freq: 1650, freqEnd: 820, q: 3.2, dur: 0.026, vol: 0.085, attack: 0.002, lowpass: 2600 },
+    { wave: 'triangle', freq: 460, freqEnd: 260, dur: 0.034, vol: 0.075, attack: 0.002, lowpass: 1200 },
+    { wave: 'triangle', freq: 587, freqEnd: 600, dur: 0.095, vol: 0.105, attack: 0.008, delay: 0.028, lowpass: 1800 },
+    { wave: 'sine', freq: 880, freqEnd: 896, dur: 0.135, vol: 0.11, attack: 0.010, delay: 0.115, lowpass: 2400 }
+  ],
+  // replete: soft resonant liquid nectar-drop swell (vol <= 0.10, around 680 -> 920 Hz sine/triangle, under 0.14 s)
+  replete: [
+    { wave: 'sine', freq: 680, freqEnd: 920, dur: 0.115, vol: 0.09, attack: 0.014, lowpass: 2000 },
+    { wave: 'triangle', freq: 1360, freqEnd: 1840, dur: 0.085, vol: 0.035, attack: 0.012, delay: 0.018, lowpass: 2400 }
+  ],
+  // sprout: tiny crisp botanical pop/rustle (vol <= 0.09, under 0.10 s)
+  sprout: [
+    { wave: 'sine', freq: 520, freqEnd: 790, dur: 0.038, vol: 0.075, attack: 0.003, lowpass: 1800 },
+    { wave: 'noise', freq: 2350, freqEnd: 1550, q: 2.8, dur: 0.052, vol: 0.065, attack: 0.005, delay: 0.026, lowpass: 3400 }
+  ],
+  // chime: soft wooden/glass tap for chamber role/lock (vol <= 0.10, under 0.12 s)
+  chime: [
+    { wave: 'sine', freq: 830, freqEnd: 812, dur: 0.092, vol: 0.088, attack: 0.003, lowpass: 2400 },
+    { wave: 'triangle', freq: 1660, freqEnd: 1240, dur: 0.032, vol: 0.045, attack: 0.002, lowpass: 2800 }
   ]
 };
 

@@ -1,5 +1,5 @@
-// Assembles assets.json (v6 / v1.5 contract) and runs strict art, proportion, derive,
-// palette, prop-variety, underground-variety, sound, and ambience QA checks.
+// Assembles assets.json (v7 / v1.7 contract: 58 sprites, 38 sounds, 6 ambience beds)
+// and runs strict art, proportion, derive, palette, prop/underground-variety, sound, and ambience QA checks.
 const fs = require('fs');
 const path = require('path');
 const { PALETTE, BIOMES, SOUNDS, AMBIENCE } = require('./palette_biomes_sounds');
@@ -86,13 +86,14 @@ for (let i = 0; i < palKeys.length; i++) {
   }
 }
 
-// 2. Check all 50 sprites, exact sizes, valid chars, idle poses, unused palette keys
+// 2. Check all 58 sprites, exact sizes, valid chars, idle poses, unused palette keys
 const EXPECTED = {
   worker: [18, 18, 1], callow: [18, 18, 1], soldier: [22, 22, 1], queen: [30, 30, 1],
   rival_worker: [18, 18, 1], rival_soldier: [22, 22, 1], beetle: [22, 22, 1],
   alate: [26, 26, 1], leafcutter_worker: [18, 18, 1], fire_worker: [18, 18, 1], worm: [18, 18, 1],
   spider: [26, 26, 1], leafcutter_soldier: [22, 22, 1], fire_soldier: [22, 22, 1],
   leafcutter_queen: [30, 30, 1], fire_queen: [30, 30, 1],
+  honeypot_worker: [18, 18, 1], honeypot_soldier: [22, 22, 1], honeypot_queen: [30, 30, 1],
   seed: [6, 6], berry: [6, 6], dirt: [6, 6], egg: [6, 6], larva: [6, 6], pupa: [6, 8],
   corpse: [8, 6], waste: [6, 6], fungus: [6, 6],
   entrance: [18, 18], entrance_plugged: [18, 18], rival_entrance: [18, 18],
@@ -106,13 +107,16 @@ const EXPECTED = {
   buried_stone: [18, 18], boulder: [36, 24], fossil: [18, 18],
   root_mass: [24, 24], grub: [12, 12], clay: [18, 18],
   // v1.6 title screen banner (res 2 = 96x48 at res 1)
-  title_art: [192, 96]
+  title_art: [192, 96],
+  // v1.7 honeypot replete, keeper rally flag, granary sprout, nocturnal firefly (res 2)
+  replete: [18, 18], rally_flag: [12, 18], sprout: [6, 8], firefly: [6, 6]
 };
 
 const NEED_IDLE = [
   'worker', 'callow', 'soldier', 'queen',
   'leafcutter_worker', 'leafcutter_soldier', 'leafcutter_queen',
   'fire_worker', 'fire_soldier', 'fire_queen',
+  'honeypot_worker', 'honeypot_soldier', 'honeypot_queen',
   'rival_worker', 'rival_soldier'
 ];
 
@@ -258,11 +262,15 @@ const SOUND_LIMITS = {
   collapse: { durAbout: 0.40 },
   fightStart: { volMax: 0.12 },
   milestone: { volMax: 0.15 },
-  warning: { volMax: 0.15 }
+  warning: { volMax: 0.15 },
+  beacon: { durMax: 0.28, volMax: 0.12 },
+  replete: { durMax: 0.14, volMax: 0.10 },
+  sprout: { durMax: 0.10, volMax: 0.09 },
+  chime: { durMax: 0.12, volMax: 0.10 }
 };
 const soundKeys = Object.keys(SOUNDS);
-console.log(`Sounds defined: ${soundKeys.length} / 34`);
-if (soundKeys.length !== 34) errors.push(`Expected 34 sounds, got ${soundKeys.length}`);
+console.log(`Sounds defined: ${soundKeys.length} / 38`);
+if (soundKeys.length !== 38) errors.push(`Expected 38 sounds, got ${soundKeys.length}`);
 for (const [ev, def] of Object.entries(SOUNDS)) {
   const L = Array.isArray(def) ? def : [def];
   let maxEnd = 0, maxVol = 0;

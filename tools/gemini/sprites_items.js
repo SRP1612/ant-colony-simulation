@@ -1,5 +1,5 @@
-// Hand-crafted res-2 item, entrance, and surface hazard sprites (21 sprites total).
-// Every item has a unique silhouette and zero dark shadow pixels underneath.
+// Hand-crafted res-2 item, entrance, surface hazard, and v1.7 colony/world sprites (25 sprites total).
+// Every item has a unique silhouette.
 
 // Build 4-frame 18x18 antlion sand-pit cone:
 // Concave funnel lit on bottom-right inner wall and shaded on top-left inner wall (inverse of raised mound),
@@ -427,6 +427,251 @@ const ITEM_SPRITES = {
       '........~.......~.',
       '........~.........'
     ]]
+  },
+
+  // 18x18 living honeypot replete hanging upside-down from a chamber ceiling (cross-section, 4 frames):
+  // Clinging dark legs at top (y=0..4) gripping roof, downward-hanging head & slender waist,
+  // and massive round translucent glowing amber-gold swollen gaster with stretched d/k/b tergite straps & shifting glint.
+  replete: {
+    w: 18, h: 18,
+    frames: [
+      [
+        '...kk..k..k..kk...',
+        '....dk.d..d.kd....',
+        '.....dkdccdkd.....',
+        '....ddchLLhcd.....',
+        '..kdckd.dd........',
+        '..k.kd.dccd.......',
+        '.....ddHAAHdd.....',
+        '....HHwwAAALHH....',
+        '...dkbwLLLLAbbd...',
+        '...HHALLLLLLAHH...',
+        '..HAAALLLLLLAAAH..',
+        '..dkbbALLLLAbbkd..',
+        '..HAAyLLLLLLyAAH..',
+        '...HAAyyyyyyAAH...',
+        '...dkbHAAAAHbkd...',
+        '....YHHAAAAHHY....',
+        '.....YYHHHHYY.....',
+        '......YHHHHY......'
+      ],
+      [
+        '...kk..k..k..kk...',
+        '....dk.d..d.kd....',
+        '.....dkdccdkd.....',
+        '....ddchLLhcd.....',
+        '..kdckd.dd........',
+        '..k.kd.dccd.......',
+        '.....ddHAAHdd.....',
+        '....HHAwwLALHH....',
+        '...dkbAwLLLAbbd...',
+        '...HHALLLLLLAHH...',
+        '..HAAALLLLLLAAAH..',
+        '..dkbbALLLLAbbkd..',
+        '..HAAALLLLLLAAAH..',
+        '...HAAyLLLLyAAH...',
+        '...dkbHAyyAHbkd...',
+        '....YHHAAAAHHY....',
+        '.....YYHHHHYY.....',
+        '......YHHHHY......'
+      ],
+      [
+        '..kk...k..k..kk...',
+        '...kdk.d..d.kd....',
+        '.....dkdccdkd.....',
+        '....ddchLLhcd.....',
+        '.kd.ckd.dd........',
+        '.k..kd.dccd.......',
+        '.....ddHAAHdd.....',
+        '....HHwwLAALHH....',
+        '...dkbwLLLLAbbd...',
+        '...HHALLLLLLAHH...',
+        '..HAAALLLLLLAAAH..',
+        '..dkbbALLLLAbbkd..',
+        '..HAAALLLLLLAAAH..',
+        '...HAAyyLLyyAAH...',
+        '...dkbHAAALHbkd...',
+        '....YHHAAAAHHY....',
+        '.....YYHHHHYY.....',
+        '......YHHHHY......'
+      ],
+      [
+        '...kk..k..k..kk...',
+        '....dk.d..d.kd....',
+        '.....dkdccdkd.....',
+        '....ddchLLhcd.....',
+        '..kdckd.dd........',
+        '..k.kd.dccd.......',
+        '.....ddHAAHdd.....',
+        '....HHAwLAALHH....',
+        '...dkbwLLLLAbbd...',
+        '...HHALLLLLLAHH...',
+        '..HAAALLLLLLAAAH..',
+        '..dkbbALLLLAbbkd..',
+        '..HAAyLLLLLLyAAH..',
+        '...HAAyyyyyyAAH...',
+        '...dkbHAAAAHbkd...',
+        '....YHHAAAAHHY....',
+        '.....YYHHHHYY.....',
+        '......YHHHHY......'
+      ]
+    ]
+  },
+
+  // 12x18 Keeper rally/trail marker pin: naturalist's slender woody twig/pin (d/D/s/t) planted vertically
+  // with a crisp fluttering berry-crimson & gold pennant (z/Z/y/w) waving across 4 frames + soft ':' base contact shadow.
+  rally_flag: {
+    w: 12, h: 18,
+    frames: [
+      [
+        '..dd........',
+        '.dywd.......',
+        '..tZyyZZ....',
+        '..tZwyZZzZz.',
+        '..sZyyyZZyzz',
+        '..sZZyZzzzdd',
+        '..szddZZzz..',
+        '..tD..zdd...',
+        '..tD........',
+        '..sD........',
+        '.dsD........',
+        '..sD........',
+        '..tD........',
+        '..sD........',
+        '..sD........',
+        '.DsdD.......',
+        '.:dd::::....',
+        '..:::::.....'
+      ],
+      [
+        '..dd........',
+        '.dywd.......',
+        '..tZZyZ.....',
+        '..tZwyZZyy..',
+        '..sZyyZZwZzz',
+        '..sZZzZzyzzd',
+        '..szzddzzz..',
+        '..tD...dd...',
+        '..tD........',
+        '..sD........',
+        '.dsD........',
+        '..sD........',
+        '..tD........',
+        '..sD........',
+        '..sD........',
+        '.DsdD.......',
+        '.:dd::::....',
+        '..:::::.....'
+      ],
+      [
+        '..dd........',
+        '.dywd.......',
+        '..tZZZ..yZZ.',
+        '..tZwyZzZwZz',
+        '..sZyyZZyyyZ',
+        '..sZZzzzZZzd',
+        '..szzzddzdd.',
+        '..tD........',
+        '..tD........',
+        '..sD........',
+        '.dsD........',
+        '..sD........',
+        '..tD........',
+        '..sD........',
+        '..sD........',
+        '.DsdD.......',
+        '.:dd::::....',
+        '..:::::.....'
+      ],
+      [
+        '..dd........',
+        '.dywd.......',
+        '..tZyyZ.....',
+        '..tZwyZZzZ..',
+        '..sZyyyZZZzz',
+        '..sZZyZzzZZd',
+        '..szddzZZdd.',
+        '..tD...zd...',
+        '..tD........',
+        '..sD........',
+        '.dsD........',
+        '..sD........',
+        '..tD........',
+        '..sD........',
+        '..sD........',
+        '.DsdD.......',
+        '.:dd::::....',
+        '..:::::.....'
+      ]
+    ]
+  },
+
+  // 6x8 germinating granary seed sprout (2 frames): cracked golden-ochre seed hull (y/Y/P) at bottom
+  // with curving fresh green cotyledon shoot (1/2/3/G) swaying gently above.
+  sprout: {
+    w: 6, h: 8,
+    frames: [
+      [
+        '...3G.',
+        '.2323.',
+        '.123..',
+        '..23..',
+        '..13..',
+        '.Yy3Y.',
+        '.yPPy.',
+        '..Yp..'
+      ],
+      [
+        '..G3..',
+        '.3232.',
+        '..321.',
+        '..32..',
+        '..23..',
+        '.Yy3Y.',
+        '.yPPy.',
+        '..pY..'
+      ]
+    ]
+  },
+
+  // 6x6 nocturnal firefly / lantern beetle (4 frames): tiny dark pronotum (d/k/c) + pulsing warm
+  // chartreuse-gold lantern abdomen (3/Y/y/A/L/w) cycling dim -> bright -> peak -> soft.
+  firefly: {
+    w: 6, h: 6,
+    frames: [
+      [
+        '.d..d.',
+        '.dkcd.',
+        '.dbbd.',
+        '..Y3..',
+        '..yY..',
+        '......'
+      ],
+      [
+        'd..d..',
+        '.dkcd.',
+        'ddbbdd',
+        '.3yy3.',
+        '.yAAy.',
+        '..33..'
+      ],
+      [
+        '.d..d.',
+        '.dkcd.',
+        'd3bb3d',
+        '3ywwL3',
+        '3yLLy3',
+        '.3yy3.'
+      ],
+      [
+        '.d..d.',
+        '.dkcd.',
+        '.dbbd.',
+        '.3yL3.',
+        '..3y..',
+        '..Y...'
+      ]
+    ]
   }
 };
 
