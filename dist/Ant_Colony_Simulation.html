@@ -2536,6 +2536,13 @@ function kindName(a){
   if(a.rival)return a.caste==='major'?'Rival soldier':'Rival worker';
   return {queen:'Queen',nurse:'Nurse',excavator:'Excavator',forager:'Forager',scout:'Scout',soldier:'Soldier (major)',alate:'Alate (winged)'}[a.role]||a.role;
 }
+const SPECIES_NAME={harvester:'Harvester',leafcutter:'Leafcutter',fire:'Fire ant'};
+function casteName(a){   // body type, separate from the job it is doing
+  const sp=a.rival?'Rival':SPECIES_NAME[col.species]||'';
+  const c=a.role==='queen'?'queen':a.role==='alate'?'alate (winged)':a.caste==='major'?'soldier (major)':a.age<45&&!a.rival?'worker (young callow)':'worker (minor)';
+  return `${sp} ${c}`.trim();
+}
+function jobName(a){return a.role==='queen'?'Laying eggs':a.role==='alate'?'Waiting for the nuptial flight':{nurse:'Nurse',excavator:'Excavator',forager:'Forager',scout:'Scout',soldier:'Guard'}[a.role]||a.role}
 function describe(a){
   if(a.kind==='beetle')return ants.some(x=>x.target===a)?'Fighting off the colony':'Wandering the ground';
   if(a.kind==='worm')return a.exposed?'Swarmed by workers in the tunnels':'Burrowing through the soil';
@@ -2585,7 +2592,8 @@ function updInsp(){
   {const pr=predInsp(a);if(pr){$('#inspTitle').textContent=pr.title;$('#inspBody').innerHTML=pr.rows.map(r=>`<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');return}}   // v1.3: spider, antlion pit
   const where=a.kind==='worm'?'Underground':a.kind==='beetle'||a.rival?'Surface':a.L==='S'?'Surface':(cham[a.cy*W+a.cx]>=0&&CH[cham[a.cy*W+a.cx]].name?CH[cham[a.cy*W+a.cx]].name:'Tunnels');
   const rows=a.kind==='beetle'||a.kind==='worm'?[['Health',`${Math.max(0,Math.round(a.hp))} / ${a.maxhp}`],['Attackers',a.kind==='worm'?ants.filter(x=>x.L==='U'&&x.bite>0&&Math.hypot(x.x-a.x,x.y-a.y)<3).length:ants.filter(x=>x.target===a).length],['Doing',gone||describe(a)]]
-    :[['Age',`${Math.round(a.age)} s`],['Energy',`${Math.round(clamp(a.energy,0,1)*100)}%`],['Carrying',carryName(a)],['Doing',gone||describe(a)],['Where',where]];
+    :a.rival?[['Caste',casteName(a)],['Health',`${Math.max(0,Math.min(100,Math.round(a.hp/(a.caste==="major"?2.2:1)*100)))}%`],['Carrying',carryName(a)],['Doing',gone||describe(a)],['Where',where]]   // rivals track health, not energy
+    :[['Caste',casteName(a)],['Job',jobName(a)],['Age',`${Math.round(a.age)} s`],['Energy',`${Math.round(clamp(a.energy??1,0,1)*100)}%`],['Carrying',carryName(a)],['Doing',gone||describe(a)],['Where',where]];
   $('#inspBody').innerHTML=rows.map(r=>`<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
 }
 $('#inspClose').addEventListener('click',closeInsp);
@@ -2728,7 +2736,7 @@ cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endP
 cv.addEventListener('wheel',e=>{e.preventDefault();setCam(view);const m=canvasXY(e.clientX,e.clientY),c=cams[view];zoomAt(c,c.z*Math.exp(-e.deltaY*.0015),m,{x:(m.x-ox)/k,y:(m.y-oy)/k})},{passive:false});
 new ResizeObserver(size).observe(stage);
 window.SpriteManager=SpriteManager;window.AudioManager=AudioManager;
-window.antsim={get statsText(){return statsText},fieldsDbg:()=>fields,get perf(){return{fps,simRate}},S,PRESETS,get extra(){return{worms,uFood,roots,wormE}},collapse,stability,launchRaid,rivalDefeated,refoundRival,saveSlot:k=>saveSlot(k),loadSlot:k=>loadSlot(k),get slot(){return{activeSlot,slotMeta}},snapshot,restoreForTest:d=>restore(d),get audio(){return AudioManager},get state(){return{ants,brood,col,CH,simT,rivals,rival,W,H,cams,aphids,pastures,beetles,spots,hist,digPlan}},tick,setSpeed,init,openInsp,blockCell,handCarve,bypass,setView:v=>{if(v!==view)$('#flip').click()}};
+window.antsim={get statsText(){return statsText},fieldsDbg:()=>fields,get perf(){return{fps,simRate}},S,PRESETS,get extra(){return{worms,uFood,roots,wormE}},collapse,stability,launchRaid,rivalDefeated,refoundRival,saveSlot:k=>saveSlot(k),loadSlot:k=>loadSlot(k),get slot(){return{activeSlot,slotMeta}},snapshot,restoreForTest:d=>restore(d),inspect:o=>openInsp(o),get audio(){return AudioManager},get state(){return{ants,brood,col,CH,simT,rivals,rival,W,H,cams,aphids,pastures,beetles,spots,hist,digPlan}},tick,setSpeed,init,openInsp,blockCell,handCarve,bypass,setView:v=>{if(v!==view)$('#flip').click()}};
 
 /* ===================== asset packs ===================== */
 const BRIEF=$('#brief').textContent.trim();
