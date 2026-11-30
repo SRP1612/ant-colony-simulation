@@ -1,0 +1,125 @@
+{
+ "note": "Golden-run hashes: see golden.js. Re-record only when the simulation is meant to change.",
+ "ticks": 10800,
+ "aspect": 1.8,
+ "settings": {
+  "foodRate": 40,
+  "decay": 40,
+  "moist": 25,
+  "speed": 1,
+  "aggr": 30,
+  "season": "auto",
+  "predators": true,
+  "overlay": true
+ },
+ "cases": [
+  {
+   "name": "1_harvester_forest_M",
+   "seed": 1,
+   "species": "harvester",
+   "biome": "forest",
+   "map": "M",
+   "hash": "d5a36ed98ba0cf6c929177d636a7c5f9c6be6ae99b8cf582e7af8c8ad15be09e",
+   "ants": 98,
+   "brood": 51,
+   "food": 208,
+   "simT": 360
+  },
+  {
+   "name": "1_leafcutter_jungle_M",
+   "seed": 1,
+   "species": "leafcutter",
+   "biome": "jungle",
+   "map": "M",
+   "hash": "9f4397b97a3d83fd227bcb48d24ff4c83793ddb8d066e004039d59be0cb570e4",
+   "ants": 133,
+   "brood": 38,
+   "food": 121,
+   "simT": 360
+  },
+  {
+   "name": "1_fire_desert_M",
+   "seed": 1,
+   "species": "fire",
+   "biome": "desert",
+   "map": "M",
+   "hash": "46864c2f572eaa9ca6a4f5e1d9c60134c03760b108b4d12e91fd60db75ef38bf",
+   "ants": 171,
+   "brood": 43,
+   "food": 20,
+   "simT": 360
+  },
+  {
+   "name": "20261129_harvester_forest_M",
+   "seed": 20261129,
+   "species": "harvester",
+   "biome": "forest",
+   "map": "M",
+   "hash": "eca07800c6ed37bd36053359677268553cd09ca83f086231e5d81461245e3c24",
+   "ants": 105,
+   "brood": 61,
+   "food": 27,
+   "simT": 360
+  },
+  {
+   "name": "20261129_leafcutter_jungle_M",
+   "seed": 20261129,
+   "species": "leafcutter",
+   "biome": "jungle",
+   "map": "M",
+   "hash": "a1b6b20ce50a5f6b9680ec3c0c0f581bb2f2e74be6e0f1ae272baebf040fa8e6",
+   "ants": 91,
+   "brood": 36,
+   "food": 160,
+   "simT": 360
+  },
+  {
+   "name": "20261129_fire_desert_M",
+   "seed": 20261129,
+   "species": "fire",
+   "biome": "desert",
+   "map": "M",
+   "hash": "aa106fade64740fb4439cfb01137e99a427208f52217810c5005aca00c563c3f",
+   "ants": 117,
+   "brood": 17,
+   "food": 17,
+   "simT": 360
+  },
+  {
+   "name": "12648430_harvester_forest_M",
+   "seed": 12648430,
+   "species": "harvester",
+   "biome": "forest",
+   "map": "M",
+   "hash": "ea48bbdf9f2b028c231485f9b04502e74bf3bd5f8f212617f6a556d8cd4995ef",
+   "ants": 98,
+   "brood": 42,
+   "food": 112,
+   "simT": 360
+  },
+  {
+   "name": "12648430_leafcutter_jungle_M",
+   "seed": 12648430,
+   "species": "leafcutter",
+   "biome": "jungle",
+   "map": "M",
+   "hash": "93fd30c6572f7978f28c677af0476c559f6c9bda6e61ab11be79354d2205c410",
+   "ants": 134,
+   "brood": 56,
+   "food": 215,
+   "simT": 360
+  },
+  {
+   "name": "12648430_fire_desert_M",
+   "seed": 12648430,
+   "species": "fire",
+   "biome": "desert",
+   "map": "M",
+   "hash": "b861c8e973e42e5b341c0c767d7f2569516265222f4a7a68058625cff16b1ff3",
+   "ants": 144,
+   "brood": 51,
+   "food": 114,
+   "simT": 360
+  }
+ ]
+}
