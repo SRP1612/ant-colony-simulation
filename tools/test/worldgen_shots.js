@@ -10,7 +10,7 @@ const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[
   await new Promise(r=>srv.listen(0,r));fs.mkdirSync(out,{recursive:true});
   const br=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:'new'});
   const pg=await br.newPage();await pg.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
-  const errs=[];pg.on('pageerror',e=>errs.push(String(e)));
+  const errs=[];pg.on('pageerror',e=>errs.push(String(e)));pg.on('console',async m=>{if(m.type()!=='error')return;const a=m.args()[0];errs.push(a?await a.evaluate(e=>e&&e.stack?e.stack.split('\n').slice(0,3).join(' / '):String(e)).catch(()=>m.text()):m.text())});
   await pg.goto(`http://localhost:${srv.address().port}/index.html`);await new Promise(r=>setTimeout(r,1500));
   const seed=+(opt('seed')||11),season=opt('season'),night=flag('night'),rain=flag('rain'),tag=(night?'_night':'')+(rain?'_rain':'')+(season?'_'+season:'');
   await pg.addStyleTag({content:'#coach,#toast,#noteBox,#pinBox{display:none!important}'});

@@ -54,7 +54,12 @@ From `tools/test` (run `npm install` there once; the tests drive the installed C
 | `node golden.js ..\..` | Golden runs only: 3 seeds × 3 species/biomes, 10,800 ticks each, the snapshot hashed and compared with `golden.json`. `--record` re-records them (only for a deliberate change to the simulation) |
 | `node node_sim.js ..\..` | The same golden runs in plain Node: proves the sim imports with no page and matches the browser exactly |
 | `node ui_check.js ..\..` | Phone-size (390×844 @2x) smoke test: both views draw, speed/pause/tool/stats work. `--dist` runs it on the dist file over `file://` with the network off |
+| `node worldgen_check.js ..\..` | World generation in plain Node: every generated world (3 biomes × 5 sizes, up to 256 wide, × 4 seeds) has the entrance, rival nest, open ground and food reachable; same seed, same world; saves round-trip; seasonal props come and go; generation time at 256 wide |
+| `node worldgen_insp.js ..\..` | Tapping a log, stone or toadstool opens the inspector; ants still win taps; placeholder props draw without the pack |
+| `node worldgen_shots.js ..\.. [--night] [--rain] [--season=Autumn]` | Phone screenshots of each biome on M and on a 256-wide map, zoomed out and in, into `tools/test/worldgen_shots/` |
 | `node perf_sim.js ..\..`, `node perf_render.js ..\..` | Performance measurements behind `handoff/perf_baseline.md` (not pass/fail) |
+
+The surface is generated (`src/world/worldgen.js`): coherent noise for each biome's ground, and terrain props (logs, stones, pebbles, twigs, leaf litter, toadstools, grass tufts) placed by biome, all from the colony seed on the generator's own random stream. The tuning tables are `WG` and `SPACING` (worldgen.js) and `PROPS`, `CLEAR` and `SEASON` (`src/world/props.js`). Logs and stones are obstacles (`sim.rock` = 2 under them; the Rock tool's rocks are 1). A save of a generated world stores only what changed since generation and rebuilds the rest from the seed.
 
 The simulation is deterministic: a seed (saved with the colony) replays the same colony on any engine. It uses its own seeded RNG (`src/util/rng.js`) and engine-independent sin/cos/atan2/exp (`src/util/math.js`); `Math.random` and `Math` trig are only for sound and cosmetic rendering. Any intended change to the simulation changes the golden hashes; re-record them in the same commit and say why.
 
