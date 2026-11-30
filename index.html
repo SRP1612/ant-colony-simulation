@@ -561,6 +561,42 @@ function setRndState(s){rA=s[0]|0;rB=s[1]|0;rC=s[2]|0;rD=s[3]|0}
 const freshSeed=()=>(Math.random()*4294967296)>>>0;
 const PI=Math.PI,TAU=PI*2,INF=1e9,DT=1/30;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
+/* deterministic math for the simulation: Math.sin, cos, atan2 and exp differ in the last bit between JS engines and
+   versions (Chrome 158 and Node 24 disagree on about 1 in 30 inputs), which would make the same seed grow a different
+   colony in a Web Worker on another browser or in Node. These are fdlibm's algorithms using only + - * / (exact in
+   IEEE double on every engine), accurate to about 1 ulp. Rendering and sound keep using Math. */
+const f64=new Float64Array(1),u32=new Uint32Array(f64.buffer);   // little-endian on every browser engine and Node
+const pow2=k=>{u32[0]=0;u32[1]=(k+1023)<<20;return f64[0]};   // 2^k for -1022<=k<=1023
+function dkSin(x){const z=x*x,v=z*x,r=8.33333333332248946124e-03+z*(-1.98412698298579493134e-04+z*(2.75573137070700676789e-06+z*(-2.50507602534068634195e-08+z*1.58969099521155010221e-10)));return x+v*(-1.66666666666666324348e-01+z*r)}
+function dkCos(x){const z=x*x,r=z*(4.16666666666666019037e-02+z*(-1.38888888888741095749e-03+z*(2.48015872894767294178e-05+z*(-2.75573143513906633035e-07+z*(2.08757232129817482790e-09+z*-1.13596475577881948265e-11))))),hz=.5*z,w=1-hz;return w+(((1-w)-hz)+z*r)}
+function dsin(x){if(!(Math.abs(x)<1e8))return Math.sin(x);const n=Math.round(x*6.36619772367581382433e-01),y=(x-n*1.57079632673412561417e+00)-n*6.07710050650619224932e-11;switch(n&3){case 0:return dkSin(y);case 1:return dkCos(y);case 2:return -dkSin(y);default:return -dkCos(y)}}
+function dcos(x){if(!(Math.abs(x)<1e8))return Math.cos(x);const n=Math.round(x*6.36619772367581382433e-01),y=(x-n*1.57079632673412561417e+00)-n*6.07710050650619224932e-11;switch(n&3){case 0:return dkCos(y);case 1:return -dkSin(y);case 2:return -dkCos(y);default:return dkSin(y)}}
+function dexp(x){
+  if(!(Math.abs(x)<700))return Math.exp(x);
+  const k=Math.round(x*1.44269504088896338700e+00),hi=x-k*6.93147180369123816490e-01,lo=k*1.90821492927058770002e-10,r=hi-lo,t=r*r;
+  const c=r-t*(1.66666666666666019037e-01+t*(-2.77777777770155933842e-03+t*(6.61375632143793436117e-05+t*(-1.65339022054652515390e-06+t*4.13813679705723846039e-08))));
+  return(1-((lo-(r*c)/(2-c))-hi))*pow2(k);
+}
+const AT_HI=[4.63647609000806093515e-01,7.85398163397448278999e-01,9.82793723247329054082e-01,1.57079632679489655800e+00],AT_LO=[2.26987774529616870924e-17,3.06161699786838301793e-17,1.39033110312309984516e-17,6.12323399573676603587e-17];
+function datan(x){
+  let a=Math.abs(x),id;if(a!==a)return x;if(a>=7.3786976294838206e19)return x<0?-AT_HI[3]:AT_HI[3];
+  if(a<.4375){if(a<3.7252902984e-09)return x;id=-1}
+  else if(a<1.1875){if(a<.6875){id=0;a=(2*a-1)/(2+a)}else{id=1;a=(a-1)/(a+1)}}
+  else if(a<2.4375){id=2;a=(a-1.5)/(1+1.5*a)}else{id=3;a=-1/a}
+  const z=a*a,w=z*z,s1=z*(3.33333333333329318027e-01+w*(1.42857142725034663711e-01+w*(9.09088713343650656196e-02+w*(6.66107313738753120669e-02+w*(4.97687799461593236017e-02+w*1.62858201153657823623e-02))))),
+    s2=w*(-1.99999999998764832476e-01+w*(-1.11111104054623557880e-01+w*(-7.69187620504482999495e-02+w*(-5.83357013379057348645e-02+w*-3.65315727442169155270e-02))));
+  if(id<0){const v=a-a*(s1+s2);return x<0?-v:v}
+  const v=AT_HI[id]-((a*(s1+s2)-AT_LO[id])-a);return x<0?-v:v;
+}
+function datan2(y,x){
+  if(y!==y||x!==x)return NaN;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return Math.atan2(y,x);
+  if(y===0)return x>0||Object.is(x,0)?y:(Object.is(y,-0)?-3.141592653589793:3.141592653589793);
+  if(x===0)return y>0?1.5707963267948966:-1.5707963267948966;
+  const z=datan(Math.abs(y/x));
+  if(x>0)return y<0?-z:z;
+  return y<0?(z-1.2246467991473531772e-16)-3.141592653589793:3.141592653589793-(z-1.2246467991473531772e-16);
+}
 /* sim -> page hooks: the simulation calls these instead of touching the page (toasts, sound, haptics, terrain colours,
    camera, inspector, goal cards, alerts), so it can run with no page at all: in Node for tests, later in a Web Worker.
    They do nothing until the page installs its own at boot (see "the page's side of the sim hooks"). */
@@ -1131,7 +1167,7 @@ function curve(x0,y0,x1,y1,bend){
 function addChamber(name,cx,cy,rx,ry,role){
   const c=CH.length,ph=rnd()*TAU;CH.push({name,cx,cy,rx,ry,cells:[],role});
   for(let y=Math.floor(cy-ry-1);y<=cy+ry+1;y++)for(let x=Math.floor(cx-rx-1);x<=cx+rx+1;x++){
-    const dx=(x-cx)/rx,dy=(y-cy)/ry,th=Math.atan2(dy,dx),w=1+.13*Math.sin(3*th+ph)+.07*Math.sin(5*th+2*ph);
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,th=datan2(dy,dx),w=1+.13*dsin(3*th+ph)+.07*dsin(5*th+2*ph);
     if(dx*dx+dy*dy<=w*w&&dy<=.72&&x>=2&&x<=W-3&&y>G+1&&y<=H-3)carve(x,y,c);   // wobbly dome, flat floor
   }
   return c;
@@ -1171,13 +1207,13 @@ function spawnFood(near){
   const B=BIO(),berryP=SEAS[col.season||'Spring'].berry*B.berry;
   for(let t=0;t<30;t++){
     let x=3+rnd()*(W-6),y=3+rnd()*(H-6);
-    if(near){const a=rnd()*TAU,d=12+rnd()*10*SC;x=clamp(ex+Math.cos(a)*d,3,W-4);y=clamp(ey+Math.sin(a)*d,3,H-4)}
+    if(near){const a=rnd()*TAU,d=12+rnd()*10*SC;x=clamp(ex+dcos(a)*d,3,W-4);y=clamp(ey+dsin(a)*d,3,H-4)}
     if(Math.hypot(x-ex,y-ey)<11||Math.hypot(x-rival.x,y-rival.y)<8)continue;
     if(rnd()<B.cactus){const j=Math.round(y)*W+Math.round(x);if(!rock[j]){fAmt[j]=Math.min(12,fAmt[j]+8);fQ[j]=5}return} // a rare ripe cactus fruit
     if(rnd()<berryP){ // a few fallen berries, each rich in sugar
-      for(let s=0,n=1+((rnd()*3)|0);s<n;s++){const a=rnd()*TAU,d=rnd()*1.8,j=Math.round(y+Math.sin(a)*d)*W+Math.round(x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+10);fQ[j]=2}}
+      for(let s=0,n=1+((rnd()*3)|0);s<n;s++){const a=rnd()*TAU,d=rnd()*1.8,j=Math.round(y+dsin(a)*d)*W+Math.round(x+dcos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+10);fQ[j]=2}}
     }else{ // a loose scatter of seeds
-      for(let s=0,n=(col.biome==='desert'?4:6)+((rnd()*5)|0);s<n;s++){const a=rnd()*TAU,d=Math.sqrt(rnd())*3.2,j=Math.round(y+Math.sin(a)*d)*W+Math.round(x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(8,fAmt[j]+2);if(fQ[j]!==2)fQ[j]=1}}
+      for(let s=0,n=(col.biome==='desert'?4:6)+((rnd()*5)|0);s<n;s++){const a=rnd()*TAU,d=Math.sqrt(rnd())*3.2,j=Math.round(y+dsin(a)*d)*W+Math.round(x+dcos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(8,fAmt[j]+2);if(fQ[j]!==2)fQ[j]=1}}
     }
     return;
   }
@@ -1187,9 +1223,9 @@ function spawnLeaf(near){
   const mo=BIO().moss;
   for(let t=0;t<40;t++){
     let x=3+rnd()*(W-6),y=3+rnd()*(H-6);
-    if(near){const a=rnd()*TAU,d=10+rnd()*10*SC;x=clamp(ex+Math.cos(a)*d,3,W-4);y=clamp(ey+Math.sin(a)*d,3,H-4)}
+    if(near){const a=rnd()*TAU,d=10+rnd()*10*SC;x=clamp(ex+dcos(a)*d,3,W-4);y=clamp(ey+dsin(a)*d,3,H-4)}
     const i=(y|0)*W+(x|0);if(tA[i]<mo-(near?.08:0)||rock[i]||Math.hypot(x-ex,y-ey)<8||Math.hypot(x-rival.x,y-rival.y)<7)continue;
-    for(let s=0,n=4+((rnd()*4)|0);s<n;s++){const a=rnd()*TAU,d=Math.sqrt(rnd())*2.4,j=Math.round(y+Math.sin(a)*d)*W+Math.round(x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]&&(!fAmt[j]||fQ[j]===4)){fAmt[j]=Math.min(6,fAmt[j]+3);fQ[j]=4;col.leafCells++}}
+    for(let s=0,n=4+((rnd()*4)|0);s<n;s++){const a=rnd()*TAU,d=Math.sqrt(rnd())*2.4,j=Math.round(y+dsin(a)*d)*W+Math.round(x+dcos(a)*d);if(j>0&&j<N&&!rock[j]&&(!fAmt[j]||fQ[j]===4)){fAmt[j]=Math.min(6,fAmt[j]+3);fQ[j]=4;col.leafCells++}}
     return;
   }
 }
@@ -1233,7 +1269,7 @@ function init(pk,o={}){
   for(let k=0;k<36;k++){const c=[CGR,CBS,CQ,CBD][k%4],j=pickCell(c);mkAnt('forager','minor',j%W,(j/W)|0,rnd()*360)}
   for(let k=0,n=sp==='fire'?Math.max(PR.soldiers,7):PR.soldiers;k<n;k++){const j=pickCell(CGR);mkAnt('soldier','major',j%W,(j/W)|0,rnd()*300)}
   for(let k=0;k<15;k++){const st=k<5?0:k<11?1:2,c=st?CBS:CQ,j=pickCell(c);brood.push({x:j%W,y:(j/W)|0,stage:st,t:rnd()*10,ch:c,carried:false,wet:0,starve:0})}
-  for(let k=0;k<28;k++){const a=rnd()*TAU,d=2+rnd()*3,j=Math.round(ey+Math.sin(a)*d)*W+Math.round(ex+Math.cos(a)*d);mound[j]+=1;col.mound++}
+  for(let k=0;k<28;k++){const a=rnd()*TAU,d=2+rnd()*3,j=Math.round(ey+dsin(a)*d)*W+Math.round(ex+dcos(a)*d);mound[j]+=1;col.mound++}
   for(let k=0,n=Math.round(5*SC*SC*PR.food);k<n;k++)spawnFood(k<3+SC*2); // a few patches within reach of the nest so big maps don't starve early
   for(let k=0,n=Math.round((2*SC*SC+1)*PR.pastures*Math.min(1.6,BIO().aphid+.3));k<n;k++)spawnPasture();
   for(let k=0,n=Math.round((sp==='leafcutter'?6:2)*SC*SC*Math.max(.5,BIO().leaf));k<n;k++)spawnLeaf(sp==='leafcutter'&&k<4+SC*2);
@@ -1303,7 +1339,7 @@ function uMove(a,dt){
   const sp=(a.role==='queen'?1.2:3.6*SPC().spd)*(water[a.ty*W+a.tx]>.4?.45:1)*(a.panic>0?1.6:1)*dt;
   const tx=a.tx+.5,ty=a.ty+.5,dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);
   if(d<=sp){a.x=tx;a.y=ty;a.cx=a.tx;a.cy=a.ty;a.mv=0;traffic[a.cy*W+a.cx]+=1;return true}
-  a.x+=dx/d*sp;a.y+=dy/d*sp;a.ang=Math.atan2(dy,dx);return false;
+  a.x+=dx/d*sp;a.y+=dy/d*sp;a.ang=datan2(dy,dx);return false;
 }
 function toSurface(a){a.L='S';a.x=ex+.5+(rnd()-.5);a.y=ey+.5+(rnd()-.5);a.ang=rnd()*TAU;a.hs=1;a.fs=0;a.timer=0;a.st='out';a.dumpR=2.5+rnd()*4;hooks.audio.play('exit',{x:a.x,y:a.y,L:'S'})}
 function toUnder(a){a.L='U';a.cx=ex;a.cy=G;a.x=ex+.5;a.y=G+.5;a.mv=0;a.timer=0;a.st='';a.target=null;if(!a.carry&&a.role!=='soldier')a.rest=1+rnd()*2;else if(a.role==='soldier')a.rest=6+rnd()*6;hooks.audio.play('enter',{x:a.x,y:a.y,L:'U'})}
@@ -1384,7 +1420,7 @@ function dig(a,dt){
   const st=soil[digT],tx=digT%W,ty=(digT/W)|0;
   if(st===0){nextDig();return}
   if(Math.abs(tx-a.cx)+Math.abs(ty-a.cy)!==1)return; // field not rebuilt yet
-  a.ang=Math.atan2(ty-a.cy,tx-a.cx);
+  a.ang=datan2(ty-a.cy,tx-a.cx);
   dprog[digT]+=dt*.7*(.75+S.moist/100*.5)/HARD[st];
   if(rnd()<dt*2)hooks.audio.play('dig',{x:a.x,y:a.y,L:'U'});
   if(dprog[digT]>=1){dprog[digT]=0;if(col.blocked)col.blocked.delete(digT);carve(tx,ty,digCh);if(col.digWiden)col.widened++;a.carry=2;nextDig()}
@@ -1406,7 +1442,7 @@ function feedQueen(a,ci){
   if(col.feeder!==a.id||q.energy>=.97||col.food<.2){a.task=0;if(col.feeder===a.id)col.feeder=0;return false}
   if(cham[ci]!==CQ){stepField(a,fields[CQ]);return true}
   if(Math.abs(a.cx-q.cx)+Math.abs(a.cy-q.cy)<=1){
-    a.ang=Math.atan2(q.cy-a.cy,q.cx-a.cx);q.energy=Math.min(1,q.energy+.3);col.food-=.2;col.fed++;
+    a.ang=datan2(q.cy-a.cy,q.cx-a.cx);q.energy=Math.min(1,q.energy+.3);col.food-=.2;col.fed++;
     a.task=0;col.feeder=0;hooks.audio.play('eat',{x:a.x,y:a.y,L:a.L});return true;
   }
   stepGreedy(a,q.cx,q.cy);return true;
@@ -1418,7 +1454,7 @@ function brainU(a,dt){
   if(a.carry===4){if(stepField(a,fields.mid)){col.midden++;a.carry=0;hooks.audio.play('drop',{x:a.x,y:a.y,L:a.L})}return}
   if(a.carry===1){if(stepField(a,fields.gran)){if(a.ck==='leaf'){col.leaf+=a.cq;col.leafIn+=a.cq}else col.food+=a.cq;col.foodIn+=a.cq;if(a.ck==='meat')col.protein+=a.cq;if(a.ck==='honeydew')col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;hooks.audio.play('store',{x:a.x,y:a.y,L:a.L})}return}
   if(wormE&&fields.worm&&!a.carry&&a.role!=='nurse'&&a.role!=='queen'&&a.role!=='alate'&&fields.worm[ci]<18*Math.sqrt(SC)){   // swarm the earthworm
-    if(Math.abs(a.cx-(wormE.x|0))<=1&&Math.abs(a.cy-(wormE.y|0))<=1){a.ang=Math.atan2(wormE.y-a.y,wormE.x-a.x);wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)hooks.audio.play('worm',{x:wormE.x,y:wormE.y,L:'U'});return}
+    if(Math.abs(a.cx-(wormE.x|0))<=1&&Math.abs(a.cy-(wormE.y|0))<=1){a.ang=datan2(wormE.y-a.y,wormE.x-a.x);wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)hooks.audio.play('worm',{x:wormE.x,y:wormE.y,L:'U'});return}
     stepField(a,fields.worm);return;
   }
   if(a.raid&&(a.role==='soldier'||a.role==='forager')){if(col.plugged||!col.raid)a.raid=0;else{if(stepField(a,fields.ent))toSurface(a);return}}
@@ -1461,7 +1497,7 @@ function brainU(a,dt){
       break;
   }
 }
-function sense(arr,a,off,blocked){const g=a.ang+off,x=a.x+Math.cos(g)*2.6,y=a.y+Math.sin(g)*2.6;if(x<0||y<0||x>=W||y>=H)return blocked;const j=(y|0)*W+(x|0);return rock[j]?blocked:arr[j]}
+function sense(arr,a,off,blocked){const g=a.ang+off,x=a.x+dcos(g)*2.6,y=a.y+dsin(g)*2.6;if(x<0||y<0||x>=W||y>=H)return blocked;const j=(y|0)*W+(x|0);return rock[j]?blocked:arr[j]}
 function steer(a,arr,str){
   if(str>0){const l=sense(arr,a,-.55,-1),c=sense(arr,a,0,-1),r=sense(arr,a,.55,-1);if(Math.max(l,c,r)<.02)return;if(l>c&&l>=r)a.ang-=str;else if(r>c&&r>l)a.ang+=str}
   else{const l=sense(arr,a,-.55,99),c=sense(arr,a,0,99),r=sense(arr,a,.55,99);if(l<c&&l<=r)a.ang+=str;else if(r<c&&r<l)a.ang-=str}
@@ -1496,7 +1532,7 @@ function tendStep(a,dt){
 function moveS(a,sp,dt){
   if(a.panic>0){a.ang+=(rnd()-.5)*1.2;sp*=1.6}
   sp*=1-col.rain*.3;if(!a.rival&&a.kind!=='beetle')sp*=SPC().spd;
-  const nx=a.x+Math.cos(a.ang)*sp*dt,ny=a.y+Math.sin(a.ang)*sp*dt;
+  const nx=a.x+dcos(a.ang)*sp*dt,ny=a.y+dsin(a.ang)*sp*dt;
   if(nx<1||ny<1||nx>=W-1||ny>=H-1||rock[(ny|0)*W+(nx|0)])a.ang+=PI*.5+rnd()*PI;else{a.x=nx;a.y=ny}
   if(a.ang>TAU*4||a.ang<-TAU*4)a.ang%=TAU;
 }
@@ -1508,7 +1544,7 @@ function recordFight(x,y){
 function fight(a,dt){
   const t=a.target,R=t&&(t.kind==='beetle'||t.kind==='spider')?2.6:1.8;
   if(!t||t.dead||t.L!=='S'||Math.abs(t.x-a.x)>R||Math.abs(t.y-a.y)>R){a.target=null;return false}
-  a.ang=Math.atan2(t.y-a.y,t.x-a.x)+(rnd()-.5)*.6;
+  a.ang=datan2(t.y-a.y,t.x-a.x)+(rnd()-.5)*.6;
   t.hp-=dt*(a.caste==='major'?1:.4)*(.8+rnd()*.4)*(a.rival?1:SPC().dmg);
   const i=(a.y|0)*W+(a.x|0);
   if(a.rival)rAlarm[i]=Math.min(4,rAlarm[i]+dt*3);else alarm[i]=Math.min(4,alarm[i]+dt*3);
@@ -1558,19 +1594,19 @@ function updS(a,dt){
   if(a.snip>0){a.snip-=dt;return}   // a leafcutter snipping a fragment
   if(a.raid&&raidS(a,dt))return;
   a.timer+=dt;
-  const dxn=ex+.5-a.x,dyn=ey+.5-a.y,dn=Math.hypot(dxn,dyn),toN=Math.atan2(dyn,dxn),i=(a.y|0)*W+(a.x|0);
+  const dxn=ex+.5-a.x,dyn=ey+.5-a.y,dn=Math.hypot(dxn,dyn),toN=datan2(dyn,dxn),i=(a.y|0)*W+(a.x|0);
   let homeward=false,sp=5;
   switch(a.role){
     case 'forager':case 'scout':{
       const sc=a.role==='scout';
-      if(a.carry===1){homeward=true;food[i]=Math.min(6,food[i]+dt*4*a.fs*a.cq*(sc?1.5:1));a.fs*=Math.exp(-dt*.04);steer(a,home,.1);turnTo(a,toN,dt*(.4+a.timer*.03/SC));a.ang+=(rnd()-.5)*.12}
+      if(a.carry===1){homeward=true;food[i]=Math.min(6,food[i]+dt*4*a.fs*a.cq*(sc?1.5:1));a.fs*=dexp(-dt*.04);steer(a,home,.1);turnTo(a,toN,dt*(.4+a.timer*.03/SC));a.ang+=(rnd()-.5)*.12}
       else if(a.st==='home'||col.heat||a.energy<.3||a.timer>(sc?120:75)*SC){a.st='home';homeward=true;steer(a,home,.1);turnTo(a,toN,dt*1.2);a.ang+=(rnd()-.5)*.1}
       else{
-        home[i]=Math.min(5,home[i]+dt*2.5*a.hs*(sc?.35:1));a.hs*=Math.exp(-dt*.05/SC);
+        home[i]=Math.min(5,home[i]+dt*2.5*a.hs*(sc?.35:1));a.hs*=dexp(-dt*.05/SC);
         if(alarm[i]>.15)steer(a,alarm,-.25);
         if(!sc)steer(a,food,.12);
         a.ang+=(rnd()-.5)*(sc?.16:.2);
-        if(pastures.length){let bp=null,bd=7;for(const p of pastures){if(!p.ready)continue;const d=Math.hypot(p.x-a.x,p.y-a.y);if(d<bd){bd=d;bp=p}}if(bp)turnTo(a,Math.atan2(bp.y-a.y,bp.x-a.x),dt*.7)}
+        if(pastures.length){let bp=null,bd=7;for(const p of pastures){if(!p.ready)continue;const d=Math.hypot(p.x-a.x,p.y-a.y);if(d<bd){bd=d;bp=p}}if(bp)turnTo(a,datan2(bp.y-a.y,bp.x-a.x),dt*.7)}
         if(!tryFood(a))tryAphid(a);
       }
       break;
@@ -1579,17 +1615,17 @@ function updS(a,dt){
       sp=4.2;
       let f=null,fd=1e9;for(const z of fights){if(simT-z.t>8)continue;const d=Math.hypot(z.x-a.x,z.y-a.y);if(d<fd){fd=d;f=z}}
       a.rally=!!(f&&fd<22*SC&&a.energy>.25);
-      if(a.rally){turnTo(a,Math.atan2(f.y-a.y,f.x-a.x),dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.6;a.timer=Math.min(a.timer,40);break} // rally to the fight
+      if(a.rally){turnTo(a,datan2(f.y-a.y,f.x-a.x),dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.6;a.timer=Math.min(a.timer,40);break} // rally to the fight
       if(a.timer>70*SC||a.energy<.35){homeward=true;turnTo(a,toN,dt*1.5);break}
       const m=Math.max(sense(alarm,a,-.55,0),sense(alarm,a,0,0),sense(alarm,a,.55,0));
       if(m>.03){steer(a,alarm,.25);sp=5.5}else a.ang+=(rnd()-.5)*.2;
       a.guardP=null;   // every third soldier guards the nearest aphid pasture
       if(a.id%3===0&&pastures.length){let bd=25*SC;for(const p of pastures){const d=Math.hypot(p.x-ex,p.y-ey);if(d<bd){bd=d;a.guardP=p}}}
-      {const ax=a.guardP?a.guardP.x:ex+.5,ay=a.guardP?a.guardP.y:ey+.5;if(Math.hypot(ax-a.x,ay-a.y)>(a.guardP?5:13*SC)&&m<.03)turnTo(a,Math.atan2(ay-a.y,ax-a.x),dt*.8)}
+      {const ax=a.guardP?a.guardP.x:ex+.5,ay=a.guardP?a.guardP.y:ey+.5;if(Math.hypot(ax-a.x,ay-a.y)>(a.guardP?5:13*SC)&&m<.03)turnTo(a,datan2(ay-a.y,ax-a.x),dt*.8)}
       break;
     }
     case 'alate':
-      if(a.st==='fly'){a.fz=(a.fz||0)+dt;a.x+=Math.cos(a.ang)*7*dt;a.y+=Math.sin(a.ang)*7*dt-dt*2.5;if(a.fz>3||a.x<-4||a.y<-4||a.x>W+4||a.y>H+4)a.flown=true;return}
+      if(a.st==='fly'){a.fz=(a.fz||0)+dt;a.x+=dcos(a.ang)*7*dt;a.y+=dsin(a.ang)*7*dt-dt*2.5;if(a.fz>3||a.x<-4||a.y<-4||a.x>W+4||a.y>H+4)a.flown=true;return}
       if(dn>3.5)turnTo(a,toN,dt*2);else a.ang+=(rnd()-.5)*.5;
       moveS(a,1.4,dt);return;
     case 'excavator':
@@ -1607,13 +1643,13 @@ function updR(r,dt){
   if(r.target&&fight(r,dt))return false;
   if(tendStep(r,dt))return false;
   r.timer+=dt;r.age+=dt;
-  const R=rival,dxn=R.x+.5-r.x,dyn=R.y+.5-r.y,dn=Math.hypot(dxn,dyn),toN=Math.atan2(dyn,dxn),i=(r.y|0)*W+(r.x|0),ag=S.aggr/100;
+  const R=rival,dxn=R.x+.5-r.x,dyn=R.y+.5-r.y,dn=Math.hypot(dxn,dyn),toN=datan2(dyn,dxn),i=(r.y|0)*W+(r.x|0),ag=S.aggr/100;
   let goHome=col.rain>.45||r.age>150*SC,sp=r.caste==='major'?4.2:4.8;
   if(r.raid){   // a raid column marches on your entrance to steal from the granary
     if(simT-r.raid>70||col.rain>.45)r.raid=0;
     else{
       const dx=ex+.5-r.x,dy=ey+.5-r.y,d=Math.hypot(dx,dy);rFood[i]=Math.min(6,rFood[i]+dt*2.5);
-      if(d>1.8){turnTo(r,Math.atan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
+      if(d>1.8){turnTo(r,datan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
       if(r.caste!=='major'&&!col.plugged&&col.food>=1.5){col.food-=1.5;col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(ex,ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
     }
@@ -1626,15 +1662,15 @@ function updR(r,dt){
       if(m>.03){steer(r,rAlarm,.25);sp=5.5}
       else{
         r.ang+=(rnd()-.5)*.2;const rp=r.raidP&&r.raidP.n>0?r.raidP:null;
-        if(rp){turnTo(r,Math.atan2(rp.y-r.y,rp.x-r.x),dt*.9);
+        if(rp){turnTo(r,datan2(rp.y-r.y,rp.x-r.x),dt*.9);
           if(Math.hypot(rp.x-r.x,rp.y-r.y)<2.5&&rnd()<dt*ag*.6){const ap=aphids.find(q=>q.p===rp&&Math.abs(q.x-r.x)<2&&Math.abs(q.y-r.y)<2);if(ap){ap.dead=true;aphids.splice(aphids.indexOf(ap),1)}}}
-        else if(ag>.5)turnTo(r,Math.atan2(ey-r.y,ex-r.x),dt*(ag-.5)*1.2);else if(dn>14*SC)turnTo(r,toN,dt*.8);
+        else if(ag>.5)turnTo(r,datan2(ey-r.y,ex-r.x),dt*(ag-.5)*1.2);else if(dn>14*SC)turnTo(r,toN,dt*.8);
       }
     }
-  }else if(r.carry===1){goHome=true;rFood[i]=Math.min(6,rFood[i]+dt*4*r.fs*r.cq);r.fs*=Math.exp(-dt*.04);steer(r,rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/SC));r.ang+=(rnd()-.5)*.12}
+  }else if(r.carry===1){goHome=true;rFood[i]=Math.min(6,rFood[i]+dt*4*r.fs*r.cq);r.fs*=dexp(-dt*.04);steer(r,rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/SC));r.ang+=(rnd()-.5)*.12}
   else if(goHome||r.timer>85*SC){goHome=true;steer(r,rHome,.1);turnTo(r,toN,dt*1.2)}
   else{
-    rHome[i]=Math.min(5,rHome[i]+dt*2.5*r.hs);r.hs*=Math.exp(-dt*.05/SC);
+    rHome[i]=Math.min(5,rHome[i]+dt*2.5*r.hs);r.hs*=dexp(-dt*.05/SC);
     if(rAlarm[i]>.15)steer(r,rAlarm,-.25);
     if(alarm[i]>.3&&ag<.5)steer(r,alarm,-.25);
     steer(r,rFood,.12);r.ang+=(rnd()-.5)*.2;if(!tryFood(r))tryAphid(r);
@@ -1660,7 +1696,7 @@ function rivalTick(dt){
       logEvent(`Rival raid! ${n} rivals are marching on your nest`);hooks.audio.play('raid');hooks.buzz(35);
     }
     if(R.raidQ>0&&(R.raidQT-=dt)<=0){R.raidQT=.35;R.raidQ--;const maj=rnd()<.45;
-      rivals.push({raidP:null,raid:simT,id:nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:Math.atan2(ey-R.y,ex-R.x),carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.4:1.1,target:null,panic:0,mv:0})}
+      rivals.push({raidP:null,raid:simT,id:nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:datan2(ey-R.y,ex-R.x),carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.4:1.1,target:null,panic:0,mv:0})}
     /* defenders pour out when your raiders reach the crater */
     if(col.raid&&R.pop>2&&rnd()<dt*.9){let at=null;for(const a of ants)if(a.raid&&a.L==='S'&&Math.hypot(a.x-R.x,a.y-R.y)<4){at=a;break}
       if(at&&rivals.filter(r=>Math.hypot(r.x-R.x,r.y-R.y)<5).length<6)rivals.push({raidP:null,id:nid++,rival:true,role:'rival_soldier',caste:'major',L:'S',x:R.x+.5,y:R.y+.5,ang:rnd()*TAU,carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:2.2,target:at,panic:0,mv:0})}
@@ -1701,7 +1737,7 @@ function raidS(a,dt){
   if(!col.raid||R.defeated||R.pop<=0||simT-a.raid>75||a.energy<.25||col.rain>.45){a.raid=0;a.st='home';return false}
   const dx=R.x+.5-a.x,dy=R.y+.5-a.y,d=Math.hypot(dx,dy),i=(a.y|0)*W+(a.x|0);
   home[i]=Math.min(5,home[i]+dt*2);   // the raid trail leads back home
-  if(d>2.2){turnTo(a,Math.atan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
+  if(d>2.2){turnTo(a,datan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){
     if(rnd()<dt*.2*SPC().dmg){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);col.raid.kills++;col.raidKills++;sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});hooks.audio.play('skirmish',{x:R.x,y:R.y,L:'S'});if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
@@ -1771,10 +1807,10 @@ function diffuse(a,d,f){
 function evap(a,f){for(let i=0;i<N;i++){const v=a[i];if(v)a[i]=v<1e-3?0:v*f}}
 function pher(dt){
   const e=.006+(S.decay/100)**2*.3,w=col.rain*1.2;
-  diffuse(home,.06,Math.exp(-(e+w)*dt));
-  diffuse(food,.06,Math.exp(-(e*1.2+w)*dt));
-  diffuse(alarm,.3,Math.exp(-(1.1+w)*dt));
-  evap(rHome,Math.exp(-(e+w)*dt));evap(rFood,Math.exp(-(e*1.2+w)*dt));evap(rAlarm,Math.exp(-(1.4+w)*dt));
+  diffuse(home,.06,dexp(-(e+w)*dt));
+  diffuse(food,.06,dexp(-(e*1.2+w)*dt));
+  diffuse(alarm,.3,dexp(-(1.1+w)*dt));
+  evap(rHome,dexp(-(e+w)*dt));evap(rFood,dexp(-(e*1.2+w)*dt));evap(rAlarm,dexp(-(1.4+w)*dt));
 }
 function waterStep(dt){
   const m=1-S.moist/100*.7;let fl=0;
@@ -1823,13 +1859,13 @@ function aphidTick(dt){
 function beetleTick(dt){
   if(!beetles.length&&col.season!=='Winter'&&rnd()<dt*.004*Math.sqrt(SC)*BIO().beetle){
     const side=(rnd()*4)|0,x=side===0?2:side===1?W-3:3+rnd()*(W-6),y=side===2?2:side===3?H-3:3+rnd()*(H-6);
-    beetles.push({kind:'beetle',role:'beetle',caste:'beetle',id:nid++,x,y,ang:Math.atan2(H/2-y,W/2-x)+(rnd()-.5),hp:24,maxhp:24,L:'S',timer:0,dead:false,engaged:false,age:0,energy:1,carry:0});logEvent(`A ${BIO().short.toLowerCase()} beetle wandered in`);
+    beetles.push({kind:'beetle',role:'beetle',caste:'beetle',id:nid++,x,y,ang:datan2(H/2-y,W/2-x)+(rnd()-.5),hp:24,maxhp:24,L:'S',timer:0,dead:false,engaged:false,age:0,energy:1,carry:0});logEvent(`A ${BIO().short.toLowerCase()} beetle wandered in`);
   }
   for(let k=beetles.length-1;k>=0;k--){
     const b=beetles[k];b.timer+=dt;b.age+=dt;
     if(b.hp<=0){
       b.dead=true;beetles.splice(k,1);col.beetles++;
-      for(let s=0;s<9;s++){const a=rnd()*TAU,d=rnd()*2,j=Math.round(b.y+Math.sin(a)*d)*W+Math.round(b.x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+6);fQ[j]=3}}
+      for(let s=0;s<9;s++){const a=rnd()*TAU,d=rnd()*2,j=Math.round(b.y+dsin(a)*d)*W+Math.round(b.x+dcos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+6);fQ[j]=3}}
       hooks.audio.play('victory',{x:b.x,y:b.y,L:'S',alt:'beetle'});hooks.toast('Beetle defeated: meat for the colony');logEvent('Beetle defeated (+meat)');continue;
     }
     let att=0;for(const a of ants)if(a.target===b)att++;
@@ -1839,8 +1875,8 @@ function beetleTick(dt){
       if(rnd()<dt*2){burstAlarm(b.x,b.y,2,1.2);recordFight(b.x,b.y)}
     }else b.engaged=false;
     const leaving=b.timer>150;
-    if(leaving){const ex2=b.x<W/2?-5:W+5;turnTo(b,Math.atan2(0,ex2-b.x),dt*.4)}else b.ang+=(rnd()-.5)*.15;
-    const sp=att?.45:1.6,nx=b.x+Math.cos(b.ang)*sp*dt,ny=b.y+Math.sin(b.ang)*sp*dt;
+    if(leaving){const ex2=b.x<W/2?-5:W+5;turnTo(b,datan2(0,ex2-b.x),dt*.4)}else b.ang+=(rnd()-.5)*.15;
+    const sp=att?.45:1.6,nx=b.x+dcos(b.ang)*sp*dt,ny=b.y+dsin(b.ang)*sp*dt;
     if(nx<1||ny<1||nx>=W-1||ny>=H-1){if(leaving){b.dead=true;beetles.splice(k,1);continue}b.ang+=PI*.5+rnd()*PI}
     else if(rock[(ny|0)*W+(nx|0)])b.ang+=PI*.5+rnd()*PI;else{b.x=nx;b.y=ny}
   }
@@ -1935,7 +1971,7 @@ function wormTick(dt){
     }
     if(w.flee>0)w.flee-=dt;
     w.ang+=(rnd()-.5)*dt*1.2;
-    const sp=.5*dt,nx=w.x+Math.cos(w.ang)*sp,ny=w.y+Math.sin(w.ang)*sp,j=(ny|0)*W+(nx|0);
+    const sp=.5*dt,nx=w.x+dcos(w.ang)*sp,ny=w.y+dsin(w.ang)*sp,j=(ny|0)*W+(nx|0);
     if(nx<2||nx>W-3||ny<G+(H-G)*.22||ny>H-3){w.ang+=PI*.6;continue}
     if(soil[j]===0&&w.flee>0){w.ang+=PI*.5;continue}
     w.x=nx;w.y=ny;
@@ -1964,7 +2000,7 @@ function placePit(near){
   const mo=BIO().moss;
   for(let t=0;t<60;t++){
     let x=3+rnd()*(W-6),y=3+rnd()*(H-6);
-    if(near){const a=rnd()*TAU,d=(9+rnd()*7)*Math.sqrt(SC);x=clamp(ex+Math.cos(a)*d,3,W-4);y=clamp(ey+Math.sin(a)*d,3,H-4)}
+    if(near){const a=rnd()*TAU,d=(9+rnd()*7)*Math.sqrt(SC);x=clamp(ex+dcos(a)*d,3,W-4);y=clamp(ey+dsin(a)*d,3,H-4)}
     const i=(y|0)*W+(x|0);
     if(tA[i]>mo-.02||Math.hypot(x-ex,y-ey)<8||Math.hypot(x-rival.x,y-rival.y)<6||pits.some(p=>Math.hypot(p.x-x,p.y-y)<6))continue;   // sandy litter, not moss
     let ok=true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(rock[i+dy*W+dx])ok=false;if(!ok)continue;
@@ -1974,7 +2010,7 @@ function placePit(near){
 }
 function spawnSpider(x,y){
   if(x==null){const side=(rnd()*4)|0;x=side===0?2:side===1?W-3:3+rnd()*(W-6);y=side===2?2:side===3?H-3:3+rnd()*(H-6)}
-  const P0=PRED.spider,s={kind:'spider',role:'spider',caste:'spider',id:nid++,x,y,ang:Math.atan2(H/2-y,W/2-x)+(rnd()-.5),hp:P0.hp,maxhp:P0.hp,L:'S',
+  const P0=PRED.spider,s={kind:'spider',role:'spider',caste:'spider',id:nid++,x,y,ang:datan2(H/2-y,W/2-x)+(rnd()-.5),hp:P0.hp,maxhp:P0.hp,L:'S',
     timer:0,age:0,st:'prowl',preyId:0,_p:null,lungeT:0,eatT:0,cool:2,look:0,meals:0,swarmT:0,engaged:false,dead:false,energy:1,carry:0,mv:1};
   spiders.push(s);col.spidersSeen++;
   hooks.audio.play('spider',{x,y,L:'S'});hooks.toast('A wolf spider is hunting near your foragers');
@@ -2008,7 +2044,7 @@ function catchAnt(s,a){
   if(rnd()<.55)spinWeb(x,y);
 }
 function spMove(s,sp,dt){
-  const nx=s.x+Math.cos(s.ang)*sp*dt,ny=s.y+Math.sin(s.ang)*sp*dt;
+  const nx=s.x+dcos(s.ang)*sp*dt,ny=s.y+dsin(s.ang)*sp*dt;
   if(nx<1||ny<1||nx>=W-1||ny>=H-1)return false;
   if(rock[(ny|0)*W+(nx|0)])s.ang+=PI*.5+rnd()*PI;else{s.x=nx;s.y=ny}
   return true;
@@ -2017,7 +2053,7 @@ function spMove(s,sp,dt){
 function spiderStep(s,dt,night){
   const PS=PRED.spider;s.timer+=dt;s.age+=dt;if(s.cool>0)s.cool-=dt;
   if(s.hp<=0){
-    for(let q=0;q<6;q++){const a=rnd()*TAU,d=rnd()*1.6,j=Math.round(s.y+Math.sin(a)*d)*W+Math.round(s.x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+5);fQ[j]=3}}
+    for(let q=0;q<6;q++){const a=rnd()*TAU,d=rnd()*1.6,j=Math.round(s.y+dsin(a)*d)*W+Math.round(s.x+dcos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+5);fQ[j]=3}}
     col.spiders++;s.gone='Killed by your ants';hooks.audio.play('victory',{x:s.x,y:s.y,L:'S'});hooks.toast('Wolf spider killed: meat for the colony');logEvent('Wolf spider killed by the colony (+meat)');return true;
   }
   if(!s._p&&s.preyId){s._p=ants.find(a=>a.id===s.preyId)||null;if(!s._p)s.preyId=0}   // after a load
@@ -2026,7 +2062,7 @@ function spiderStep(s,dt,night){
   if(near.length){const grp=near.length+att;   // soldiers and groups fight; a lone worker backs off and raises the alarm
     for(const a of near){if(a.target||a.held>0||a.role==='alate'||a.st==='fly')continue;
       if(a.caste==='major'||(grp>=3&&a.carry!==1&&rnd()<.15)){a.target=s;if(!s.engaged){s.engaged=true;hooks.audio.play('fightStart',{x:s.x,y:s.y,L:'S'})}recordFight(s.x,s.y)}
-      else if(rnd()<.2){a.panic=1.4;a.ang=Math.atan2(a.y-s.y,a.x-s.x);burstAlarm(s.x,s.y,2,1)}}}
+      else if(rnd()<.2){a.panic=1.4;a.ang=datan2(a.y-s.y,a.x-s.x);burstAlarm(s.x,s.y,2,1)}}}
   if(att){
     s.swarmT+=dt;
     if(rnd()<dt*PS.bite){const vs=ants.filter(a=>a.target===s),v=vs[(rnd()*vs.length)|0];if(v){v.hp-=.8;hooks.audio.play('spider',{x:s.x,y:s.y,L:'S'})}}
@@ -2038,7 +2074,7 @@ function spiderStep(s,dt,night){
   switch(s.st){
     case 'prowl':{
       s.ang+=(rnd()-.5)*.25;
-      if(Math.hypot(s.x-ex,s.y-ey)<8*Math.sqrt(SC))turnTo(s,Math.atan2(s.y-ey,s.x-ex),dt*2);   // keeps clear of the guarded crater
+      if(Math.hypot(s.x-ex,s.y-ey)<8*Math.sqrt(SC))turnTo(s,datan2(s.y-ey,s.x-ex),dt*2);   // keeps clear of the guarded crater
       if(s.cool<=0&&(s.look-=dt)<=0){s.look=.5;const p=findPrey(s);if(p){s._p=p;s.preyId=p.id;s.st='stalk'}}
       if(s.timer>PS.stay||(!night&&s.timer>90&&rnd()<dt*.01))s.st='leave';
       if(night&&rnd()<dt*.04){const i=(s.y|0)*W+(s.x|0);if(food[i]+home[i]*.35>.5)spinWeb(s.x,s.y)}   // webs go across the trails, where prey walks
@@ -2047,12 +2083,12 @@ function spiderStep(s,dt,night){
       if(!pr){s.st='prowl';s._p=null;s.preyId=0;break}
       const d=Math.hypot(pr.x-s.x,pr.y-s.y);
       if(d>14||(rnd()<dt*.5&&!(pr.held>0)&&!preyLone(pr))){s.st='prowl';s._p=null;s.preyId=0;s.cool=3;break}   // it joined others: too risky
-      turnTo(s,Math.atan2(pr.y-s.y,pr.x-s.x),dt*3);sp=pr.held>0?PS.stalk*1.6:PS.stalk;
+      turnTo(s,datan2(pr.y-s.y,pr.x-s.x),dt*3);sp=pr.held>0?PS.stalk*1.6:PS.stalk;
       if(d<PS.reach){s.st='lunge';s.lungeT=.55;hooks.audio.play('spider',{x:s.x,y:s.y,L:'S'})}
       break}
     case 'lunge':{
       if(!pr){s.st='prowl';s._p=null;s.preyId=0;break}
-      s.lungeT-=dt;s.ang=Math.atan2(pr.y-s.y,pr.x-s.x);sp=PS.lunge;
+      s.lungeT-=dt;s.ang=datan2(pr.y-s.y,pr.x-s.x);sp=PS.lunge;
       if(Math.hypot(pr.x-s.x,pr.y-s.y)<.9){catchAnt(s,pr);sp=0;break}
       if(s.lungeT<=0){s.st='prowl';s.cool=4;s._p=null;s.preyId=0;pr.panic=2;burstAlarm(pr.x,pr.y,2.5,1.5)}   // missed: the forager bolts
       break}
@@ -2081,12 +2117,12 @@ function fillPitAt(x,y){for(const p of pits)if(Math.hypot(p.x-x,p.y-y)<p.r+1){fi
 /* an ant (or rival) that reaches a pit's slope: the colony may already know to skirt it, else it slides in */
 function pitCheck(a,riv){
   for(const p of pits){const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);if(d>p.r+1.8)continue;
-    if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,Math.atan2(dy,dx),.6);const i=(a.y|0)*W+(a.x|0);if(alarm[i]<.35)alarm[i]=.35;if(d>p.r*.8)return}   // learned: mark the rim and walk round
+    if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,datan2(dy,dx),.6);const i=(a.y|0)*W+(a.x|0);if(alarm[i]<.35)alarm[i]=.35;if(d>p.r*.8)return}   // learned: mark the rim and walk round
     if(d<p.r&&simT>(a.pitFree||0)){
       const P0=PRED.pit,ch=(a.caste==='major'?P0.soldierP:P0.catchP)*(p.known>0?.5:1)*(col.season==='Winter'?.4:1);
       a.heldK='pit';a.pitId=p.id;a.pitFree=simT+4;hooks.audio.play('antlion',{x:p.x,y:p.y,L:'S'});
       if(rnd()<ch){a.held=P0.hold;a.pitCaught=1;a.panic=0}
-      else{a.held=.7;a.pitCaught=0;a.ang=Math.atan2(dy,dx);p.missed++;if(!riv){col.pitEscapes++;burstAlarm(p.x,p.y,p.r+1,1.6)}}
+      else{a.held=.7;a.pitCaught=0;a.ang=datan2(dy,dx);p.missed++;if(!riv){col.pitEscapes++;burstAlarm(p.x,p.y,p.r+1,1.6)}}
       p.known=P0.known;   // either way, the colony learns where it is
     }
     return;
@@ -2105,7 +2141,7 @@ function pitHeld(a,k,riv){
 }
 function predContact(dt){
   for(const a of ants)if(a.fillPit&&a.L==='S'){const p=pitById(a.fillPit);if(!p)continue;   // excavators carry soil to a known pit
-    turnTo(a,Math.atan2(p.y-a.y,p.x-a.x),.8);
+    turnTo(a,datan2(p.y-a.y,p.x-a.x),.8);
     if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+.4){a.carry=0;a.fillPit=0;a.dumpR=2.5+rnd()*4;a.ang+=PI;p.fill+=.25;hooks.audio.play('drop',{x:p.x,y:p.y,L:'S'});if(p.fill>=1)fillPit(p,'Excavators filled in an antlion pit with soil')}}
   if(!pits.length&&!webs.length)return;
   if(pmDirty||!pmask||pmask.length!==N)buildPMask();
@@ -2154,7 +2190,7 @@ function colony(dt){
   const founding=ants.length<10;   // a near-empty nest: the queen raises a few workers from her own body reserves, as a founding queen does
   if(founding)q.energy=Math.min(1,q.energy+dt*.004);
   const ff=(founding?Math.max(.5,clamp(col.food/25,0,1)):clamp(col.food/25,0,1))*(1-col.disease*.7)*(q.energy>.15?1:0);
-  col.protein*=Math.exp(-dt*.012);
+  col.protein*=dexp(-dt*.012);
   if((col.food>2||founding)&&ff>.1&&brood.length<70*SC&&cham[qc]===CQ){
     col.lay-=dt*ff*(col.season==='Winter'?.15:1)*(1+Math.min(1.5,col.protein/8));   // protein from prey boosts laying
     if(col.lay<=0){
@@ -2217,8 +2253,8 @@ function tick(dt){
   if(S.season==='auto')col.yearT+=dt;
   const sn=S.season==='auto'?SEASONS[Math.floor(col.yearT/YEAR*4)%4]:S.season,SP=SEAS[sn];
   if(sn!==col.season){const first=!col.season;col.season=sn;if(sn==='Spring')col.alatesMade=0;if(!first){hooks.toast(`${sn} has arrived`);logEvent(`${sn} arrived`)}}
-  const mean=S.season==='auto'?17+10*Math.cos(TAU*(col.yearT/YEAR-.375)):SP.t,ph=simT/240;
-  const B=BIO();col.temp=Math.min(B.hot,mean+B.dT+SP.a*B.amp*Math.sin(TAU*ph));col.light=clamp(.6+.55*Math.sin(TAU*ph+.3),.4,1);
+  const mean=S.season==='auto'?17+10*dcos(TAU*(col.yearT/YEAR-.375)):SP.t,ph=simT/240;
+  const B=BIO();col.temp=Math.min(B.hot,mean+B.dT+SP.a*B.amp*dsin(TAU*ph));col.light=clamp(.6+.55*dsin(TAU*ph+.3),.4,1);
   if(tickN%10===0){   // brood goes to whichever nursery sits closest to 27°C
     const ns=nurseries();let best=col.pref,bd=CH[col.pref]&&CH[col.pref].role==='nursery'?Math.abs(chT(col.pref)-27):1e9;
     for(const c of ns){const d=Math.abs(chT(c)-27);if(d+1.2<bd){bd=d;best=c}}
@@ -2228,7 +2264,7 @@ function tick(dt){
   if(!col.heat&&col.temp>40){col.heat=true;if(col.heatLogged!==col.season+Math.floor(col.yearT/YEAR)){col.heatLogged=col.season+Math.floor(col.yearT/YEAR);logEvent(`Midday heat ${Math.round(col.temp)}°C: foragers shelter underground until dusk`)}}
   else if(col.heat&&col.temp<37)col.heat=false;
   for(let k2=spots.length-1;k2>=0;k2--)if((spots[k2].t-=dt)<=0){spots.splice(k2,1);dirty=true}
-  if(tickN%30===0){const f=Math.exp(-.03*30*dt);for(let i=G*W;i<N;i++)if(traffic[i])traffic[i]*=f}
+  if(tickN%30===0){const f=dexp(-.03*30*dt);for(let i=G*W;i<N;i++)if(traffic[i])traffic[i]*=f}
   weather(dt);
   const st=S.speed>=8?3:S.speed>=4?2:1;                 // grid systems run less often at high speed, with a matching larger step
   if(tickN%st===0){pher(dt*st);waterStep(dt*st)}
@@ -2723,7 +2759,7 @@ function applyTool(g,first){
   if(tool==='carve'||tool==='block'||tool==='temp')return;
   if(tool==='food'){
     for(let s=0,n=foodType===2?1:2;s<n;s++){
-      const a=rnd()*TAU,d=rnd()*1.4,xx=Math.round(g.x-.5+Math.cos(a)*d),yy=Math.round(g.y-.5+Math.sin(a)*d);
+      const a=rnd()*TAU,d=rnd()*1.4,xx=Math.round(g.x-.5+dcos(a)*d),yy=Math.round(g.y-.5+dsin(a)*d);
       if(xx<1||yy<1||xx>=W-1||yy>=H-1)continue;const j=yy*W+xx;if(rock[j]||Math.hypot(xx-ex,yy-ey)<2)continue;
       if(foodType===2){fAmt[j]=Math.min(14,fAmt[j]+8);fQ[j]=2}else{fAmt[j]=Math.min(8,fAmt[j]+2);if(fQ[j]!==2)fQ[j]=1}
     }
