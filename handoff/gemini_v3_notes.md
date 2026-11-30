@@ -166,3 +166,71 @@ Suggested density, clustering, frame-bias, and seasonal rules per prop (assuming
   - `PROBLEMS: none`
 
 
+
+---
+
+# Art & Sound Pack v6 Notes (v1.5 Underground World & v5 Readability Fixes — `feat/art-v6`)
+
+## 1. Palette Reuse (64 / 64 colors, zero new colors, zero near-duplicates, zero unused)
+All 6 new underground sprites (24 frames) and both v5 surface-prop fixes reuse the existing 64-color palette ramps cleanly without displacing a single v3–v5 color:
+- **Stones & Boulders**: Cool slate-grey (`N`, `g`, `o`, `O`, `6`) and warm granite/limestone accents (`k`, `g`, `Q`, `J`, tiny `w` quartz flecks) with translucent `:` (`#0a060252`) soil-embedding seams along sides and undersides.
+- **Fossils**: Bright mineralized ivory-parchment (`w`, `e`, `p`, `P`, `k` crevices) framed inside dark grey-charcoal shale nodules (`g`, `o`, `O`, `N` + `:` seam) so pale fossils pop equally well against pale desert sand (`#d8b884`), warm forest loam, and dark jungle humus (`#423020`).
+- **Root Mass**: Gnarled woody bark (`k`, `d`, `b`, `D`, `s`, `S`, `t`) with pale sliced cross-section heartwood rings (`e`, `p`, `P`) and `:` overhang shadow.
+- **Beetle Grub**: Glossy chestnut-amber head capsule (`k`, `d`, `R`, `a`, `h`) + stubby amber legs (`d`, `a`) + plump segmented warm ivory-peach body (`w`, `e`, `l`, `9`, `p`, `P`) and soft raster tail sac (`J`, `9`, `p`) nestled in a `:` soil pocket.
+- **Clay Lens**: Naturalistic muted **grey-blue** ramp blending cool stone-grey (`o`, `O`, `6`) with deep/mid slate-blue (`n`, `i`, `I`), translucent `V` (`#8ca2bacc`) feathered lens tips, and subtle `j` damp top sheen — earthy and smooth rather than bright water-blue.
+
+## 2. New Underground Sprites (6 Added -> 50 Total, `res: 2`, 4 Variety Frames Each)
+Created `tools/gemini/sprites_underground.js` (24 unique frames, all seen **side-on in cross-section**, lit from above, with soft soil-contact edges so they sit naturally in all 3 biomes' strata):
+- **`buried_stone` (18×18, 3×3 cells, 4 frames)** — Undiggable embedded rock:
+  - `f0`: Rounded river cobble buried sideways with sunlit dome & hairline crack.
+  - `f1`: Angular chiseled granite block with diagonal cleavage plane & warm mineral flecks.
+  - `f2`: Stratified pale limestone-sandstone cobble with horizontal bedding lines & cool slate underside.
+  - `f3`: Wedged twin buried stones (slate cobble beside overlapping dark-veined fieldstone).
+- **`boulder` (36×24, 6×4 cells, 4 frames)** — Large undiggable obstacle deeper down:
+  - `f0`: Massive domed cool granite boulder with bold diagonal cleavage fissure & quartz glints.
+  - `f1`: Stratified wide slate boulder with horizontal rock ledges & diagonal quartz vein.
+  - `f2`: Craggy twin-ridged limestone/granite boulder with deep central V-notch.
+  - `f3`: Heavy blocky undercut bedrock slab with stepped top shelf.
+- **`fossil` (18×18, 3×3 cells, 4 frames)** — Scenery / exciting discovery when dug next to:
+  - `f0`: **Ammonite** coiled spiral shell with ribbed chambers.
+  - `f1`: **Small vertebrate skeleton** (curved spine, arched ribs, tiny skull) in shale.
+  - `f2`: **Fossil fern frond** (symmetrical feathery mineralized leaf imprint on split grey shale).
+  - `f3`: **Trilobite** (smooth semicircular cephalon head shield + horizontal 3-lobed segmented thorax).
+- **`root_mass` (24×24, 4×4 cells, 4 frames)** — Slow to dig; braces ceiling against cave-ins:
+  - Designed as organic **descending & horizontally braided root tangles** (avoiding radial starburst/spider silhouettes at 1:1 scale) with pale cut cross-section root faces and dangling fine rootlets (`f0` descending arch mat, `f1` braided horizontal ceiling brace, `f2` heavy descending trunk-root fork, `f3` sweeping right-to-left root weave).
+- **`grub` (12×12, 2×2 cells, 4 frames)** — Found by diggers -> meat food:
+  - Twice the linear size (4× the area) of tiny headless `larva` (6×6), with an unmistakable **glossy chestnut-amber beetle head capsule**, tiny tucked thoracic legs, and a fat, juicy segmented cream-peach C-body. Verified side-by-side at 6× and 1:1 phone scale against `egg`, `larva`, `pupa`, `meat`, `seed`, `berry`, and `honeydew` — zero brood confusion, immediately reads as a tasty underground find.
+  - All 4 frames form a **smooth, subtle curl/wriggle sequence** (head stays upper-right, legs and tail shift slightly with 4 unique silhouettes), so it works cleanly whether rendered as a fixed per-instance variant OR animated at ~2 fps via `SpriteManager.draw`!
+- **`clay` (18×18, 3×3 cells, 4 frames)** — Slow to dig; holds water (puddles pool above it):
+  - Horizontally elongated smooth lenticular seams in muted grey-blue with feathered `V` tips and gentle concave/basin tops (`f0` classic water-holding saucer lens, `f1` tilted undulating vein, `f2` plump smooth clay pocket, `f3` double laminar seam). Clearly distinct in both hue and silky texture from rocky `buried_stone` and `boulder`.
+
+## 3. Readability Fixes to v5 Surface Props
+Updated `tools/gemini/sprites_props.js` based on in-game review:
+- **`leaf_litter` (18×18, 4 frames)**: Upgraded from small low-contrast specks to **bold overlapping fallen autumn-leaf clusters** (~48–69% coverage) with crisp dark `d`/`D` outlines, visible midribs/stems, and high-contrast warm cinnamon-russet (`u`/`U`/`v`/`a`) paired with pointed dry parchment-buff (`S`/`t`/`p`) blades plus a subtle symmetric 1-px `:` perimeter shadow. Checked at 4×, 1:1 phone scale (2×), and Medium-map zoomed-out scale (1×) across forest moss, forest litter, and dark jungle humus — reads unmistakably as fallen dry leaves with zero food ambiguity (no green/red/yellow/amber).
+- **`log` (36×18, 4 frames)**: Switched from directional top-left shading + lower-right cast shadow to **rotation-invariant overhead cylindrical crown lighting** (brightest bark ridge running down the trunk and side-branch centerlines, curving evenly into shade toward both flanks, with a symmetric 1-px `:` ambient-occlusion contact shadow around the perimeter and moss/knots centered on the crown). Verified side-by-side at 0° horizontal and 90° vertical rotation on forest moss and jungle humus — vertical logs now look properly lit with zero sideways lighting or flipped shadows, so **no engine change is required** (`rot: 'hv'` can stay on!).
+
+## 4. Underground Generation Placement Suggestions (for `feat/underground`)
+Reference depth bands match `src/world/terrain.js`'s normalized depth `d = (y - G) / (H - G)` (`strata 1` topsoil `d < 0.14`, `strata 2` loam `0.14–0.38`, `strata 3` clay `0.38–0.70`, `strata 4` deep sand `d > 0.70`).
+- **Orientation rule**: All 6 underground sprites are **side-on cross-sections lit from above**. Keep rotation fixed at **`r = 0`** (do NOT rotate 90° or 180°); **horizontal mirroring (`m = 0 | 1`)** works naturally on all 6 to double visual variety! Pick a fixed frame `0..3` per instance (except `grub`, which can either pick a fixed frame or gently cycle all 4 frames).
+- **Clearance rule**: Keep obstacles (`buried_stone`, `boulder`) clear of the starting entrance shaft (`|x - ex| >= 4`), starting tunnels, and starting chambers (Queen/Nursery/Granary/Midden) plus a 2–3 cell diggable margin around each starting chamber so ants are never boxed in. `root_mass`, `clay`, `fossil`, and `grub` may sit nearer chambers (even just outside a chamber wall so players spot a tantalizing fossil or grub to dig toward!).
+
+| Feature | Depth Band (`d`) | Rarity (per 10k underground cells) | Clustering & Placement | Biome Affinity & Notes |
+|---|---|---|---|---|
+| **`root_mass`** (4×4 cells, slow dig, braces ceiling) | Shallow: `0.03 – 0.30` (topsoil & upper loam) | Forest: Medium (3–5)<br>Jungle: High (5–8)<br>Desert: Rare (0.5–1, only near top scrub) | Loose bands or pairs (`6–12` cells apart) beneath mossy/canopy surface zones; ideally right above shallow nursery/granary depth so players can tuck chambers underneath for natural cave-in protection. | Forest & Jungle primary; very rare in Desert (`d < 0.18`). Pair visually with existing single-cell `root` strands descending below them. |
+| **`grub`** (2×2 cells, find -> meat) | Shallow–Mid: `0.08 – 0.48` (loam & upper clay; richest near roots/humus) | Forest: Medium (3–5)<br>Jungle: Medium–High (4–7)<br>Desert: Low–Medium (1.5–3) | Mostly solitary or occasional loose pairs (`4–7` cells apart) biased near `root_mass` or humus pockets. Keep at least 2 cells inside solid soil (never spawning directly inside carved starting air) so diggers genuinely "unearth" them. | All 3 biomes; slightly deeper in Desert (`0.15 – 0.55`, escaping surface heat). |
+| **`buried_stone`** (3×3 cells, undiggable) | Shallow–Deep: `0.14 – 0.85` (loam, clay, sand) | Forest: Medium (4–6)<br>Desert: High (6–9)<br>Jungle: Low–Medium (2.5–4) | Small rocky pockets of 1–3 stones (`5–9` cells apart), or flanking `boulder`s like talus. Never form an impassable horizontal wall across the map; guarantee reachable corridor widths `>= 3` cells. | All 3 biomes; Desert favors rocky layers (`f1`/`f2`/`f3`), Forest/Jungle use all 4 frames evenly. |
+| **`clay`** (3×3 cells, slow dig, holds water) | Mid: `0.32 – 0.72` (clay stratum & loam/clay transition) | Forest: Medium (3–5)<br>Jungle: High (5–8)<br>Desert: Low (1–2, deeper perched pockets `0.45–0.75`) | **Horizontal lenses / stepped shelves**: cluster 2–4 lenses horizontally at similar depth (`3–6` cells apart laterally, ±1–2 cells vertically) to form realistic perched water tables that catch rainwater percolating down! | Jungle & Forest richest; rare deep desert clay pockets act as valuable moisture traps. |
+| **`fossil`** (3×3 cells, scenery / discovery) | Mid–Deep: `0.35 – 0.92` (clay & deep sand/bedrock) | Forest: Low (1.5–2.5)<br>Desert: Medium (2.5–4, iconic fossil beds)<br>Jungle: Low (1.5–2.5) | Solitary rare finds spaced widely (`>= 16` cells apart) so each discovery feels special; guarantee at least 2–3 fossils even on Small maps so fossil-finding goals are always completable. | All 3 biomes. Optional flavor bias: `f2` (fern) slightly commoner in Forest/Jungle; `f0`/`f3` (ammonite/trilobite) & `f1` (bones) great across all biomes, especially Desert sandstone. |
+| **`boulder`** (6×4 cells, big undiggable obstacle) | Deep: `0.48 – 0.94` (lower clay & deep sand) | Forest: Low (1–2)<br>Desert: Medium (2–3.5)<br>Jungle: Low (1–2) | Solitary heavy landmarks spaced far apart (`>= 18` cells, and well clear of the Queen chamber and map bottom edge). Forces interesting curved deep tunnel networks; pair with 1–2 `buried_stone`s nearby. | All 3 biomes; Desert has the chunkiest deep rock layers. |
+
+## 5. Optional Strata Colour Proposal (for `src/render/sprites.js` / future polish)
+The current strata already read cleanly with all 6 v6 sprites across all 3 biomes (`assets.json` keeps our calibrated v4/v5 `biomes` table untouched so nothing shifts unexpectedly). If `BIOME_TILES` in `src/render/sprites.js` is tuned later, two subtle tweaks would make the built-in defaults even richer alongside our palette:
+- **Jungle built-in strata** (`src/render/sprites.js` line 16): lift `strata[1]` topsoil slightly from `[58,42,28]` to `[66,48,32]` (already used in `assets.json`) and warm `strata[3]` clay to `[124,72,46]` (richer tropical laterite) so `root_mass` and dark ants stay crisp while `tunnel [46,32,22]` stays clearly darker.
+- **Desert built-in deep sand** (`src/render/sprites.js` line 14): warm `strata[4]` slightly from `[218,186,134]` to `[204,168,118]` (sun-baked sandstone ochre) to give pale fossils and grubs even stronger silhouette pop in the deepest layer.
+
+## 6. Verification
+- `node tools/gemini/build_pack.js` rebuilt `assets.json` (183.4 KB, 64/64 palette colors, 50 sprites — 2 derived saving 6,115 B — 34/34 sounds, 6/6 ambience beds, 0 errors, 100% unique silhouettes across all items/props/underground sprites).
+- Extended `tools/gemini/render_sheet.js` to output `tools/gemini/sheet_v6_underground.png` (all 6 underground sprites × 4 frames across all 3 biomes' strata, zoomed 6× & 1:1 phone-scale `grub` vs brood/food comparison, 1:1 phone-scale underground cross-section mockups for Forest/Desert/Jungle, plus horizontal vs 90° vertical `log` check and 4×/2×/1× `leaf_litter` check).
+- `node validate_pack.js ..\..\assets.json` (from `tools/test`):
+  - `STATUS: Pack loaded: 50 sprites, 34 of 34 sounds, 3 biomes.`
+  - `PROBLEMS: none`

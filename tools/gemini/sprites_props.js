@@ -43,8 +43,9 @@ function fromAscii(w, h, rows, shadowOffsets = [[1, 1]]) {
 
 // ============================================================================
 // 1. LOG (36x18, 4 frames) — Fallen bark-covered branch-logs seen from above
-// Cylindrical top-left lighting, lengthwise bark grain, cut/broken pale wood ends,
-// subtle woodland moss tufts, and soft 2-px lower-right contact shadow.
+// Rotation-invariant overhead cylindrical crown lighting (brightest along trunk centerline,
+// curving smoothly into shade on both flanks + symmetric 1-px ':' contact AO) so logs look
+// properly lit both horizontally (rot=0/2) and rotated 90 degrees vertically (rot=1/3).
 // ============================================================================
 function buildLogFrame(cfg) {
   const W = 36, H = 18;
@@ -65,11 +66,11 @@ function buildLogFrame(cfg) {
         if (x >= cfg.x0 + endSlackL && x <= cfg.x1 + endSlackR) {
           const dy = y - cy;
           if (Math.abs(dy) <= rad) {
-            body[y][x] = { part: 'main', t, ny: dy / rad, rad, x, y };
+            body[y][x] = { part: 'main', t, ny: dy / rad, absNy: Math.abs(dy) / rad, rad, x, y };
           }
         }
       }
-      // Optional side stub / fork branch
+      // Optional side stub / fork branch (uses radial distance from branch centerline for rotation invariance)
       if (cfg.branches) {
         for (const br of cfg.branches) {
           const vx = br.x1 - br.x0, vy = br.y1 - br.y0;
@@ -80,10 +81,9 @@ function buildLogFrame(cfg) {
             const d = Math.hypot(x - px, y - py);
             const r = br.r0 * (1 - u) + br.r1 * u;
             if (d <= r) {
-              // Normal component along lighting axis (top-left negative, bottom-right positive)
-              const ny = ((y - py) * 0.8 + (x - px) * 0.45) / (r || 1);
+              const absNy = d / (r || 1);
               if (!body[y][x] || u > 0.35) {
-                body[y][x] = { part: 'branch', t: u, ny, rad: r, x, y, br };
+                body[y][x] = { part: 'branch', t: u, ny: absNy, absNy, rad: r, x, y, br };
               }
             }
           }
@@ -92,7 +92,7 @@ function buildLogFrame(cfg) {
     }
   }
 
-  // Shade cylinder bark + outline + end grain
+  // Shade cylinder bark symmetrically around the top crown + outline + end grain
   const pal = cfg.weathered
     ? { rim: 'k', dark: 'g', mid: 'Q', warm: 'D', lit: 's', hi: 'J', cut1: 'P', cut2: 'p' }
     : { rim: 'k', dark: 'K', mid: 'd', warm: 'D', lit: 's', hi: 'S', cut1: 'P', cut2: 'p' };
@@ -105,54 +105,54 @@ function buildLogFrame(cfg) {
         !body[y - 1]?.[x] || !body[y + 1]?.[x] || !body[y]?.[x - 1] || !body[y]?.[x + 1];
 
       // Cut / broken wood end-cap on specified end(s)
-      const isRightCut = it.part === 'main' && cfg.rightCut && x >= cfg.x1 - 2 && Math.abs(it.ny) < 0.78;
-      const isLeftCut = it.part === 'main' && cfg.leftCut && x <= cfg.x0 + 2 && Math.abs(it.ny) < 0.78;
-      const isHollow = it.part === 'main' && cfg.hollowRight && x >= cfg.x1 - 3 && Math.abs(it.ny) < 0.62;
+      const isRightCut = it.part === 'main' && cfg.rightCut && x >= cfg.x1 - 2 && it.absNy < 0.78;
+      const isLeftCut = it.part === 'main' && cfg.leftCut && x <= cfg.x0 + 2 && it.absNy < 0.78;
+      const isHollow = it.part === 'main' && cfg.hollowRight && x >= cfg.x1 - 3 && it.absNy < 0.62;
 
       if (isHollow) {
-        g[y][x] = Math.abs(it.ny) < 0.32 && x >= cfg.x1 - 2 ? '0' : 'K';
+        g[y][x] = it.absNy < 0.32 && x >= cfg.x1 - 2 ? '0' : 'K';
         continue;
       }
       if (isRightCut || isLeftCut) {
-        const ring = Math.abs(it.ny) < 0.35;
+        const ring = it.absNy < 0.35;
         g[y][x] = ring ? pal.cut2 : pal.cut1;
         continue;
       }
 
       if (isEdge) {
-        // Top-left rim slightly softer dark bark, bottom-right crisp walnut-black outline
-        g[y][x] = it.ny < -0.35 ? 'd' : pal.rim;
+        // Crisp dark bark outline all around (identical under 0/90/180/270 deg rotation & mirror)
+        g[y][x] = pal.rim;
         continue;
       }
 
-      // Lengthwise bark furrow texture
+      // Lengthwise bark furrow texture, symmetric overhead cylinder falloff from centerline
       const furrow = Math.sin(y * 1.65 + Math.sin(x * 0.35 + cfg.seed) * 1.4 + cfg.seed);
-      const ridge = Math.cos(x * 0.42 + y * 1.1 + cfg.seed * 2);
+      const ridge = Math.cos(x * 0.42 + Math.abs(it.ny) * 3.0 + cfg.seed * 2);
 
-      if (it.ny < -0.45) {
-        g[y][x] = furrow > 0.35 ? pal.hi : pal.lit;
-      } else if (it.ny < -0.05) {
-        g[y][x] = furrow < -0.55 ? pal.mid : ridge > 0.4 ? pal.lit : pal.warm;
-      } else if (it.ny < 0.38) {
+      if (it.absNy < 0.30) {
+        g[y][x] = furrow > 0.22 ? pal.hi : pal.lit;
+      } else if (it.absNy < 0.56) {
+        g[y][x] = furrow < -0.55 ? pal.mid : ridge > 0.35 ? pal.lit : pal.warm;
+      } else if (it.absNy < 0.80) {
         g[y][x] = furrow < -0.45 ? pal.dark : ridge > 0.45 ? pal.warm : pal.mid;
       } else {
-        g[y][x] = furrow > 0.5 ? pal.mid : pal.dark;
+        g[y][x] = furrow > 0.55 ? pal.mid : pal.dark;
       }
     }
   }
 
-  // Optional gnarled knot ring(s)
+  // Optional gnarled knot ring(s) centered on the bark crown (rotation-invariant)
   if (cfg.knots) {
     for (const [kx, ky] of cfg.knots) {
       plot(g, kx, ky, 'K');
-      plot(g, kx - 1, ky, 'd');
+      plot(g, kx - 1, ky, 's');
       plot(g, kx + 1, ky, 's');
-      plot(g, kx, ky - 1, 'S');
+      plot(g, kx, ky - 1, 'd');
       plot(g, kx, ky + 1, 'd');
     }
   }
 
-  // Optional woodland moss patches clinging to top-left bark
+  // Optional woodland moss patches clinging along the upper crown of the log
   if (cfg.moss) {
     for (const [mx, my, ch] of cfg.moss) {
       if (body[my]?.[mx]) plot(g, mx, my, ch);
@@ -171,12 +171,13 @@ function buildLogFrame(cfg) {
     for (const [sx, sy, ch] of cfg.snaps) plot(g, sx, sy, ch);
   }
 
-  // Soft 2-px lower-right contact shadow so the log sits solidly on all 3 biomes
+  // Symmetric 1-px ambient-occlusion contact shadow hugging the whole log perimeter
+  // so 90-degree vertical rotation & mirroring never flip the shadow to the wrong side
   const src = g.map(r => [...r]);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (src[y][x] === '.' || src[y][x] === ':') continue;
-      for (const [dx, dy] of [[1, 1], [1, 2], [2, 1], [0, 1]]) {
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
         const nx = x + dx, ny = y + dy;
         if (nx >= 0 && nx < W && ny >= 0 && ny < H && g[ny][nx] === '.') {
           g[ny][nx] = ':';
@@ -192,13 +193,13 @@ const LOG_FRAMES = [
   // Frame 0: Classic straight tapered mossy forest log with pale snapped right end
   buildLogFrame({
     x0: 2, x1: 32, seed: 1.2,
-    cyFn: t => 8.4 + Math.sin(t * 3.1) * 0.7,
+    cyFn: t => 8.5 + Math.sin(t * 3.1) * 0.65,
     radFn: t => 4.3 - t * 0.75 + Math.sin(t * 5.0) * 0.25,
     rightCut: true,
-    knots: [[14, 8]],
+    knots: [[14, 9]],
     moss: [
-      [7, 5, '1'], [8, 5, '2'], [9, 5, '1'], [7, 6, '1'], [8, 6, '2'], [9, 6, '3'], [10, 6, '1'],
-      [21, 6, '1'], [22, 6, '2'], [23, 6, '2'], [22, 7, '1'], [23, 7, '1']
+      [7, 7, '1'], [8, 7, '2'], [9, 7, '1'], [7, 8, '1'], [8, 8, '3'], [9, 8, '2'], [10, 8, '1'], [8, 9, '1'],
+      [21, 7, '1'], [22, 7, '2'], [23, 7, '1'], [21, 8, '2'], [22, 8, '3'], [23, 8, '1']
     ]
   }),
 
@@ -211,8 +212,8 @@ const LOG_FRAMES = [
     branches: [{ x0: 12, y0: 7.5, x1: 8, y1: 2.5, r0: 2.5, r1: 1.6 }],
     knots: [[20, 8], [26, 9]],
     moss: [
-      [15, 5, '1'], [16, 5, '2'], [17, 5, '2'], [16, 6, '1'], [17, 6, '3'], [18, 6, '1'],
-      [10, 4, '1'], [11, 5, '2']
+      [15, 7, '1'], [16, 7, '2'], [17, 7, '2'], [15, 8, '1'], [16, 8, '3'], [17, 8, '1'],
+      [10, 5, '1'], [11, 6, '2']
     ],
     snaps: [[8, 2, 'P'], [9, 2, 'p']]
   }),
@@ -225,11 +226,11 @@ const LOG_FRAMES = [
     hollowRight: true,
     knots: [[11, 8]],
     moss: [
-      [6, 5, '1'], [7, 5, '2'], [8, 5, '1'], [6, 6, '2'], [7, 6, '1'],
-      [17, 6, '1'], [18, 6, '2'], [19, 6, '1'], [18, 7, '2']
+      [6, 7, '1'], [7, 7, '2'], [8, 7, '1'], [6, 8, '2'], [7, 8, '3'], [8, 8, '1'],
+      [17, 8, '1'], [18, 8, '2'], [19, 8, '1'], [18, 9, '2']
     ],
     lichen: [
-      [23, 6, 'p'], [24, 6, 'e'], [25, 6, 'p'], [24, 7, 'P']
+      [23, 8, 'p'], [24, 8, 'e'], [25, 8, 'p'], [24, 9, 'P']
     ]
   }),
 
@@ -243,7 +244,7 @@ const LOG_FRAMES = [
     branches: [{ x0: 17, y0: 8.6, x1: 31, y1: 12.6, r0: 2.7, r1: 1.4 }],
     knots: [[12, 9]],
     moss: [
-      [9, 6, '1'], [10, 6, '2'], [11, 6, '1']
+      [9, 7, '1'], [10, 7, '2'], [11, 7, '1'], [10, 8, '2']
     ],
     snaps: [[32, 7, 'P'], [31, 12, 'P']]
   })
@@ -484,96 +485,98 @@ const TWIG_FRAMES = [
 
 // ============================================================================
 // 5. LEAF_LITTER (18x18, 4 frames) — Dry fallen autumn leaves (NEVER fresh food-leaf green!)
-// Muted russet (u/U/v), dried brown (D/s/S), papery tan (P/p/Q), visible veins, flat & curled.
+// v6 readability upgrade: bolder overlapping leaf silhouettes (~45-55% coverage) and stronger
+// dark-outline + bright dry-parchment/russet contrast so leaf drifts stay unmistakably legible
+// on Medium maps (zoomed out) and 1:1 phone scale across moss, forest litter, and dark humus.
 // ============================================================================
 const LEAF_LITTER_FRAMES = [
-  // Frame 0: Two dry fallen autumn leaves — pointed russet beech leaf + smaller papery ochre leaf
+  // Frame 0: Overlapping pair of broad pointed autumn leaves — warm cinnamon-russet + pointed dry buff leaf
   fromAscii(18, 18, [
     '..................',
-    '..uu..............',
-    '..uUvu............',
-    '..uUvvuu..........',
-    '...uUvDUvu........',
-    '...uUUDUvvuu......',
-    '....uuUDUUvu......',
-    '.....uuUDUuu..s...',
-    '.......uuDu..sPs..',
-    '.........d..sPpPs.',
-    '...........sPDPpPs',
-    '...........sPPDPPs',
-    '............ssPDPs',
-    '..............ssDs',
-    '................d.',
-    '..................',
-    '..................',
+    '.dd...............',
+    '.duudd............',
+    '.duvvUdd..........',
+    '..dvvavUdd........',
+    '..dUvdavvUd.......',
+    '...dUUdvvvUd......',
+    '...ddUUdUvvdd.....',
+    '.....dUUdUvddd....',
+    '......dddUdDStD...',
+    '........dDStSttD..',
+    '........DStSDSttD.',
+    '........DSpSDSttD.',
+    '.........DStDDStD.',
+    '..........DDStSD..',
+    '............DDDd..',
+    '...............d..',
     '..................'
-  ], [[1, 1]]),
+  ], [[0, 1], [1, 0], [0, -1], [-1, 0]]),
 
-  // Frame 1: Single broad lobed dry oak-style fallen leaf lying diagonally with crisp veins
+  // Frame 1: Bold diagonal lobed dry oak leaf (bright papery tan + crisp dark veins) + tucked russet leaf
   fromAscii(18, 18, [
     '..................',
-    '.......DD.........',
-    '.....DDSSDD.......',
-    '....DSPPPSsD......',
-    '...DSPDPsSSD......',
-    '..DSPDSPsSSsD.....',
-    '...DDSDssSSD......',
-    '....DsDsSsD.......',
-    '...DSDssSSDD......',
-    '...DsDsssSsD......',
-    '....DDDsDsD.......',
-    '.......DsDD.......',
-    '........DDs.......',
-    '.........Dd.......',
-    '..........d.......',
-    '..................',
-    '..................',
-    '..................'
-  ], [[1, 1]]),
-
-  // Frame 2: Two separated dry leaves angled apart (chestnut umber top-left + parchment taupe bottom-right)
-  fromAscii(18, 18, [
-    '..................',
-    '...dd.............',
-    '..dDbdd...........',
-    '..dbsbDdd.........',
-    '...dbDsbDd........',
-    '....ddDsbd........',
     '......ddd.........',
-    '..................',
-    '..........QQ......',
-    '........QQppQ.....',
-    '.......QpPDppQ....',
-    '.......QppDPpQ....',
-    '........QPPDpQ....',
-    '.........QQQDQ....',
-    '............D.....',
-    '..................',
-    '..................',
+    '....ddSttdd.......',
+    '...dSttppttd......',
+    '..dStpDDpptSd.....',
+    '..dStSDtpptSd.....',
+    '...ddSSDtpSDd.....',
+    '..ddSttDStSD......',
+    '.dUvdStDSttSD.....',
+    '.dUvvdtpDSttSd....',
+    '..dUvdStpDStSd....',
+    '..dUUddStpDDd.....',
+    '...ddd.dStpSd.....',
+    '........dSSDd.....',
+    '.........dDd......',
+    '..........dd......',
+    '...........d......',
     '..................'
-  ], [[1, 1]]),
+  ], [[0, 1], [1, 0], [0, -1], [-1, 0]]),
 
-  // Frame 3: Pointed tattered dry mahogany-russet leaf with curled notch + tiny dry leaf shard
+  // Frame 2: Splayed trio of dry autumn birch leaves (parchment-buff, cinnamon-russet, toasted sienna)
   fromAscii(18, 18, [
     '..................',
-    '..................',
-    '....uu............',
-    '...uUvuu..........',
-    '..uUvvUvu.........',
-    '..uUvDUvuu........',
-    '...uUUDUvuu.......',
-    '....uuUDUvu.......',
-    '.....uUDuu........',
-    '......uu..DD......',
-    '......d..DSpD.....',
-    '.........DsPD.....',
-    '..........DDD.....',
-    '..................',
-    '..................',
-    '..................',
+    '..ddd.............',
+    '.dSttdd.......dd..',
+    '.dStpptd....ddvUd.',
+    '..dSpDptd..dvavUd.',
+    '..dStpDptddvvdUUd.',
+    '...dStSDpddvUdUUd.',
+    '....ddSSdddUddUd..',
+    '......dd.dUddUd...',
+    '....ddd...dddd....',
+    '..ddSttdd.........',
+    '.dSttDpptd...dd...',
+    '.dStpDSttd..dSptd.',
+    '..dSDSttSd..dSDpd.',
+    '...dSSStSd...ddd..',
+    '....ddddd.........',
     '..................',
     '..................'
-  ], [[1, 1]])
+  ], [[0, 1], [1, 0], [0, -1], [-1, 0]]),
+
+  // Frame 3: Curled russet-copper autumn leaf with bright upturned lip + overlapping pointed buff leaf
+  fromAscii(18, 18, [
+    '..................',
+    '....ddd...........',
+    '...duvvdd.........',
+    '..duvtvvUd........',
+    '..dvttdvvUd.......',
+    '..dvvUdvvvUd......',
+    '...dUUdvavUd......',
+    '...ddUUdUvvdd.....',
+    '.....dUddvvUd.dd..',
+    '......d.ddUUdStD..',
+    '........dDStSttd..',
+    '.......dStpSDSttd.',
+    '.......dStSDDStSd.',
+    '........dStDStSd..',
+    '.........ddStSd...',
+    '...........ddd....',
+    '..................',
+    '..................'
+  ], [[0, 1], [1, 0], [0, -1], [-1, 0]])
 ];
 
 // ============================================================================

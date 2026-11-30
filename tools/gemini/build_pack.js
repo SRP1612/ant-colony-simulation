@@ -1,11 +1,12 @@
-// Assembles assets.json (v5 / v1.4 contract) and runs strict art, proportion, derive,
-// palette, prop-variety, sound, and ambience QA checks.
+// Assembles assets.json (v6 / v1.5 contract) and runs strict art, proportion, derive,
+// palette, prop-variety, underground-variety, sound, and ambience QA checks.
 const fs = require('fs');
 const path = require('path');
 const { PALETTE, BIOMES, SOUNDS, AMBIENCE } = require('./palette_biomes_sounds');
 const { ITEM_SPRITES } = require('./sprites_items');
 const { ANT_SPRITES } = require('./sprites_ants');
 const { PROP_SPRITES } = require('./sprites_props');
+const { UNDERGROUND_SPRITES } = require('./sprites_underground');
 
 const root = path.resolve(__dirname, '..', '..');
 const outPath = path.join(root, 'assets.json');
@@ -17,7 +18,8 @@ const pack = {
   sprites: {
     ...ANT_SPRITES,
     ...ITEM_SPRITES,
-    ...PROP_SPRITES
+    ...PROP_SPRITES,
+    ...UNDERGROUND_SPRITES
   },
   sounds: SOUNDS,
   biomes: BIOMES,
@@ -82,7 +84,7 @@ for (let i = 0; i < palKeys.length; i++) {
   }
 }
 
-// 2. Check all 44 sprites, exact sizes, valid chars, idle poses, unused palette keys
+// 2. Check all 50 sprites, exact sizes, valid chars, idle poses, unused palette keys
 const EXPECTED = {
   worker: [18, 18, 1], callow: [18, 18, 1], soldier: [22, 22, 1], queen: [30, 30, 1],
   rival_worker: [18, 18, 1], rival_soldier: [22, 22, 1], beetle: [22, 22, 1],
@@ -97,7 +99,10 @@ const EXPECTED = {
   antlion_pit: [18, 18], web: [18, 18],
   // v1.4 terrain props (res 2)
   log: [36, 18], stone: [18, 18], pebbles: [12, 12], twig: [24, 12],
-  leaf_litter: [18, 18], mushrooms: [12, 12], grass_tuft: [12, 12]
+  leaf_litter: [18, 18], mushrooms: [12, 12], grass_tuft: [12, 12],
+  // v1.5 underground sprites (res 2)
+  buried_stone: [18, 18], boulder: [36, 24], fossil: [18, 18],
+  root_mass: [24, 24], grub: [12, 12], clay: [18, 18]
 };
 
 const NEED_IDLE = [
@@ -193,15 +198,15 @@ for (const [k, [ew, eh, isDir]] of Object.entries(EXPECTED)) {
 const unused = palKeys.filter(k => !usedKeys.has(k));
 if (unused.length) warnings.push(`Unused palette keys: ${unused.join(', ')}`);
 
-// 4. Shared item & prop silhouettes check + prop variety check + web transparency check
+// 4. Shared item & prop silhouettes check + prop/underground variety check + web transparency check
 const silMap = {};
-const allItemsAndProps = { ...ITEM_SPRITES, ...PROP_SPRITES };
+const allItemsAndProps = { ...ITEM_SPRITES, ...PROP_SPRITES, ...UNDERGROUND_SPRITES };
 for (const k of Object.keys(allItemsAndProps)) {
   const sp = resolvedSprites[k];
   const s = sp.frames[0].map(r => r.replace(/[^.]/g, '#')).join('/');
   (silMap[s] = silMap[s] || []).push(k);
 }
-console.log('\n=== ITEM & TERRAIN PROP SILHOUETTE AUDIT ===');
+console.log('\n=== ITEM, SURFACE PROP & UNDERGROUND SILHOUETTE AUDIT ===');
 let sharedCount = 0;
 for (const [s, ks] of Object.entries(silMap)) {
   const nonEnt = ks.filter(x => !x.includes('entrance'));
@@ -210,13 +215,15 @@ for (const [s, ks] of Object.entries(silMap)) {
     sharedCount++;
   }
 }
-if (!sharedCount) console.log('All non-entrance items and props have 100% unique silhouettes!');
+if (!sharedCount) console.log('All non-entrance items, props, and underground sprites have 100% unique silhouettes!');
 
-for (const [k, sp] of Object.entries(PROP_SPRITES)) {
-  const frameSils = new Set(sp.frames.map(fr => fr.map(r => r.replace(/[.]/g, '.').replace(/[^.]/g, '#')).join('/')));
-  const coverages = sp.frames.map(fr => (100 * opCount(fr) / (sp.w * sp.h)).toFixed(0) + '%');
-  console.log(`prop ${k.padEnd(13)} ${sp.w}x${sp.h} | ${sp.frames.length} frames (${frameSils.size} unique silhouettes) | coverage: ${coverages.join(', ')}`);
-  if (frameSils.size !== sp.frames.length) warnings.push(`prop.${k}: duplicate silhouettes across frames`);
+for (const [tag, group] of [['prop', PROP_SPRITES], ['under', UNDERGROUND_SPRITES]]) {
+  for (const [k, sp] of Object.entries(group)) {
+    const frameSils = new Set(sp.frames.map(fr => fr.map(r => r.replace(/[.]/g, '.').replace(/[^.]/g, '#')).join('/')));
+    const coverages = sp.frames.map(fr => (100 * opCount(fr) / (sp.w * sp.h)).toFixed(0) + '%');
+    console.log(`${tag.padEnd(5)} ${k.padEnd(13)} ${sp.w}x${sp.h} | ${sp.frames.length} frames (${frameSils.size} unique silhouettes) | coverage: ${coverages.join(', ')}`);
+    if (frameSils.size !== sp.frames.length) warnings.push(`${tag}.${k}: duplicate silhouettes across frames`);
+  }
 }
 
 const webOp = opCount(resolvedSprites.web.frames[0]);

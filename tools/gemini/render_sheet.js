@@ -1,6 +1,8 @@
-// Renders visual inspection sheets for the full v5 pack (44 sprites, resolving derive entries),
-// the v4 focus sheet, and the new v5 Terrain Props & Derive verification sheet on all 3 biome grounds
-// at both zoomed inspection scale and 1:1 phone scale (2 screen px per art pixel).
+// Renders visual inspection sheets for the full v6 pack (50 sprites, resolving derive entries):
+// - sheet_check.png: all 50 sprites
+// - sheet_v5_props.png: v5 surface props (including v6 readability fixes for leaf_litter & rotated log)
+// - sheet_v6_underground.png: v6 underground sprites on all 3 biomes' strata (zoomed & 1:1 phone scale),
+//   grub vs brood (egg/larva/pupa) & food comparison, and v5 log-rotation / leaf_litter zoom-out checks.
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require(path.resolve(__dirname, '..', 'test', 'node_modules', 'puppeteer-core'));
@@ -8,8 +10,8 @@ const puppeteer = require(path.resolve(__dirname, '..', 'test', 'node_modules', 
 const root = path.resolve(__dirname, '..', '..');
 const packPath = path.join(root, 'assets.json');
 const outPath = path.join(__dirname, 'sheet_check.png');
-const v4OutPath = path.join(__dirname, 'sheet_v4_focus.png');
 const v5OutPath = path.join(__dirname, 'sheet_v5_props.png');
+const v6OutPath = path.join(__dirname, 'sheet_v6_underground.png');
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
@@ -74,6 +76,41 @@ async function renderHtmlToPng(br, html, width, targetPath) {
       }
     }
   }
+  function rotateRows90(rows) {
+    const h = rows.length, w = rows[0].length;
+    const out = [];
+    for (let x = 0; x < w; x++) {
+      let s = '';
+      for (let y = h - 1; y >= 0; y--) s += rows[y][x];
+      out.push(s);
+    }
+    return out;
+  }
+  function mirrorRows(rows) {
+    return rows.map(r => [...r].reverse().join(''));
+  }
+  function rgbStr(c, mul = 1) {
+    return 'rgb(' + Math.round(c[0] * mul) + ',' + Math.round(c[1] * mul) + ',' + Math.round(c[2] * mul) + ')';
+  }
+  // Draw noisy underground cross-section strata matching terrain.js depth bands (1..4)
+  function fillUndergroundStrata(ctx, x, y, w, h, biomeKey, cellPx) {
+    const B = pack.biomes[biomeKey];
+    for (let cy = 0; cy < h; cy += cellPx) {
+      for (let cx = 0; cx < w; cx += cellPx) {
+        const gx = Math.floor(cx / cellPx), gy = Math.floor(cy / cellPx);
+        const wave = Math.sin(gx * 0.22) * 0.03 + Math.cos(gx * 0.09 + 1.1) * 0.02;
+        const d = cy / h + wave;
+        const sIdx = d < 0.20 ? 1 : d < 0.45 ? 2 : d < 0.75 ? 3 : 4;
+        const base = B.strata[sIdx];
+        const v = 0.88 + (Math.sin(gx * 0.7 + gy * 0.9) * 0.5 + 0.5) * 0.14 + (((gx * 41 + gy * 83) & 7) / 7) * 0.07;
+        ctx.fillStyle = 'rgb(' +
+          Math.min(255, Math.round(base[0] * v)) + ',' +
+          Math.min(255, Math.round(base[1] * v)) + ',' +
+          Math.min(255, Math.round(base[2] * v)) + ')';
+        ctx.fillRect(x + cx, y + cy, Math.min(cellPx, w - cx), Math.min(cellPx, h - cy));
+      }
+    }
+  }
   // Draw noisy biome surface patch matching index.html biome colours (moss/litter blended by subtle cell noise)
   function fillBiomeGround(ctx, x, y, w, h, biomeKey, cellPx) {
     const B = pack.biomes[biomeKey];
@@ -109,7 +146,7 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   for (const [, d] of ants) totalH += d.h * S + 26;
   totalH += 44;
   const itemRows = Math.ceil(items.length / 4);
-  totalH += itemRows * (18 * 4 + 44) + 260;
+  totalH += itemRows * (24 * 4 + 44) + 320;
 
   const cv = document.getElementById('c');
   cv.width = W; cv.height = totalH;
@@ -121,7 +158,7 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   let y = 16;
   ctx.font = 'bold 12px monospace';
   ctx.fillStyle = '#f1c75b';
-  ctx.fillText('DIRECTIONAL SPRITES (44 TOTAL IN PACK): e0 | e1 | e2 | idle0 | idle1 | se0 | se2 | idle_se0 | e0 tunnel+rim | se0 tunnel+rim | e0 sand', 10, y);
+  ctx.fillText('DIRECTIONAL SPRITES (50 TOTAL IN PACK): e0 | e1 | e2 | idle0 | idle1 | se0 | se2 | idle_se0 | e0 tunnel+rim | se0 tunnel+rim | e0 sand', 10, y);
   y += 14;
 
   for (const [name, d] of ants) {
@@ -412,9 +449,359 @@ async function renderHtmlToPng(br, html, width, targetPath) {
   window.__H = y + 16;
   </script></body></html>`;
 
+  // 3) Dedicated v6 Underground Sprites, Grub-vs-Brood/Food Comparison, and v5 Surface Readability Fix Sheet
+  const v6Html = `<!doctype html><html><body style="margin:0;background:#1e1610;color:#f4e9d8;font:12px monospace">
+  <canvas id="c"></canvas>
+  <script>
+  const pack = ${JSON.stringify(pack)};
+  ${drawHelper}
+  const W = 1420;
+  const H = 3100;
+  const cv = document.getElementById('c');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#1b130d';
+  ctx.fillRect(0, 0, W, H);
+
+  let y = 18;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('V6 UNDERGROUND SPRITES — ALL 4 FRAMES ZOOMED + BIOME STRATA READABILITY (Forest | Desert | Jungle)', 12, y);
+  y += 14;
+
+  const UNDER_KEYS = ['buried_stone', 'boulder', 'fossil', 'root_mass', 'grub', 'clay'];
+  const STRATA_SWATCHES = [
+    ['F:topsoil', rgbStr(pack.biomes.forest.strata[1]), '#f4e9d8'],
+    ['F:loam',    rgbStr(pack.biomes.forest.strata[2]), '#f4e9d8'],
+    ['F:clay',    rgbStr(pack.biomes.forest.strata[3]), '#f4e9d8'],
+    ['D:sand',    rgbStr(pack.biomes.desert.strata[1]), '#24140a'],
+    ['D:red',     rgbStr(pack.biomes.desert.strata[3]), '#f4e9d8'],
+    ['D:deep',    rgbStr(pack.biomes.desert.strata[4]), '#24140a'],
+    ['J:humus',   rgbStr(pack.biomes.jungle.strata[1]), '#f4e9d8'],
+    ['J:loam',    rgbStr(pack.biomes.jungle.strata[2]), '#f4e9d8'],
+    ['J:deep',    rgbStr(pack.biomes.jungle.strata[4]), '#f4e9d8']
+  ];
+
+  for (const key of UNDER_KEYS) {
+    const sp = pack.sprites[key];
+    const sc = sp.w >= 36 ? 3 : sp.w >= 24 ? 4 : sp.w >= 18 ? 5 : 6;
+    const bh = Math.max(sp.h * sc + 26, 94);
+    const bw = Math.max(sp.w * sc + 16, 108);
+
+    ctx.fillStyle = '#f4e9d8';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(key + ' (' + sp.w + 'x' + sp.h + ', 4 frames @ ' + sc + 'x)', 12, y + 14);
+    y += 18;
+
+    // Row A: all 4 frames side-by-side on forest loam
+    let x = 12;
+    const mainBg = rgbStr(pack.biomes.forest.strata[2]);
+    for (let f = 0; f < sp.frames.length; f++) {
+      ctx.fillStyle = mainBg;
+      ctx.fillRect(x, y, bw, bh);
+      drawFrame(ctx, sp.frames[f], x + Math.floor((bw - sp.w * sc) / 2), y + 18 + Math.floor((bh - 20 - sp.h * sc) / 2), sc, false);
+      ctx.fillStyle = '#f4e9d8';
+      ctx.font = '11px monospace';
+      ctx.fillText('f' + f, x + 5, y + 12);
+      x += bw + 6;
+    }
+
+    // Divider + Biome strata test strip
+    x += 10;
+    const sbw = Math.max(sp.w * Math.min(sc, 4) + 12, 86);
+    const ssc = Math.min(sc, 4);
+    for (let b = 0; b < STRATA_SWATCHES.length; b++) {
+      const [blbl, bbg, bfg] = STRATA_SWATCHES[b];
+      if (x + sbw > W - 8) break;
+      ctx.fillStyle = bbg;
+      ctx.fillRect(x, y, sbw, bh);
+      const fr = sp.frames[b % sp.frames.length];
+      drawFrame(ctx, fr, x + Math.floor((sbw - sp.w * ssc) / 2), y + 18 + Math.floor((bh - 20 - sp.h * ssc) / 2), ssc, false);
+      ctx.fillStyle = bfg;
+      ctx.font = '10px monospace';
+      ctx.fillText(blbl, x + 4, y + 12);
+      x += sbw + 4;
+    }
+    y += bh + 10;
+  }
+
+  // Section 2: GRUB vs BROOD (egg, larva, pupa) & FOOD COMPARISON (Zoomed 6x + 1:1 Phone Scale 2x)
+  y += 10;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('GRUB vs BROOD & FOOD COMPARISON — Must read as a tasty beetle grub, NOT larva/pupa brood!', 12, y);
+  y += 16;
+
+  const cmpItems = [
+    ['grub f0', pack.sprites.grub.frames[0]],
+    ['grub f1', pack.sprites.grub.frames[1]],
+    ['grub f2', pack.sprites.grub.frames[2]],
+    ['grub f3', pack.sprites.grub.frames[3]],
+    ['egg',     pack.sprites.egg.frames[0]],
+    ['larva f0',pack.sprites.larva.frames[0]],
+    ['larva f1',pack.sprites.larva.frames[1]],
+    ['pupa',    pack.sprites.pupa.frames[0]],
+    ['meat',    pack.sprites.meat.frames[0]],
+    ['seed',    pack.sprites.seed.frames[0]],
+    ['berry',   pack.sprites.berry.frames[0]],
+    ['honeydew',pack.sprites.honeydew.frames[0]]
+  ];
+  const cmpBgs = [
+    ['Forest Loam (6x)', rgbStr(pack.biomes.forest.strata[2]), 6],
+    ['Desert Pale Sand (6x)', rgbStr(pack.biomes.desert.strata[4]), 6],
+    ['Jungle Humus (6x)', rgbStr(pack.biomes.jungle.strata[1]), 6],
+    ['Underground Chamber (6x)', rgbStr(pack.biomes.forest.chamber), 6]
+  ];
+  for (const [rowLbl, bg, sc] of cmpBgs) {
+    ctx.fillStyle = '#f4e9d8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(rowLbl, 12, y + 12);
+    let x = 200;
+    for (let i = 0; i < cmpItems.length; i++) {
+      const [lbl, fr] = cmpItems[i];
+      const cellW = 94, cellH = 92;
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, cellW, cellH);
+      if (i === 4 || i === 8) {
+        ctx.fillStyle = '#f1c75b';
+        ctx.fillRect(x - 3, y, 2, cellH);
+      }
+      const fw = fr[0].length, fh = fr.length;
+      drawFrame(ctx, fr, x + Math.floor((cellW - fw * sc) / 2), y + 18 + Math.floor((cellH - 20 - fh * sc) / 2), sc, false);
+      ctx.fillStyle = rowLbl.includes('Desert') ? '#24140a' : '#f4e9d8';
+      ctx.font = '10px monospace';
+      ctx.fillText(lbl, x + 5, y + 12);
+      x += cellW + 5;
+    }
+    y += 98;
+  }
+
+  // 1:1 phone-scale grub vs brood & food strip
+  {
+    const P = 2;
+    ctx.fillStyle = '#2a1d14';
+    ctx.fillRect(12, y, W - 24, 56);
+    ctx.fillStyle = '#f1c75b';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('1:1 PHONE SCALE (2px/art px) — GRUB vs BROOD vs FOOD on Loam / Desert Sand / Jungle Humus / Chamber:', 20, y + 14);
+    const stripBgs = [
+      rgbStr(pack.biomes.forest.strata[2]),
+      rgbStr(pack.biomes.desert.strata[4]),
+      rgbStr(pack.biomes.jungle.strata[1]),
+      rgbStr(pack.biomes.forest.chamber)
+    ];
+    let sx = 20;
+    for (const bg of stripBgs) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(sx, y + 20, 330, 30);
+      let ix = sx + 8;
+      for (const idx of [0, 2, 4, 5, 7, 8, 9, 10]) {
+        const [, fr] = cmpItems[idx];
+        drawFrame(ctx, fr, ix, y + 20 + Math.floor((30 - fr.length * P) / 2), P, false);
+        ix += fr[0].length * P + 12;
+      }
+      sx += 342;
+    }
+    y += 68;
+  }
+
+  // Section 3: 1:1 PHONE-SCALE UNDERGROUND CROSS-SECTION MOCKUPS (Forest, Desert, Jungle)
+  y += 8;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('1:1 PHONE-SCALE UNDERGROUND CROSS-SECTION MOCKUPS (2 screen px / art px) — Strata + Tunnels + Ants + Brood + All 6 v6 Sprites', 12, y);
+  y += 14;
+
+  const underBiomes = [
+    { key: 'forest', label: 'FOREST UNDERGROUND — topsoil / loam / clay / sand', ant: 'worker' },
+    { key: 'desert', label: 'DESERT UNDERGROUND — sand / warm loam / red terracotta / deep sand', ant: 'fire_worker' },
+    { key: 'jungle', label: 'JUNGLE UNDERGROUND — dark humus / loam / clay / deep sand', ant: 'leafcutter_worker' }
+  ];
+
+  const P = 2; // 2 screen px per art px (1 grid cell = 12 screen px)
+  for (const bm of underBiomes) {
+    const stripH = 196;
+    const bx = 12, bw = W - 24;
+    fillUndergroundStrata(ctx, bx, y, bw, stripH, bm.key, 12);
+    // Label bar
+    ctx.fillStyle = 'rgba(18,12,8,0.78)';
+    ctx.fillRect(bx, y, bw, 20);
+    ctx.fillStyle = '#f4e9d8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(bm.label, bx + 8, y + 14);
+
+    // Draw a carved cross-section tunnel shaft & two chambers with ambient occlusion rim
+    const tunCol = rgbStr(pack.biomes[bm.key].tunnel);
+    const chmCol = rgbStr(pack.biomes[bm.key].chamber);
+    const aoCol = 'rgba(10,6,2,0.34)';
+    // Shaft + horizontal tunnels
+    const tunnels = [
+      [bx + 660, y + 20, 24, 150],
+      [bx + 490, y + 72, 180, 18],
+      [bx + 670, y + 114, 190, 18]
+    ];
+    for (const [tx, ty, tw, th] of tunnels) {
+      ctx.fillStyle = aoCol; ctx.fillRect(tx - 6, ty - 6, tw + 12, th + 12);
+      ctx.fillStyle = tunCol; ctx.fillRect(tx, ty, tw, th);
+    }
+    // Nursery chamber (left) & Granary chamber (right)
+    const chams = [
+      [bx + 430, y + 60, 88, 42],
+      [bx + 820, y + 100, 96, 44]
+    ];
+    for (const [cx, cy, cw, ch] of chams) {
+      ctx.fillStyle = aoCol; ctx.fillRect(cx - 6, cy - 6, cw + 12, ch + 12);
+      ctx.fillStyle = chmCol; ctx.fillRect(cx, cy, cw, ch);
+    }
+
+    // Ants with pale underground rim + brood in Nursery + food in Granary
+    const antSp = pack.sprites[bm.ant];
+    drawFrame(ctx, antSp.e[0], bx + 448, y + 70, P, true);
+    drawFrame(ctx, pack.sprites.egg.frames[0], bx + 480, y + 84, P, false);
+    drawFrame(ctx, pack.sprites.larva.frames[0], bx + 496, y + 84, P, false);
+    drawFrame(ctx, pack.sprites.pupa.frames[0], bx + 508, y + 80, P, false);
+    drawFrame(ctx, antSp.se[0], bx + 658, y + 76, P, true);
+    drawFrame(ctx, pack.sprites.seed.frames[0], bx + 840, y + 126, P, false);
+    drawFrame(ctx, pack.sprites.meat.frames[0], bx + 862, y + 122, P, false);
+    drawFrame(ctx, pack.sprites.berry.frames[0], bx + 888, y + 126, P, false);
+
+    // Place all 6 underground sprites at realistic depths across the cross-section!
+    const uDiorama = [
+      // Shallow topsoil / upper loam: root_mass & grubs & small buried_stones
+      ['root_mass', 0, bx + 40,  y + 24],
+      ['root_mass', 1, bx + 130, y + 26],
+      ['root_mass', 2, bx + 730, y + 24],
+      ['root_mass', 3, bx + 1060, y + 26],
+      ['grub', 0, bx + 220, y + 48],
+      ['grub', 1, bx + 365, y + 66],
+      ['grub', 2, bx + 796, y + 58],
+      ['grub', 3, bx + 1140, y + 54],
+      // Mid loam / clay: buried_stone, clay lenses (with puddles hints above), fossils
+      ['buried_stone', 0, bx + 270, y + 64],
+      ['buried_stone', 1, bx + 560, y + 108],
+      ['buried_stone', 2, bx + 960, y + 68],
+      ['buried_stone', 3, bx + 1220, y + 86],
+      ['clay', 0, bx + 80,  y + 98],
+      ['clay', 1, bx + 310, y + 112],
+      ['clay', 2, bx + 945, y + 124],
+      ['clay', 3, bx + 1170, y + 116],
+      ['fossil', 0, bx + 190, y + 102],
+      ['fossil', 1, bx + 530, y + 148],
+      ['fossil', 2, bx + 740, y + 146],
+      ['fossil', 3, bx + 1025, y + 142],
+      // Deep clay / sand: massive boulders
+      ['boulder', 0, bx + 46,  y + 140],
+      ['boulder', 1, bx + 290, y + 144],
+      ['boulder', 2, bx + 860, y + 144],
+      ['boulder', 3, bx + 1220, y + 142]
+    ];
+    for (const [k, f, dx, dy] of uDiorama) {
+      drawFrame(ctx, pack.sprites[k].frames[f], dx, dy, P, false);
+    }
+
+    y += stripH + 10;
+  }
+
+  // Section 4: V5 SURFACE PROP READABILITY FIXES CHECK
+  // A) Logs rotated 0 deg (horizontal) vs 90 deg (vertical) vs mirrored on forest & jungle
+  // B) Leaf litter zoomed (4x), 1:1 phone scale (2x), and Medium-map zoomed-out scale (1x) alongside food!
+  y += 10;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#f1c75b';
+  ctx.fillText('V5 READABILITY FIXES — (A) LOG 0deg vs 90deg VERTICAL LIGHTING  &  (B) LEAF LITTER AT 4x / 1:1 (2x) / ZOOMED-OUT (1x)', 12, y);
+  y += 16;
+
+  // (A) Logs horizontal vs 90deg rotated vertical
+  {
+    const boxH = 170;
+    ctx.fillStyle = '#4e6e32';
+    ctx.fillRect(12, y, 690, boxH);
+    ctx.fillStyle = '#443424';
+    ctx.fillRect(712, y, 696, boxH);
+    ctx.fillStyle = '#f4e9d8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('LOGS ON FOREST MOSS — Horizontal (0deg) vs Vertical (90deg) vs Mirrored @ 3x:', 20, y + 14);
+    ctx.fillText('LOGS ON JUNGLE HUMUS — Horizontal (0deg) vs Vertical (90deg) @ 3x:', 720, y + 14);
+
+    let lx = 24;
+    for (let f = 0; f < 4; f++) {
+      const fr = pack.sprites.log.frames[f];
+      const fr90 = rotateRows90(fr);
+      drawFrame(ctx, fr, lx, y + 26, 3, false);
+      drawFrame(ctx, fr90, lx + 26, y + 86, 2, false);
+      ctx.fillStyle = '#f4e9d8';
+      ctx.font = '10px monospace';
+      ctx.fillText('f' + f + ' 0/90', lx, y + 164);
+      lx += 164;
+    }
+    lx = 724;
+    for (let f = 0; f < 4; f++) {
+      const fr = pack.sprites.log.frames[f];
+      const fr90 = rotateRows90(fr);
+      drawFrame(ctx, fr, lx, y + 26, 3, false);
+      drawFrame(ctx, fr90, lx + 26, y + 86, 2, false);
+      ctx.fillStyle = '#f4e9d8';
+      ctx.font = '10px monospace';
+      ctx.fillText('f' + f + ' 0/90', lx, y + 164);
+      lx += 164;
+    }
+    y += boxH + 10;
+  }
+
+  // (B) Leaf litter readability check across Forest Moss, Forest Litter, Jungle Humus at 4x, 2x (1:1 phone), and 1x (Medium zoomed out)
+  {
+    const bgs = [
+      ['Forest Moss', '#4e6e32'],
+      ['Forest Litter', '#745636'],
+      ['Jungle Humus', '#443424']
+    ];
+    let bx = 12;
+    const panelW = 456, panelH = 148;
+    for (const [lbl, bg] of bgs) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(bx, y, panelW, panelH);
+      ctx.fillStyle = 'rgba(20,14,10,0.68)';
+      ctx.fillRect(bx, y, panelW, 18);
+      ctx.fillStyle = '#f4e9d8';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('LEAF LITTER on ' + lbl + ' — 4x | 1:1 (2x) | Zoom-out (1x) vs Food', bx + 8, y + 13);
+
+      // 4x zoomed row
+      for (let f = 0; f < 4; f++) {
+        drawFrame(ctx, pack.sprites.leaf_litter.frames[f], bx + 10 + f * 82, y + 24, 4, false);
+      }
+      // 2x (1:1 phone) row
+      for (let f = 0; f < 4; f++) {
+        drawFrame(ctx, pack.sprites.leaf_litter.frames[f], bx + 12 + f * 44, y + 104, 2, false);
+      }
+      // 1x (zoomed out Medium map) row
+      for (let f = 0; f < 4; f++) {
+        drawFrame(ctx, pack.sprites.leaf_litter.frames[f], bx + 206 + f * 24, y + 114, 1, false);
+      }
+      // Reference foods at 2x next to them
+      const refFoods = ['leaf', 'seed', 'berry', 'meat'];
+      for (let i = 0; i < refFoods.length; i++) {
+        const sp = pack.sprites[refFoods[i]];
+        drawFrame(ctx, sp.frames[0], bx + 324 + i * 30, y + 114, 2, false);
+      }
+      ctx.fillStyle = '#f1c75b';
+      ctx.font = '9px monospace';
+      ctx.fillText('1:1 (2x)', bx + 12, y + 144);
+      ctx.fillText('Med zoom (1x)', bx + 206, y + 144);
+      ctx.fillText('ref food (2x)', bx + 324, y + 144);
+      bx += panelW + 14;
+    }
+    y += panelH + 14;
+  }
+
+  window.__H = y + 12;
+  </script></body></html>`;
+
   const br = await puppeteer.launch({ executablePath: CHROME, headless: 'new' });
   await renderHtmlToPng(br, fullHtml, 1380, outPath);
   await renderHtmlToPng(br, v5Html, 1360, v5OutPath);
+  await renderHtmlToPng(br, v6Html, 1420, v6OutPath);
   await br.close();
-  console.log('Saved inspection sheets:', outPath, 'and', v5OutPath);
+  console.log('Saved inspection sheets:', outPath, v5OutPath, 'and', v6OutPath);
 })();
