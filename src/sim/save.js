@@ -10,11 +10,13 @@ import {sim} from './state.js';
 import {freshSeed,rndState,seedRnd,setRndState} from '../util/rng.js';
 import {propsRestore,propsSave,rebuildProps,stamp,validateReach,PROPS} from '../world/props.js';
 import {PV,regenWorld} from '../world/worldgen.js';
+import {ugRestore,ugSave,UV} from '../world/underground.js';
 /* everything a colony needs, with object links turned into indexes */
 /* v1.4 worldgen: a generated surface (col.wg set) rebuilds tA/tB/tV and its base props from the seed, so the save
    leaves those three layers out and keeps only the props' changes (props.js). Older saves carry the layers as before. */
 const GEN_LAYERS=['tA','tB','tV'];
-export function snapshot(){
+export function snapshot(){return ugSnap(snapshot0())}
+function snapshot0(){
   const ai=new Map(sim.ants.map((a,i)=>[a,i])),bi=new Map(sim.brood.map((b,i)=>[b,i])),pi=new Map(sim.pastures.map((p,i)=>[p,i]));
   return {v:2,W:sim.W,H:sim.H,SC:sim.SC,ex:sim.ex,ey:sim.ey,entI:sim.entI,simT:sim.simT,nid:sim.nid,allocT:sim.allocT,tickN:sim.tickN,digT:sim.digT,digCh:sim.digCh,rng:rndState(),
     a:dropGen({home:sim.home,food:sim.food,alarm:sim.alarm,rHome:sim.rHome,rFood:sim.rFood,rAlarm:sim.rAlarm,rock:sim.rock,fAmt:sim.fAmt,fQ:sim.fQ,mound:sim.mound,soil:sim.soil,cham:sim.cham,water:sim.water,dprog:sim.dprog,tA:sim.tA,tB:sim.tB,tV:sim.tV,uV:sim.uV,origS:sim.origS,traffic:sim.traffic,roots:sim.roots}),
@@ -40,9 +42,10 @@ export function checkSave(d){
   const n=W2*H2;if(!d.a||typeof d.a!=='object')bad('missing map layers');
   const gen=d.col&&Number.isInteger(d.col.wg)&&d.col.wg>0;
   for(const k of['home','food','alarm','rHome','rFood','rAlarm','rock','fAmt','fQ','mound','soil','cham','water','dprog','tA','tB','tV','uV','origS','traffic'])
-    if(!(gen&&GEN_LAYERS.includes(k)&&d.a[k]==null)&&(!d.a[k]||d.a[k].length!==n))bad(`map layer ${k} is missing or the wrong size`);
+    if(!(gen&&GEN_LAYERS.includes(k)&&d.a[k]==null)&&!(ugGen(d)&&UG_LAYERS.includes(k)&&d.a[k]==null)&&(!d.a[k]||d.a[k].length!==n))bad(`map layer ${k} is missing or the wrong size`);
   if(d.props!=null&&(typeof d.props!=='object'||!['all','gone','ch','dyn'].every(k=>d.props[k]==null||Array.isArray(d.props[k]))))bad('damaged props');
   if(d.a.roots&&d.a.roots.length!==n)bad('map layer roots is the wrong size');
+  ugCheck(d,bad);
   for(const k of['CH','ants','brood','corpses','pastures','aphids','rivals','beetles'])if(!Array.isArray(d[k]))bad(`missing ${k}`);
   if(!d.CH.every(h=>h&&Array.isArray(h.cells)&&h.cells.every(i=>i>=0&&i<n)))bad('damaged chambers');
   if(!d.col||typeof d.col!=='object'||!(d.col.queen>=0&&d.col.queen<d.ants.length))bad('missing colony or queen');
@@ -70,6 +73,7 @@ export function restore(d){
   if(Array.isArray(d.rng)&&d.rng.length===4&&d.rng.every(Number.isFinite))setRndState(d.rng);else seedRnd(sim.col.seed);
   hooks.look(sim.col.species,sim.col.biome);
   restoreProps(d);
+  ugLoad(d);
   Object.assign(S,d.settings);saveS();
   sim.fields={};sim.dirty=true;sim.lastBuild=-9;sim.nurseIn=new Int16Array(sim.CH.length);sim.evDirty=true;sim.glAcc=0;
   const resumed=resumeRestore(d);   // v1.5 rival-scale: timers, links and fields; older saves rebuild the fields as before
@@ -148,3 +152,20 @@ function resumeRestore(d){
   if(sim.col.checkBypass&&!sim.dirty){/* nothing: buildFields would run bypass() at the next rebuild, as on the running path */}
   return true;
 }
+
+/* ===================== v1.5 underground (feat/underground) =====================
+   A world whose underground this generator version made (col.ugv === UV, not an upgraded older save) rebuilds its strata
+   (origS) and soil brightness (uV) from the seed, so the save leaves them out; the buried things save only their state
+   changes (world/underground.js ugSave). Older saves carry the layers as before and get today's buried things on load. */
+const UG_LAYERS=['uV','origS'];
+const ugGen=d=>!!(d&&d.col&&d.col.ugv===UV&&!d.col.ugOld);
+function ugSnap(d){d.ug=ugSave();if(ugGen(d))for(const k of UG_LAYERS)delete d.a[k];return d}
+function ugCheck(d,bad){
+  if(d.ug!=null&&(typeof d.ug!=='object'||!['rv','fd','gone'].every(k=>d.ug[k]==null||Array.isArray(d.ug[k]))))bad('damaged underground');
+  if(ugGen(d)&&!d.ug)bad('missing underground');
+}
+function ugLoad(d){
+  const n=sim.N,has=k=>!!(d.a[k]&&d.a[k].length===n);
+  ugRestore(d.ug,{uV:has('uV'),origS:has('origS')});
+}
+/* ===================== end v1.5 underground ===================== */

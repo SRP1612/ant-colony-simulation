@@ -6,9 +6,10 @@ import {cmd} from '../bridge.js';
 import {sim} from '../sim/state.js';
 import {$,cv,stage} from './dom.js';
 import {buzz,exitPhoto,toast} from './hud.js';
-import {closeInsp,insp,openInsp,propInspObj} from './inspector.js';
+import {closeInsp,insp,openInsp,propInspObj,ugInspObj} from './inspector.js';
 import {clamp} from '../util/math.js';
 import {propHit} from '../world/props.js';
+import {ugHit} from '../world/underground.js';
 import {page} from '../view.js';
 export let foodType=1;
 export let tempMode=1;
@@ -53,6 +54,7 @@ function handleTap(e){
   const pool=page.view==='S'?[...sim.ants.filter(a=>a.L==='S'),...sim.rivals,...sim.beetles,...sim.spiders,...sim.pits]:[...sim.ants.filter(a=>a.L==='U'),...sim.worms];
   for(const a of pool){const dd=Math.hypot(a.x-g.x,a.y-g.y),d=a.kind==='beetle'||a.kind==='worm'||a.kind==='spider'?Math.max(.6,dd-1.2):a.kind==='pit'?dd+.4:dd;if(d<bd){bd=d;best=a}}   // ants win ties with the big beetle
   if(!best&&page.view==='S'){const pr=propHit(g.x,g.y);if(pr)best=propInspObj(pr)}   // v1.4: tap a log, stone or toadstool
+  if(!best&&page.view==='U'){const u=ugHit(g.x,g.y);if(u)best=ugInspObj(u)}   // v1.5: tap a stone, clay, roots, a grub or a fossil
   if(best)openInsp(best);else if(insp)closeInsp();
 }
 const endPtr=e=>{

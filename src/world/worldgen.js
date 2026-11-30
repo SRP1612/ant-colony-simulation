@@ -61,6 +61,10 @@ export function genFields(v=PV){
 }
 
 /* ===================== props ===================== */
+/* v1.5: where the last genProps() put its trees (not drawn: canopy shade) and logs, so underground generation
+   (underground.js) can grow root masses beneath them. Read only; no effect on the surface or its random stream. */
+let lastRoots={trees:[],logs:[]};
+export const surfaceRoots=()=>lastRoots;
 export function genProps(F,v=PV){
   const W=sim.W,H=sim.H,N=W*H,bio=sim.col.biome,D=WG[bio]||WG.forest,R=mkRng(mixSeed(genSeed(v),77)),area=N/1e4,mo=BIO().moss;
   const occ=new Uint8Array(N),out=[],logs=[];
@@ -101,7 +105,8 @@ export function genProps(F,v=PV){
     for(let s=0,n=ri(D.outPeb);s<n;s++)near('pebbles',c.x,c.y,3,6);
   }
   /* 3. trees (not drawn: the canopy is the dappled shade): leaf litter and twigs drift under each */
-  if(D.trees)for(const t of poisson(cnt(D.trees),SPACING.tree,(x,y)=>bio==='forest'?at(F.zone,x,y)>.55:at(F.zone,x,y)<.5&&at(F.tA,x,y)>mo-.1)){
+  const trees=D.trees?poisson(cnt(D.trees),SPACING.tree,(x,y)=>bio==='forest'?at(F.zone,x,y)>.55:at(F.zone,x,y)<.5&&at(F.tA,x,y)>mo-.1):[];
+  for(const t of trees){
     for(let s=0,n=ri(D.treeLitter);s<n;s++)near('leaf_litter',t.x,t.y,1,4.5);
     for(let s=0,n=ri(D.treeTwig);s<n;s++)near('twig',t.x,t.y,2,5);
   }
@@ -130,6 +135,7 @@ export function genProps(F,v=PV){
   /* 8. lone pebbles on open sand and litter (desert gravel first), a few stray twigs */
   for(let c=0,n=cnt(D.lonePeb),t=0;c<n&&t<n*30;t++){const x=3+R()*(W-6),y=3+R()*(H-6);if(bio==='desert'?at(F.zone,x,y)<.3&&R()<.6:at(F.tA,x,y)>mo)continue;c++;place('pebbles',x,y)}
   for(let c=0,n=cnt(D.twigs);c<n;c++)place('twig',3+R()*(W-6),3+R()*(H-6));
+  lastRoots={trees:trees.map(t=>({x:t.x,y:t.y})),logs:logs.map(l=>({x:l.x,y:l.y,r:l.r}))};
   return out;
 }
 

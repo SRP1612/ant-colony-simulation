@@ -21,6 +21,7 @@ import {summary as sumLocal} from './sim/summary.js';
 import {overlayS,overlayU,Tracker} from './sim/track.js';
 import {resetMirror,unpackFrame} from './sim/wire.js';
 import {page} from './view.js';
+import {ugUnpack} from './world/underground.js';
 /* ---------------- local mode ---------------- */
 /* the overlay grids, double-buffered so each pull can be compared with the last: a list of changed cells, or everything */
 function ovPair(Ctor,fill){
@@ -38,12 +39,13 @@ export const localSource=(()=>{
   return{
     reset(){tr.reset();oS.reset();oU.reset()},
     terrain:()=>tr.terrain(),
+    ug(){if(sim.ugChFull){sim.ugChFull=false;sim.ugCh=[];return null}const c=sim.ugCh||[];sim.ugCh=[];return c},   // v1.5
     overlay:v=>(v==='S'?oS:oU).pull(),
     temps:()=>sim.CH.map((h,j)=>h.cells.length?chT(j):27)
   };
 })();
 /* ---------------- worker mode ---------------- */
-let wk=null,qid=0,last=null,frameIn=null,wantOut=false,sent={};
+let ugIn=[];let wk=null,qid=0,last=null,frameIn=null,wantOut=false,sent={};
 const pending=new Map();
 export const mode={worker:false,error:null};
 const post=(m,tr)=>wk.postMessage(m,tr||[]);
@@ -67,6 +69,7 @@ const wSrc=(()=>{
       if(o.full){o.full=false;o.n=0;return{d:o.d,list:null}}
       const l=o.list.subarray(0,o.n);for(let k=0;k<o.n;k++)o.mark[l[k]]=0;const r={d:o.d,list:l.slice()};o.n=0;return r;
     },
+    ug(){const c=ugIn;ugIn=[];return c},   // v1.5: buried things that changed
     temps:()=>last&&last.temps||[]
   };
 })();
@@ -84,6 +87,7 @@ function onMsg(e){
       break}
     case 'ov':wSrc.ov(m);break;
     case 'props':sim.props=m.props;sim.shade=m.shade;break;   // v1.4 worldgen
+    case 'ug':if(sim.ug)for(const [id,st] of m.ch){const it=sim.ug[id];if(it){it.st=st;ugIn.push(id)}}break;   // v1.5 underground
     case 'state':applyState(m);break;
     case 'reply':{const p=pending.get(m.id);if(p){pending.delete(m.id);if(m.err)p.rej(new Error(m.err));else p.res(m.r)}break}
   }
@@ -99,6 +103,7 @@ function applyWorld(m){
   const s=sim;s.W=m.W;s.H=m.H;s.N=m.W*m.H;s.SC=m.SC;s.ex=m.ex;s.ey=m.ey;s.entI=m.entI;s.NB4=[1,-1,s.W,-s.W];
   for(const k in m.g)s[k]=m.g[k];
   s.props=m.props||[];s.shade=m.shade||null;   // v1.4 worldgen
+  s.ug=ugUnpack(m.ug);ugIn=[];   // v1.5 underground
   s.col=m.col;s.rival=m.rival;s.CH=m.CH;s.events=m.events;s.hist=m.hist;s.evDirty=true;s.dprogV=0;
   resetMirror();for(const k of ['ants','rivals','brood','aphids','corpses','sdec','uFood','beetles','spiders','pits','webs','worms','spots'])s[k]=[];
   frameIn=null;wSrc.world();
@@ -172,7 +177,7 @@ export function restoreSave(d){
 /* the Stats panel's and the alerts' counts */
 export const summary=()=>mode.worker?(last&&last.sum||null):sumLocal();
 /* the inspector: which entity, and its rows (worker mode: the latest the worker sent, null until it has) */
-export function inspectTarget(o){if(o&&o.kind==='prop')o=null;if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}   // props are inspected on the page
+export function inspectTarget(o){if(o&&(o.kind==='prop'||o.kind==='ug'))o=null;if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}   // props are inspected on the page
 export function inspectRows(o){
   if(!mode.worker)return inspectInfo(o);
   const r=last&&last.insp;return r&&r.key===kindOf(o)+':'+o.id?r:null;

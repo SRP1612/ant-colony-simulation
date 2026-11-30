@@ -7,6 +7,7 @@ import {paintCell,paintVersion,terr,uterr} from './paint.js';
 import {SpriteManager} from './sprites.js';
 import {sim} from '../sim/state.js';
 import {clamp,mix} from '../util/math.js';
+import {ugCells,ugHintItem,ugHintsAll} from './underground.js';
 const RATE=100;   // ms between pulls of terrain changes and overlay grids (10 Hz)
 function layer(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');return{c,x,img:x.createImageData(w,h),x0:w,y0:h,x1:-1,y1:-1}}
 const touch=(L,x,y)=>{if(x<L.x0)L.x0=x;if(x>L.x1)L.x1=x;if(y<L.y0)L.y0=y;if(y>L.y1)L.y1=y};
@@ -128,6 +129,9 @@ export function syncLayers(v,now){
     lastPull=now;pend[v]=false;
     const list=src.terrain();
     if(!list||tilesNow!==T||moistNow!==S.moist||paintV!==paintVersion){fullTerrain();if(ovU)pullOverlay('U')}else if(list.length)dirtyTerrain(list);
+    {const ch=src.ug?src.ug():[];   // v1.5: buried things seen or gone since the last pull: their soil hint changes
+      if(ch===null){ugHintsAll();fullTerrain()}else if(ch.length){const T2=SpriteManager.tiles,dU=lay.U.img.data,vm=1-S.moist/100*.25;
+        for(const id of ch){const it=sim.ug[id];if(!it)continue;ugHintItem(it);ugCells(it,(i,x,y)=>{if(sim.soil[i]>=1&&sim.soil[i]<=4)paintCell(i);cellU(i,dU,T2,vm);touch(lay.U,x,y)})}}}
     if(v==='S'&&S.overlay)pullOverlay('S');
     if(v==='U'){pullOverlay('U');heatPass()}
     if(ovNow!==S.overlay){ovNow=S.overlay;pend.U=true}

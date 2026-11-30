@@ -3,6 +3,7 @@ import {G} from '../config.js';
 import {SpriteManager} from './sprites.js';
 import {BIO,sim} from '../sim/state.js';
 import {clamp,mix} from '../util/math.js';
+import {ugHintsAll,ugTint} from './underground.js';
 export let terr;
 export let uterr;
 /* bumped whenever the colour buffers are rebuilt (new colony, load, new art pack): the map layers then repaint in full */
@@ -17,7 +18,7 @@ export function paintSurface(){
     terr[i*3]=c[0]*v;terr[i*3+1]=c[1]*v;terr[i*3+2]=c[2]*v;
   }
 }
-export function paintUnder(){paintVersion++;for(let i=G*sim.W;i<sim.N;i++){const s=sim.soil[i];if(s>=1&&s<=4)paintCell(i)}}
-export function paintCell(i){const T=SpriteManager.tiles,c=T.strata[sim.soil[i]],v=sim.uV[i];if(sim.roots&&sim.roots[i]===2){const r=T.rock,t=(i/sim.W|0)%2?.55:.42;uterr[i*3]=mix(c[0],r[0],t)*v*.85;uterr[i*3+1]=mix(c[1],r[1],t)*v*.85;uterr[i*3+2]=mix(c[2],r[2],t)*v*.85;return}uterr[i*3]=c[0]*v;uterr[i*3+1]=c[1]*v;uterr[i*3+2]=c[2]*v}   // rubble pillars read as packed grey stone
+export function paintUnder(){paintVersion++;ugHintsAll();for(let i=G*sim.W;i<sim.N;i++){const s=sim.soil[i];if(s>=1&&s<=4)paintCell(i)}}
+export function paintCell(i){const T=SpriteManager.tiles,c=T.strata[sim.soil[i]],v=sim.uV[i];if(sim.roots&&sim.roots[i]===2){const r=T.rock,t=(i/sim.W|0)%2?.55:.42;uterr[i*3]=mix(c[0],r[0],t)*v*.85;uterr[i*3+1]=mix(c[1],r[1],t)*v*.85;uterr[i*3+2]=mix(c[2],r[2],t)*v*.85;return}uterr[i*3]=c[0]*v;uterr[i*3+1]=c[1]*v;uterr[i*3+2]=c[2]*v;ugTint(i,uterr,i*3)}   // v1.5: a faint hint of what is buried   // rubble pillars read as packed grey stone
 export function allocPaint(){terr=new Uint8ClampedArray(sim.N*3);uterr=new Uint8ClampedArray(sim.N*3)}
 export function makeOffscreen(){paintVersion++}
