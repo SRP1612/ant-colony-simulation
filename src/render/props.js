@@ -3,7 +3,7 @@
    Each prop draws its own fixed frame (SpriteManager.draw would idle-cycle a frame-0 item, so it isn't used here),
    turned and mirrored as generation chose. Turned, mirrored and rain-darkened copies are built once and cached.
    Until the art pack is loaded, simple placeholder shapes stand in. */
-import {k,ox,oy,P,Q} from './camera.js';
+import {k,ox,oy,P,Q,viewBounds} from './camera.js';
 import {SpriteManager} from './sprites.js';
 import {sim} from '../sim/state.js';
 import {cv} from '../ui/dom.js';
@@ -31,7 +31,7 @@ function alphaOf(p){
 export function drawProps(c){
   const L=sim.props;if(!L||!L.length)return;
   const spr=SpriteManager.spr,px=SpriteManager.px(k,1),wet=sim.col.wet||0,wb=wet>.05?clamp(Math.round(wet*4),1,4):0;
-  const x0=-ox/k-4,y0=-oy/k-4,x1=(cv.width-ox)/k+4,y1=(cv.height-oy)/k+4;   // only what is on screen
+  const vb=viewBounds('S'),x0=-ox/k-4,y0=(vb.y0-oy)/k-4,x1=(cv.width-ox)/k+4,y1=(vb.y0+vb.h-oy)/k+4;   // only what is on screen
   for(const p of L){
     if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;
     const a=alphaOf(p);if(a<=0)continue;if(a<1)c.globalAlpha=a;

@@ -164,7 +164,7 @@ export const SpriteManager={
     if(al){c.fillStyle=p.wing;this.sq(c,x-dx*b*.4-dy*b*1.1,y-dy*b*.4+dx*b*1.1,b*1.1);this.sq(c,x-dx*b*.4+dy*b*1.1,y-dy*b*.4-dx*b*1.1,b*1.1)}
     if(a.carry)this.carried(c,a,x+dx*b*1.9,y+dy*b*1.9,s);
   },
-  carried(c,a,x,y,s){const key=a.carry===1?(a.ck||(a.cq>1?'berry':'seed')):a.carry===2?'dirt':a.carry===3?'egg':'corpse';if(this.draw(c,key,x,y,s,.8))return;c.fillStyle=this.pal[key];this.sq(c,x,y,s*.48)},
+  carried(c,a,x,y,s){const key=a.carry===1?(a.ck||(a.cq>1?'berry':'seed')):a.carry===2?'dirt':a.carry===3?(['egg','larva','pupa'][a.cstage??(a.item?a.item.stage:0)]||'egg'):'corpse';if(this.draw(c,key,x,y,s,.8))return;c.fillStyle=this.pal[key];this.sq(c,x,y,s*.48)},
   brood(c,it,x,y,s){const key=['egg','larva','pupa'][it.stage];if(this.draw(c,key,x,y,s))return;c.fillStyle=this.pal[key];const z=s*[.45,.7,.78][it.stage];c.fillRect(Math.round(x-z/2),Math.round(y-z*.6),Math.round(z),Math.round(z*1.25))},
   food(c,q,x,y,s){const key=QKEY[q]||'seed';if(this.draw(c,key,x,y,s))return;c.fillStyle=this.pal[key];this.sq(c,x,y,s*(q===3?1.1:q===2||q===5?.95:q===4?.8:.62))},
   worm(c,w,x,y,s){const d=this.dir8(w.ang);if(this.draw(c,'worm',x,y,s,1,(this.t*3+w.id)|0,d))return;c.fillStyle=this.pal.worm;const dx=DX8[d],dy=DY8[d];for(let j=-2;j<=2;j++)this.sq(c,x+dx*s*j*.55,y+dy*s*j*.55+Math.sin(this.t*4+j)*s*.12,s*.6)},
@@ -243,5 +243,59 @@ Object.assign(SpriteManager,{
         x.putImageData(im,0,0);return d})};
     }catch(e){return key}
     return ck;
+  }
+});
+/* ===================== v1.7: honeypot repletes, the Keeper's rally flag, granary sprouts, fireflies =====================
+   The pack's sprites when it has them, else small placeholder shapes. All cosmetic animation runs off SpriteManager.t. */
+let fireGlow=null;
+function glowCanvas(){   // a soft warm halo, built once and drawn additively under each firefly
+  if(fireGlow)return fireGlow;fireGlow=document.createElement('canvas');fireGlow.width=fireGlow.height=32;
+  const x=fireGlow.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);
+  g.addColorStop(0,'rgba(255,238,140,.9)');g.addColorStop(.3,'rgba(214,240,96,.38)');g.addColorStop(1,'rgba(160,220,60,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return fireGlow;
+}
+Object.assign(SpriteManager,{
+  /* one fixed frame of an item sprite (draw() would idle-cycle frame 0) */
+  frame(c,key,x,y,s,scale,fr){const sp=this.spr[key];if(!sp||!sp.frames)return false;const im=sp.frames[((fr|0)%sp.frames.length+sp.frames.length)%sp.frames.length],k=this.px(s,scale),dw=Math.max(1,Math.round(im.width*k)),dh=Math.max(1,Math.round(im.height*k));
+    c.drawImage(im,Math.round(x-dw/2),Math.round(y-dh/2),dw,dh);return true},
+  /* a living honeypot worker hanging from the chamber roof; it swells with what it holds. Anchored at the top (the roof) */
+  replete(c,r,x,y,s){
+    const f=Math.min(1,Math.max(0,(r.amt??6)/(r.max||8))),sc=.78+.22*f,sp=this.spr.replete;
+    if(sp&&sp.frames){const full=sp.h*this.px(s,1),dh=sp.h*this.px(s,sc);return this.draw(c,'replete',x,y-full/2+dh/2,s,sc)}
+    const top=y-s*.42,R=s*(.24+.2*f)*1.0,gy=top+s*.3+R,lw=Math.max(1,Math.round(s*.08));
+    c.strokeStyle='#3a1e0c';c.lineWidth=lw;c.beginPath();   // legs gripping the roof
+    for(const d of[-1,1]){c.moveTo(x+d*s*.08,top+s*.2);c.lineTo(x+d*s*.3,top);c.moveTo(x+d*s*.08,top+s*.24);c.lineTo(x+d*s*.38,top+s*.08)}c.stroke();
+    c.fillStyle='#5a2e12';c.fillRect(Math.round(x-s*.11),Math.round(top+s*.08),Math.max(1,Math.round(s*.22)),Math.max(1,Math.round(s*.24)));   // head and thorax
+    c.fillStyle=`rgba(226,150,40,${(.62+.2*f).toFixed(2)})`;c.beginPath();c.ellipse(x,gy,R*.92,R,0,0,TAU);c.fill();   // the swollen gaster
+    c.fillStyle='rgba(120,60,16,.55)';for(let j=1;j<3;j++)c.fillRect(Math.round(x-R*.8),Math.round(gy-R+j*R*.62),Math.max(1,Math.round(R*1.6)),Math.max(1,Math.round(s*.05)));   // dark bands
+    const gl=.35+.25*Math.sin(this.t*1.6+(r.id||0));c.fillStyle=`rgba(255,236,170,${gl.toFixed(2)})`;c.fillRect(Math.round(x-R*.45),Math.round(gy-R*.55),Math.max(1,Math.round(R*.35)),Math.max(1,Math.round(R*.35)));   // glint
+    return true;
+  },
+  /* the Keeper's beacon: a twig pin with a fluttering pennant (berry red for a rally, gold for a trail) */
+  flag(c,b,x,y,s){
+    if(this.frame(c,'rally_flag',x,y,s,1,(this.t*4)|0))return true;
+    const h=s*2.4,bx=Math.round(x-s*.3),by=Math.round(y+h/2),w=Math.max(1,Math.round(s*.18)),fl=Math.sin(this.t*7)*s*.12;
+    c.fillStyle='rgba(10,6,2,.3)';c.fillRect(bx+w,by-Math.round(s*.1),Math.round(s*.6),Math.max(1,Math.round(s*.18)));
+    c.fillStyle='#7a5434';c.fillRect(bx,Math.round(by-h),w,Math.round(h));   // the twig
+    c.fillStyle=b&&b.kind==='trail'?'#f1c75b':'#d8403a';c.beginPath();c.moveTo(bx+w,by-h);c.lineTo(bx+w+s*.95,by-h+s*.32+fl);c.lineTo(bx+w,by-h+s*.72);c.closePath();c.fill();
+    c.fillStyle='#f6e7b0';c.fillRect(bx-Math.round(w*.5),Math.round(by-h-w),w*2,w*2);   // pin head
+    return true;
+  },
+  /* a pale shoot from a damp stored seed */
+  sprout(c,x,y,s){
+    if(this.draw(c,'sprout',x,y,s))return true;
+    const w=Math.max(1,Math.round(s*.12)),h=Math.round(s*.5),bx=Math.round(x),by=Math.round(y+s*.2);
+    c.fillStyle='#c9a86a';c.fillRect(bx-w,by,w*3,w*2);   // the seed coat
+    c.fillStyle='#7fc04a';c.fillRect(bx,by-h,w,h);
+    c.fillStyle=this.pal.sprout;c.fillRect(bx-w*3,by-h-w,w*3,w*2);c.fillRect(bx+w,by-h-w*2,w*3,w*2);
+    return true;
+  },
+  /* a firefly and its soft glow; phase 0..1 is how brightly it is lit right now */
+  firefly(c,x,y,s,phase){
+    const a=Math.max(0,Math.min(1,phase));
+    if(a>.04){const R=Math.max(4,s*(1.1+.7*a));c.save();c.globalCompositeOperation='lighter';c.globalAlpha=a*.75;c.drawImage(glowCanvas(),Math.round(x-R),Math.round(y-R),Math.round(R*2),Math.round(R*2));c.restore()}
+    if(this.frame(c,'firefly',x,y,s,1,(this.t*4+x*.13)|0))return true;
+    const z=Math.max(1,Math.round(s*.22));c.fillStyle='#3a3020';c.fillRect(Math.round(x-z),Math.round(y-z/2),z,z);
+    c.fillStyle=a>.3?this.pal.firefly:'#b4b060';c.fillRect(Math.round(x),Math.round(y-z/2),z,z);
+    return true;
   }
 });

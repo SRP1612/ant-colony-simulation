@@ -13,7 +13,7 @@ function layer(w,h){const c=document.createElement('canvas');c.width=w;c.height=
 const touch=(L,x,y)=>{if(x<L.x0)L.x0=x;if(x>L.x1)L.x1=x;if(y<L.y0)L.y0=y;if(y>L.y1)L.y1=y};
 function flush(L){if(L.x1<0)return;L.x.putImageData(L.img,0,0,L.x0,L.y0,L.x1-L.x0+1,L.y1-L.y0+1);L.x0=L.img.width;L.y0=L.img.height;L.x1=L.y1=-1}
 function all(L){L.x0=0;L.y0=0;L.x1=L.img.width-1;L.y1=L.img.height-1}
-export const lay={S:null,U:null,oS:null,oU:null,sky:null,W:0,H:0,N:0};
+export const lay={S:null,U:null,oS:null,oU:null,sky:null,skyFg:null,W:0,H:0,N:0};
 /* food and root cells as lists, kept from the terrain changes: no per-frame scan of every cell for sprites */
 let foodAt=null,rootAt=null;export const foodList={a:new Int32Array(64),n:0},rootList={a:new Int32Array(64),n:0};
 function lset(L,at,i,on){
@@ -24,10 +24,10 @@ function lset(L,at,i,on){
 /* the change source: set by main.js (src/bridge.js). terrain() -> null (everything) | Int32Array of cells;
    overlay(view) -> {d:Uint32Array|Uint8Array, list:null|Int32Array} or null when nothing new; temps() -> chamber °C */
 export let src=null;export const setSource=s=>{src=s;lay.W=0};
-let lastPull=-1e9,pend={S:true,U:true,oS:true,oU:true},moistNow=-1,tilesNow=null,ovNow=null,paintV=-1;
+let lastPull=-1e9,lastOv={S:-1e9,U:-1e9},pend={S:true,U:true,oS:true,oU:true},moistNow=-1,tilesNow=null,ovNow=null,paintV=-1;
 function realloc(){
   const W=sim.W,H=sim.H;lay.W=W;lay.H=H;lay.N=W*H;
-  lay.S=layer(W,H);lay.U=layer(W,H);lay.oS=layer(W,H);lay.oU=layer(W,H);lay.sky=layer(W,G);
+  lay.S=layer(W,H);lay.U=layer(W,H);lay.oS=layer(W,H);lay.oU=layer(W,H);lay.sky=layer(W,G);lay.skyFg=layer(W,G);
   foodAt=new Int32Array(lay.N);rootAt=new Int32Array(lay.N);foodList.n=0;rootList.n=0;
   for(const L of [lay.oS,lay.oU])L.img.data.fill(0);
 }
@@ -87,6 +87,8 @@ function ovCellU(i,w,d,T){
   const a=1-keep;d[p]=r/a;d[p+1]=g/a;d[p+2]=b/a;d[p+3]=a*255+.5;
 }
 let ovS=null,ovU=null,plugNow=null;
+/* v1.7: the underground water level of cell i (0-255, from the last overlay pull), for ripples round wading ants */
+export const waterAt=i=>ovU?ovU[i]:0;
 function pullOverlay(v){
   const o=src.overlay(v);if(!o)return;
   const N=lay.N,L=v==='S'?lay.oS:lay.oU,d=L.img.data,T=SpriteManager.tiles,W=sim.W;
@@ -104,37 +106,58 @@ function heatPass(){
   for(const h of sim.CH)for(const i of h.cells){ovCellU(i,ovU?ovU[i]:0,d,T);touch(lay.oU,i%W,(i/W)|0)}
   ovCellU(sim.entI,ovU?ovU[sim.entI]:0,d,T);touch(lay.oU,sim.entI%W,(sim.entI/W)|0);
 }
-/* sky rows above the cross-section: light, rain, the mound's hump; cheap (G rows), redrawn when they change */
+/* sky rows above the cross-section: light, rain, the mound's hump; cheap (G rows), redrawn when they change.
+   v1.7: two layers. lay.sky is the backdrop (a gradient per biome: indigo night, peach-gold dawn, rose-amber dusk, a
+   clear blue day, pale azure over the desert, humid teal over the jungle); lay.skyFg is the ground in front of it (the
+   mound with a lit rim and a dark entrance throat, the grass line), so render.js can put the sun, moon and stars between. */
+const SKYDAY={forest:[[92,156,222],[184,218,238]],desert:[[128,176,224],[226,228,212]],jungle:[[64,142,156],[172,214,196]]};
+const NIGHT=[[12,14,38],[38,38,78]],DAWN=[[226,150,128],[255,206,140]],DUSK=[[176,98,116],[250,160,92]],RAIN=[118,126,138];
 let skyKey='';
+export function skyState(){
+  const L=sim.col.light,dl=clamp((L-.4)/.6,0,1),warm=L<.985?clamp(1-Math.abs(L-.76)/.2,0,1):0,dawn=Math.cos(Math.PI*2*sim.simT/240+.3)>0;
+  return{dl,warm,dawn,rn:sim.col.rain*.6,mh:Math.min(G-1.5,Math.sqrt(sim.col.mound||0)*.45)};
+}
 function sky(){
-  const T=SpriteManager.tiles,dl=clamp((sim.col.light-.4)/.6,0,1),rn=sim.col.rain*.6,mh=Math.min(G-1.5,Math.sqrt(sim.col.mound)*.45);
-  const key=`${dl.toFixed(3)}|${rn.toFixed(3)}|${mh.toFixed(2)}|${sim.W}`;if(key===skyKey&&tilesNow===T)return;skyKey=key;
-  const d=lay.sky.img.data,W=sim.W;
+  const T=SpriteManager.tiles,{dl,warm,dawn,rn,mh}=skyState(),bi=sim.col.biome,pl=!!sim.col.plugged;
+  const key=`${dl.toFixed(2)}|${warm.toFixed(2)}|${dawn}|${rn.toFixed(2)}|${mh.toFixed(2)}|${sim.W}|${bi}|${pl}|${sim.ex}`;if(key===skyKey&&tilesNow===T)return;skyKey=key;
+  const d=lay.sky.img.data,f=lay.skyFg.img.data,W=sim.W,D=SKYDAY[bi]||SKYDAY.forest,WM=dawn?DAWN:DUSK,lt=.62+.38*dl;
+  const rows=[];
+  for(let y=0;y<G;y++){const t=y/(G-1),c=[0,0,0];
+    for(let j=0;j<3;j++){let v=mix(mix(NIGHT[0][j],NIGHT[1][j],t),mix(D[0][j],D[1][j],t),dl);v=mix(v,mix(WM[0][j],WM[1][j],t),warm*(.3+.45*t));c[j]=mix(v,RAIN[j],rn)}
+    rows.push(c)}
+  const sh=(C,m)=>[C[0]*m,C[1]*m,C[2]*m];
+  const mound=sh(T.mound,lt),rim=sh(T.mound,Math.min(1.35,lt*1.22)),grass=sh(T.grass,.6+.4*dl),throat=[22,13,8],plug=sh(T.plug,lt);
   for(let y=0;y<G;y++)for(let x=0;x<W;x++){
-    const p=(y*W+x)*4,t=y/G;let r=mix(mix(16,30,t),mix(140,190,t),dl),g=mix(mix(22,34,t),mix(186,214,t),dl),b=mix(mix(40,52,t),mix(222,232,t),dl);
-    r=mix(r,118,rn);g=mix(g,126,rn);b=mix(b,138,rn);
-    const dx=Math.abs(x-sim.ex),hh=mh*(1-(dx/(mh*2+1.5))**2);
-    if(G-y<=hh&&dx>0){r=T.mound[0]*(.7+.3*dl);g=T.mound[1]*(.7+.3*dl);b=T.mound[2]*(.7+.3*dl)}
-    else if(y===G-1&&dx>0){r=T.grass[0]*(.6+.4*dl);g=T.grass[1]*(.6+.4*dl);b=T.grass[2]*(.6+.4*dl)}
-    d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
+    const p=(y*W+x)*4,R=rows[y];d[p]=R[0];d[p+1]=R[1];d[p+2]=R[2];d[p+3]=255;
+    const dx=Math.abs(x-sim.ex),hh=mh*(1-(dx/(mh*2+1.5))**2),top=G-y<=hh&&G-y+1>hh;let C=null;
+    const th=Math.max(1,mh*.92);
+    if(dx===0&&G-y<=th)C=pl?(G-y+1>th?sh(plug,1.15):sh(plug,.82)):sh(throat,Math.min(1.6,.55+.16*(G-y)));   // the entrance throat, darkest down at the hole; a soil cap when plugged
+    else if(G-y<=hh&&dx>0)C=top?rim:G-y<=hh*.45?sh(mound,.86):mound;
+    else if(y===G-1&&dx>0)C=grass;
+    if(C){f[p]=C[0];f[p+1]=C[1];f[p+2]=C[2];f[p+3]=255}else f[p+3]=0;
   }
-  all(lay.sky);flush(lay.sky);
+  all(lay.sky);flush(lay.sky);all(lay.skyFg);flush(lay.skyFg);
 }
 /* once per frame, before drawing view v: bring the layers up to date (terrain and overlays at most 10 times a second) */
 export function syncLayers(v,now){
   if(!src||!sim.W)return;
-  if(lay.W!==sim.W||lay.H!==sim.H||lay.N!==sim.N){realloc();src.reset();lastPull=-1e9;ovS=ovU=null;heatT=null;skyKey=''}
-  const T=SpriteManager.tiles;
-  if(now-lastPull>=RATE||pend[v]||tilesNow!==T||moistNow!==S.moist||paintV!==paintVersion||ovNow!==S.overlay){
-    lastPull=now;pend[v]=false;
+  if(lay.W!==sim.W||lay.H!==sim.H||lay.N!==sim.N){realloc();src.reset();lastPull=-1e9;lastOv.S=lastOv.U=-1e9;ovS=ovU=null;heatT=null;skyKey=''}
+  const T=SpriteManager.tiles,full=tilesNow!==T||moistNow!==S.moist||paintV!==paintVersion;
+  /* terrain: once per RATE for both views (split view calls this twice a frame, the second call finds nothing to do) */
+  if(now-lastPull>=RATE||pend[v]||full||ovNow!==S.overlay){
+    lastPull=now;
     const list=src.terrain();
-    if(!list||tilesNow!==T||moistNow!==S.moist||paintV!==paintVersion){fullTerrain();if(ovU)pullOverlay('U')}else if(list.length)dirtyTerrain(list);
+    if(!list||full){fullTerrain();if(ovU)pullOverlay('U')}else if(list.length)dirtyTerrain(list);
     {const ch=src.ug?src.ug():[];   // v1.5: buried things seen or gone since the last pull: their soil hint changes
       if(ch===null){ugHintsAll();fullTerrain()}else if(ch.length){const T2=SpriteManager.tiles,dU=lay.U.img.data,vm=1-S.moist/100*.25;
         for(const id of ch){const it=sim.ug[id];if(!it)continue;ugHintItem(it);ugCells(it,(i,x,y)=>{if(sim.soil[i]>=1&&sim.soil[i]<=4)paintCell(i);cellU(i,dU,T2,vm);touch(lay.U,x,y)})}}}
+    if(ovNow!==S.overlay){ovNow=S.overlay;pend.S=pend.U=true}
+  }
+  /* overlays: per view, so both are kept fresh when both are on screen */
+  if(now-lastOv[v]>=RATE||pend[v]){
+    lastOv[v]=now;pend[v]=false;
     if(v==='S'&&S.overlay)pullOverlay('S');
     if(v==='U'){pullOverlay('U');heatPass()}
-    if(ovNow!==S.overlay){ovNow=S.overlay;pend.U=true}
   }
   flush(lay.S);flush(lay.U);flush(lay.oS);flush(lay.oU);
   if(v==='U')sky();
