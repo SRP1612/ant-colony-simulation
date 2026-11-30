@@ -127,7 +127,7 @@ export const SpriteManager={
   draw(c,key,x,y,s,scale=1,frame=0,dir=-1,variant){
     const sp=this.spr[key];if(!sp)return false;
     /* items with several frames idle-animate at ~2 fps, each spot offset so a heap doesn't pulse in unison */
-    if(dir<0&&!frame&&sp.frames.length>1)frame=(this.t*2+((x*7.3+y*13.1)|0)%7)|0;
+    if(dir<0&&!frame&&sp.frames.length>1)frame=(this.t*2+Math.abs((x*7.3+y*13.1)|0)%7)|0;   // abs: off-screen left/top gave a negative frame and threw
     const L=dir>=0?(variant&&sp[variant]?sp[variant]:sp.dirs)[dir]:sp.frames,im=L[frame%L.length],k=this.px(s,scale),dw=Math.max(1,Math.round(im.width*k)),dh=Math.max(1,Math.round(im.height*k));
     c.drawImage(im,Math.round(x-dw/2),Math.round(y-dh/2),dw,dh);return true;
   },

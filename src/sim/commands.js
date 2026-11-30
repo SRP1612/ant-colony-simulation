@@ -45,6 +45,7 @@ export const CMD={
     if(!erase&&fillPitAt(x,y))return;   // v1.3: dropping soil on an antlion pit fills it in
     for(let yy=cy-1;yy<=cy+1;yy++)for(let xx=cx-1;xx<=cx+1;xx++){
       if(!inMap(xx,yy))continue;const j=yy*sim.W+xx;
+      if(sim.rock[j]===2)continue;   // v1.4: a log or stone's footprint belongs to the prop, not the Rock tool
       if(erase)sim.rock[j]=0;else if(Math.hypot(xx-sim.ex,yy-sim.ey)>3&&Math.hypot(xx-sim.rival.x,yy-sim.rival.y)>3){sim.rock[j]=1;sim.fAmt[j]=0;sim.fQ[j]=0;sim.home[j]=sim.food[j]=sim.alarm[j]=0}
     }
   },

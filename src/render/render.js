@@ -5,6 +5,7 @@ import {groundPass,rainPass,skyPass} from './overlays.js';
 import {foodList,lay,rootList,syncLayers} from './layers.js';
 import {SpriteManager} from './sprites.js';
 import {capOf,midCap} from '../sim/fields.js';
+import {drawProps,propRing} from './props.js';
 import {sim} from '../sim/state.js';
 import {digProg,temps} from '../bridge.js';
 import {ctx,cv} from '../ui/dom.js';
@@ -23,6 +24,7 @@ function drawSurface(c){
   if(wet>.01){c.save();c.globalCompositeOperation='multiply';c.fillStyle=`rgb(${Math.round(255*(1-.28*wet))},${Math.round(255*(1-.2*wet))},${Math.round(255*(1-.06*wet))})`;c.fillRect(ox,oy,sim.W*k,sim.H*k);c.restore()}   // damp ground darkens
   if(S.overlay)c.drawImage(lay.oS.c,ox,oy,sim.W*k,sim.H*k);
   groundPass(c);   // v1.3: puddles, antlion pits, webs
+  drawProps(c);   // v1.4: logs, stones and scenery, under everything that moves
   SpriteManager.entrance(c,P(sim.ex+.5),Q(sim.ey+.5),k,sim.col.plugged);
   if(sim.rival.defeated){c.globalAlpha=.35;SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);c.globalAlpha=1;for(let j=0;j<7;j++)SpriteManager.pellet(c,'dirt',P(sim.rival.x+.5+jit(j,8)*4),Q(sim.rival.y+.5+jit(j,9)*4),k)}
   else SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);
@@ -44,7 +46,7 @@ function drawSurface(c){
 }
 function drawRing(c,v){
   if(!insp||insp.dead||insp.flown||insp.home||(insp.L||'S')!==v)return;
-  const r=k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
+  const r=insp.kind==='prop'?propRing(insp.p):k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
   c.strokeStyle='#f1c75b';c.lineWidth=Math.max(2,Math.round(1.6*dpr));c.beginPath();c.arc(P(insp.x),Q(insp.y),r,0,TAU);c.stroke();
 }
 function drawRain(c,top,h){

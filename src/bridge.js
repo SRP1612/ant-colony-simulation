@@ -83,6 +83,7 @@ function onMsg(e){
       for(let k=0;k<m.n;k++){const o=k*5,i=I[o],p=I[o+1];s.soil[i]=p&255;s.rock[i]=(p>>8)&255;s.roots[i]=(p>>16)&255;s.fQ[i]=(p>>>24)&255;s.cham[i]=I[o+2];s.fAmt[i]=F[o+3];s.mound[i]=F[o+4];wSrc.dirty(i)}
       break}
     case 'ov':wSrc.ov(m);break;
+    case 'props':sim.props=m.props;sim.shade=m.shade;break;   // v1.4 worldgen
     case 'state':applyState(m);break;
     case 'reply':{const p=pending.get(m.id);if(p){pending.delete(m.id);if(m.err)p.rej(new Error(m.err));else p.res(m.r)}break}
   }
@@ -97,6 +98,7 @@ let mute=false,saveS2=()=>{};
 function applyWorld(m){
   const s=sim;s.W=m.W;s.H=m.H;s.N=m.W*m.H;s.SC=m.SC;s.ex=m.ex;s.ey=m.ey;s.entI=m.entI;s.NB4=[1,-1,s.W,-s.W];
   for(const k in m.g)s[k]=m.g[k];
+  s.props=m.props||[];s.shade=m.shade||null;   // v1.4 worldgen
   s.col=m.col;s.rival=m.rival;s.CH=m.CH;s.events=m.events;s.hist=m.hist;s.evDirty=true;s.dprogV=0;
   resetMirror();for(const k of ['ants','rivals','brood','aphids','corpses','sdec','uFood','beetles','spiders','pits','webs','worms','spots'])s[k]=[];
   frameIn=null;wSrc.world();
@@ -170,7 +172,7 @@ export function restoreSave(d){
 /* the Stats panel's and the alerts' counts */
 export const summary=()=>mode.worker?(last&&last.sum||null):sumLocal();
 /* the inspector: which entity, and its rows (worker mode: the latest the worker sent, null until it has) */
-export function inspectTarget(o){if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}
+export function inspectTarget(o){if(o&&o.kind==='prop')o=null;if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}   // props are inspected on the page
 export function inspectRows(o){
   if(!mode.worker)return inspectInfo(o);
   const r=last&&last.insp;return r&&r.key===kindOf(o)+':'+o.id?r:null;

@@ -33,7 +33,7 @@ function realloc(){
 /* ---- surface terrain: moss and litter colours, rock, the dirt mound ---- */
 function cellS(i,d,T){
   let r=terr[i*3],g=terr[i*3+1],b=terr[i*3+2];
-  if(sim.rock[i]){const v=(r+g+b)/3;r=T.rock[0]+v*.35;g=T.rock[1]+v*.33;b=T.rock[2]+v*.3}
+  if(sim.rock[i]===1){const v=(r+g+b)/3;r=T.rock[0]+v*.35;g=T.rock[1]+v*.33;b=T.rock[2]+v*.3}
   else if(sim.mound[i]>0){const m=Math.min(1,sim.mound[i]*.35);r=mix(r,T.mound[0],m);g=mix(g,T.mound[1],m);b=mix(b,T.mound[2],m)}
   const p=i*4;d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
 }

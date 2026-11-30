@@ -14,6 +14,7 @@ import {BIO,logEvent,popB,sim,SPC} from './state.js';
 import {clamp,dcos,dexp,dsin,mix,PI,TAU} from '../util/math.js';
 import {freshSeed,rnd,seedRnd} from '../util/rng.js';
 import {genSurface,genUnder,growRoot,pickCell,spawnFood,spawnLeaf} from '../world/terrain.js';
+import {propTick,rebuildProps,shadeAt} from '../world/props.js';
 export function colDefaults(){return{species:'harvester',biome:'forest',leaf:0,leafIn:0,garden:1,gardenMade:0,wither:false,leafCells:0,soilM:.3,
   roots:0,rootTips:[],rootT:2,honeyT:20,stabT:3,collapses:0,worms:0,wormT:30,wormsSeen:0,raidT:200,lastRaid:-999,raidsOut:0,raid:null,loot:0,raidKills:0,stolen:0,heat:false,heatLogged:false,
   /* v1.3 predators */spiders:0,spidersDriven:0,spidersSeen:0,spiderKills:0,spiderCD:60,pitCatches:0,pitEscapes:0,pitsFilled:0,webbed:0}}
@@ -42,7 +43,7 @@ export function init(pk,o={}){
     yearT:YEAR*PR.start,season:'',protein:0,beetles:0,beetleEnc:0,alatesFlown:0,alatesMade:0,alatesWait:0,lastRainHi:-99,lastFlightT:-99,widened:0,widenT:8,
     trapped:0,bypasses:0,checkBypass:false,blocked:new Set(),digWiden:false,digBypass:false,honey:0,histT:0,roleT:10,handCarved:0,prefFull:false,
     ...colDefaults(),species:sp,biome:bi,seed};
-  genSurface();genUnder();
+  sim.props=[];sim.propGone=[];genSurface();rebuildProps();sim.propsDirty=true;genUnder();
   sim.col.queen=mkAnt('queen','queen',sim.CH[CQ].cx|0,sim.CH[CQ].cy|0,0);
   if(sim.soil[sim.col.queen.cy*sim.W+sim.col.queen.cx]!==0){const j=pickCell(CQ);sim.col.queen.cx=sim.col.queen.tx=j%sim.W;sim.col.queen.cy=sim.col.queen.ty=(j/sim.W)|0;sim.col.queen.x=sim.col.queen.cx+.5;sim.col.queen.y=sim.col.queen.cy+.5}
   const PB=popB();   // v1.4: 1 on S/M/L; a big map's founding colony is bigger and starts with more food in reach
@@ -188,7 +189,7 @@ export function tick(dt){
   {const pb=popB();if(rnd()<dt*S.foodRate/100*.07*sim.SC*sim.SC*SP.food*B.food*pb*pb)spawnFood(pb>1&&rnd()<.5)}   // v1.4: big maps get more food, half of it within reach of the nest
   if(sim.tickN%300===0){let n=0;for(let i=0;i<sim.N;i++)if(sim.fQ[i]===4&&sim.fAmt[i]>0)n++;sim.col.leafCells=n}
   if(sim.col.leafCells<(sim.col.species==='leafcutter'?90:30)*sim.SC*sim.SC&&rnd()<dt*(sim.col.species==='leafcutter'?.09:.03)*sim.SC*sim.SC*B.leaf*SP.food*(.3+S.foodRate/100))spawnLeaf();
-  aphidTick(dt);beetleTick(dt);wormTick(dt);predatorTick(dt);
+  aphidTick(dt);beetleTick(dt);wormTick(dt);predatorTick(dt);propTick(dt);
   colony(dt);
   if(sim.tickN%2===0)encounters();
   rivalTick(dt);
@@ -200,7 +201,7 @@ export function tick(dt){
     if(a.role==='alate'){aw++;if(sn==='Winter'&&rnd()<dt*.02){die(k);continue}}
     if(a.trapT>0)a.trapT-=dt;
     a.age+=dt*(1+sim.col.disease*1.5);
-    a.energy-=a.role==='alate'?0:dt*(a.role==='queen'?.002:.005*SPC().burn)*(a.L==='S'?1+sim.col.rain*.6+(sim.col.temp>36?(sim.col.temp-36)*.05:0):1)*(sn==='Winter'?.6:1);
+    a.energy-=a.role==='alate'?0:dt*(a.role==='queen'?.002:.005*SPC().burn)*(a.L==='S'?1+sim.col.rain*.6+(sim.col.temp>36?(sim.col.temp-36)*.05*(1-shadeAt(a.x,a.y)):0):1)*(sn==='Winter'?.6:1);
     if(a.panic>0)a.panic-=dt;if(a.rest>0)a.rest-=dt;if(a.bite>0)a.bite-=dt;
     if(a.role!=='queen'&&(a.age>a.life||a.energy<=0&&(a.energy=0,rnd()<dt*.035)||rnd()<dt*sim.col.disease*.004)){die(k);continue}   // starving ants weaken for a while before they die
     if(a.L==='U'){

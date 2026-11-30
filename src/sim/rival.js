@@ -6,6 +6,7 @@ import {burstAlarm,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {logEvent,popB,sim,SPC} from './state.js';
 import {clamp,datan2,dexp,PI,TAU} from '../util/math.js';
+import {clearPropsNear} from '../world/props.js';
 import {rnd} from '../util/rng.js';
 export function rivalDefaults(){return{morale:.7,raids:0,lastRaid:-999,raidQ:0,raidQT:0,raidOn:null,defeated:false,peaceT:0,defeats:0,corner:1}}
 /* ---- rival colony: surface-only agents with their own pheromones ---- */
@@ -89,6 +90,7 @@ export function rivalDefeated(){
 export function refoundRival(){
   const R=sim.rival,opts=[0,1,2,3].filter(c=>c!==R.corner),c=opts[(rnd()*opts.length)|0];
   R.corner=c;R.x=Math.round(sim.W*CORNERS[c][0]);R.y=Math.round(sim.H*CORNERS[c][1]);
+  clearPropsNear(R.x,R.y,4);   // v1.4: generation keeps every nest site clear already; this is the safety net
   for(let y=R.y-3;y<=R.y+3;y++)for(let x=R.x-3;x<=R.x+3;x++)if(x>0&&y>0&&x<sim.W-1&&y<sim.H-1)sim.rock[y*sim.W+x]=0;
   sim.rHome.fill(0);sim.rFood.fill(0);sim.rAlarm.fill(0);
   R.pop=Math.round(6*sim.SC*popB());R.food=10;R.morale=.6;R.defeated=false;R.refounds++;R.lastRaid=sim.simT;R.spawnT=3;

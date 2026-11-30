@@ -19,7 +19,7 @@ export function placePit(near){
     if(near){const a=rnd()*TAU,d=(9+rnd()*7)*Math.sqrt(sim.SC);x=clamp(sim.ex+dcos(a)*d,3,sim.W-4);y=clamp(sim.ey+dsin(a)*d,3,sim.H-4)}
     const i=(y|0)*sim.W+(x|0);
     if(sim.tA[i]>mo-.02||Math.hypot(x-sim.ex,y-sim.ey)<8||Math.hypot(x-sim.rival.x,y-sim.rival.y)<6||sim.pits.some(p=>Math.hypot(p.x-x,p.y-y)<6))continue;   // sandy litter, not moss
-    let ok=true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(sim.rock[i+dy*sim.W+dx])ok=false;if(!ok)continue;
+    let ok=true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(sim.rock[i+dy*sim.W+dx]||sim.pcov&&sim.pcov[i+dy*sim.W+dx])ok=false;if(!ok)continue;   // v1.4: not under a prop
     const p={kind:'pit',id:sim.nid++,x:(x|0)+.5,y:(y|0)+.5,r:PRED.pit.r,fill:0,caught:0,missed:0,known:0,age:0,dead:false,L:'S'};sim.pits.push(p);sim.pmDirty=true;return p;
   }
   return null;

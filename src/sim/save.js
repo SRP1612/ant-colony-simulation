@@ -8,11 +8,16 @@ import {resetGrid} from './grid.js';
 import {rivalDefaults} from './rival.js';
 import {sim} from './state.js';
 import {freshSeed,rndState,seedRnd,setRndState} from '../util/rng.js';
+import {propsRestore,propsSave,rebuildProps,stamp,validateReach,PROPS} from '../world/props.js';
+import {PV,regenWorld} from '../world/worldgen.js';
 /* everything a colony needs, with object links turned into indexes */
+/* v1.4 worldgen: a generated surface (col.wg set) rebuilds tA/tB/tV and its base props from the seed, so the save
+   leaves those three layers out and keeps only the props' changes (props.js). Older saves carry the layers as before. */
+const GEN_LAYERS=['tA','tB','tV'];
 export function snapshot(){
   const ai=new Map(sim.ants.map((a,i)=>[a,i])),bi=new Map(sim.brood.map((b,i)=>[b,i])),pi=new Map(sim.pastures.map((p,i)=>[p,i]));
   return {v:2,W:sim.W,H:sim.H,SC:sim.SC,ex:sim.ex,ey:sim.ey,entI:sim.entI,simT:sim.simT,nid:sim.nid,allocT:sim.allocT,tickN:sim.tickN,digT:sim.digT,digCh:sim.digCh,rng:rndState(),
-    a:{home:sim.home,food:sim.food,alarm:sim.alarm,rHome:sim.rHome,rFood:sim.rFood,rAlarm:sim.rAlarm,rock:sim.rock,fAmt:sim.fAmt,fQ:sim.fQ,mound:sim.mound,soil:sim.soil,cham:sim.cham,water:sim.water,dprog:sim.dprog,tA:sim.tA,tB:sim.tB,tV:sim.tV,uV:sim.uV,origS:sim.origS,traffic:sim.traffic,roots:sim.roots},
+    a:dropGen({home:sim.home,food:sim.food,alarm:sim.alarm,rHome:sim.rHome,rFood:sim.rFood,rAlarm:sim.rAlarm,rock:sim.rock,fAmt:sim.fAmt,fQ:sim.fQ,mound:sim.mound,soil:sim.soil,cham:sim.cham,water:sim.water,dprog:sim.dprog,tA:sim.tA,tB:sim.tB,tV:sim.tV,uV:sim.uV,origS:sim.origS,traffic:sim.traffic,roots:sim.roots}),
     CH:sim.CH.map(h=>({name:h.name,cx:h.cx,cy:h.cy,rx:h.rx,ry:h.ry,cells:h.cells,role:h.role,pending:!!h.pending,stress:h.stress||0})),
     worms:sim.worms.map(w=>({...w})),uFood:sim.uFood,
     ants:sim.ants.map(a=>({...a,item:a.item&&bi.has(a.item)?bi.get(a.item):-1,target:null,tendA:null,tend:0,guardP:null})),
@@ -23,16 +28,19 @@ export function snapshot(){
     spiders:sim.spiders.map(o=>({...o,_p:null,engaged:false})),pits:sim.pits,webs:sim.webs,   // v1.3
     col:{...sim.col,queen:ai.get(sim.col.queen),blocked:[]},
     settings:{foodRate:S.foodRate,decay:S.decay,moist:S.moist,aggr:S.aggr,map:S.map,season:S.season},
-    cams:hooks.cams()};
+    cams:hooks.cams(),props:propsSave()};
 }
+function dropGen(a){if(sim.col&&sim.col.wg)for(const k of GEN_LAYERS)delete a[k];return a}
 /* checks a save before any of it is applied, so a damaged or hand-edited file can never leave the farm half-replaced */
 export function checkSave(d){
   const bad=m=>{throw new Error(m)};
   if(!d||typeof d!=='object')bad('not a colony');
   const W2=d.W|0,H2=d.H|0;if(!(W2>=16&&W2<=512&&H2>=16&&H2<=1024)||d.W!==W2||d.H!==H2)bad('bad map size');
   const n=W2*H2;if(!d.a||typeof d.a!=='object')bad('missing map layers');
+  const gen=d.col&&Number.isInteger(d.col.wg)&&d.col.wg>0;
   for(const k of['home','food','alarm','rHome','rFood','rAlarm','rock','fAmt','fQ','mound','soil','cham','water','dprog','tA','tB','tV','uV','origS','traffic'])
-    if(!d.a[k]||d.a[k].length!==n)bad(`map layer ${k} is missing or the wrong size`);
+    if(!(gen&&GEN_LAYERS.includes(k)&&d.a[k]==null)&&(!d.a[k]||d.a[k].length!==n))bad(`map layer ${k} is missing or the wrong size`);
+  if(d.props!=null&&(typeof d.props!=='object'||!['all','gone','ch','dyn'].every(k=>d.props[k]==null||Array.isArray(d.props[k]))))bad('damaged props');
   if(d.a.roots&&d.a.roots.length!==n)bad('map layer roots is the wrong size');
   for(const k of['CH','ants','brood','corpses','pastures','aphids','rivals','beetles'])if(!Array.isArray(d[k]))bad(`missing ${k}`);
   if(!d.CH.every(h=>h&&Array.isArray(h.cells)&&h.cells.every(i=>i>=0&&i<n)))bad('damaged chambers');
@@ -60,8 +68,20 @@ export function restore(d){
   if(!Number.isFinite(sim.col.seed))sim.col.seed=freshSeed();
   if(Array.isArray(d.rng)&&d.rng.length===4&&d.rng.every(Number.isFinite))setRndState(d.rng);else seedRnd(sim.col.seed);
   hooks.look(sim.col.species,sim.col.biome);
+  restoreProps(d);
   Object.assign(S,d.settings);saveS();
   sim.fields={};sim.dirty=true;sim.lastBuild=-9;sim.nurseIn=new Int16Array(sim.CH.length);sim.evDirty=true;
   hooks.paintSurface();hooks.paintUnder();buildFields();
   hooks.restored(d);   // the page: offscreen canvases, saved cameras, inspector, sliders
+}
+/* v1.4 worldgen: props and the generated layers. A save made by an older generator version gets today's surface:
+   the old obstacle footprints are lifted, the new ones stamped and checked, and only its seasonal props are kept. */
+function restoreProps(d){
+  const wg=sim.col.wg,gen=Number.isInteger(wg)&&wg>0;
+  if(!gen){propsRestore(d.props,null);return}
+  const need=!(d.a.tA&&d.a.tA.length===sim.N);
+  if(wg===PV){propsRestore(d.props,regenWorld(need));return}
+  for(let i=0;i<sim.N;i++)if(sim.rock[i]===2)sim.rock[i]=0;
+  sim.col.wg=PV;const base=regenWorld(need);if(!need){/* keep the saved layers */}
+  propsRestore({dyn:d.props&&d.props.dyn},base);for(const p of sim.props)if(PROPS[p.k].block)stamp(p);validateReach();rebuildProps();
 }

@@ -42,10 +42,12 @@ export function startHost(port){
   function sendWorld(kind){
     const s=sim,g={};for(const k of [...TER,'tA','tB','tV','uV'])g[k]=s[k].slice();
     tr.reset();tr.terrain();ovPrev.S=ovPrev.U=null;lastCH='';lastHist=-1;
-    post({t:'world',kind,W:s.W,H:s.H,SC:s.SC,ex:s.ex,ey:s.ey,entI:s.entI,g,col:colOut(),rival:{...s.rival},CH:chOut(),events:s.events.slice(),hist:s.hist.slice(),cams:kind==='restored'?cams0:null},Object.values(g).map(a=>a.buffer));
-    s.evDirty=false;
+    post({t:'world',kind,W:s.W,H:s.H,SC:s.SC,ex:s.ex,ey:s.ey,entI:s.entI,g,props:s.props||[],shade:s.shade?s.shade.slice():null,col:colOut(),rival:{...s.rival},CH:chOut(),events:s.events.slice(),hist:s.hist.slice(),cams:kind==='restored'?cams0:null},Object.values(g).map(a=>a.buffer));
+    s.evDirty=false;s.propsDirty=false;lastProps=now();
   }
-  let cams0=null;
+  let cams0=null,lastProps=-1e9;
+  /* v1.4 worldgen: props (logs, stones, scenery) are a short list; it goes over whole when it changes and every 2 s */
+  function sendProps(){sim.propsDirty=false;lastProps=now();post({t:'props',props:sim.props||[],shade:sim.shade?sim.shade.slice():null})}
   const colOut=()=>{const c={...sim.col,blocked:undefined,rootTips:undefined};const q=sim.col.queen;c.queen=q?{energy:q.energy,cx:q.cx,cy:q.cy,id:q.id}:null;return c};
   const chOut=()=>sim.CH.map(h=>({name:h.name,cx:h.cx,cy:h.cy,rx:h.rx,ry:h.ry,cells:h.cells.slice(),role:h.role,pending:!!h.pending,stress:h.stress||0}));
   const chSig=()=>{let s=sim.CH.length+':';for(const h of sim.CH)s+=h.cells.length+h.role+(h.name||'')+((h.stress||0)*20|0)+',';return s};
@@ -80,6 +82,7 @@ export function startHost(port){
     flushEv();
     if(want&&(changed||force)){const {buf,h}=packFrame(spare,{simRate});spare=null;want=false;changed=false;post({t:'frame',buf,h},[buf])}
     if(t-lastTerr>=100){lastTerr=t;sendTerrain();if(view==='U')sendOverlay('U');else if(overlay)sendOverlay('S')}
+    if(sim.propsDirty||t-lastProps>=2000)sendProps();
     if(t-lastState>=250){lastState=t;sendState()}
   }
   /* ---- the loop: ticks for the real time that passed, at most ~16 ms of work per slice, then yields so messages get in ---- */
