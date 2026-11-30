@@ -4,6 +4,7 @@ import {cams,clampCam,dpr,k,ox,oy,P,Q,setCam,updateFit} from './camera.js';
 import {groundPass,rainPass,skyPass} from './overlays.js';
 import {imgS,imgU,octS,octU,offS,offU,terr,uterr} from './paint.js';
 import {SpriteManager} from './sprites.js';
+import {drawProps,propRing} from './props.js';
 import {chT} from '../sim/colony.js';
 import {capOf} from '../sim/fields.js';
 import {sim} from '../sim/state.js';
@@ -17,7 +18,7 @@ function drawSurface(c){
   const d=imgS.data,wet=sim.col.wet,ov=S.overlay,T=SpriteManager.tiles;
   for(let i=0,p=0;i<sim.N;i++,p+=4){
     let r=terr[i*3],g=terr[i*3+1],b=terr[i*3+2];
-    if(sim.rock[i]){const v=(r+g+b)/3;r=T.rock[0]+v*.35;g=T.rock[1]+v*.33;b=T.rock[2]+v*.3}
+    if(sim.rock[i]===1){const v=(r+g+b)/3;r=T.rock[0]+v*.35;g=T.rock[1]+v*.33;b=T.rock[2]+v*.3}
     else if(sim.mound[i]>0){const m=Math.min(1,sim.mound[i]*.35);r=mix(r,T.mound[0],m);g=mix(g,T.mound[1],m);b=mix(b,T.mound[2],m)}
     if(wet>.01){r*=1-.28*wet;g*=1-.2*wet;b*=1-.06*wet}
     if(ov){
@@ -31,6 +32,7 @@ function drawSurface(c){
   }
   octS.putImageData(imgS,0,0);c.drawImage(offS,ox,oy,sim.W*k,sim.H*k);
   groundPass(c);   // v1.3: puddles, antlion pits, webs
+  drawProps(c);   // v1.4: logs, stones and scenery, under everything that moves
   SpriteManager.entrance(c,P(sim.ex+.5),Q(sim.ey+.5),k,sim.col.plugged);
   if(sim.rival.defeated){c.globalAlpha=.35;SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);c.globalAlpha=1;for(let j=0;j<7;j++)SpriteManager.pellet(c,'dirt',P(sim.rival.x+.5+jit(j,8)*4),Q(sim.rival.y+.5+jit(j,9)*4),k)}
   else SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);
@@ -52,7 +54,7 @@ function drawSurface(c){
 }
 function drawRing(c,v){
   if(!insp||insp.dead||insp.flown||insp.home||(insp.L||'S')!==v)return;
-  const r=k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
+  const r=insp.kind==='prop'?propRing(insp.p):k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
   c.strokeStyle='#f1c75b';c.lineWidth=Math.max(2,Math.round(1.6*dpr));c.beginPath();c.arc(P(insp.x),Q(insp.y),r,0,TAU);c.stroke();
 }
 function drawRain(c,top,h){

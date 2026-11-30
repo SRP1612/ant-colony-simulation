@@ -77,6 +77,12 @@ export const sim={
   
   spiders:[],
   pits:[],
+  /* v1.4 worldgen: terrain props (world/props.js); shade and pcov are rebuilt from them, propGone lists generated props since removed */
+  props:[],
+  propGone:[],
+  propsDirty:false,
+  shade:undefined,
+  pcov:undefined,
   webs:[],
   pmDirty:true,
   glAcc:0,

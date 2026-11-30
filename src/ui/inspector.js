@@ -4,6 +4,7 @@ import {BIO,sim} from '../sim/state.js';
 import {$,esc} from './dom.js';
 import {syncJump} from './hud.js';
 import {clamp} from '../util/math.js';
+import {PROPS,shadeAt} from '../world/props.js';
 /* inspector rows for predators (tap a spider or an antlion pit) */
 function predInsp(a){
   if(a.kind==='spider'){
@@ -14,7 +15,18 @@ function predInsp(a){
     const doing=a.dead?'Filled in':a.fill>0?`Being filled with soil (${Math.round(a.fill*100)}%)`:a.known>0?'Known: ants skirt the rim':'Hidden in the sand';
     return{title:'Antlion pit',rows:[['Caught',a.caught],['Escaped',a.missed],['Filled',`${Math.round((a.fill||0)*100)}%`],['Doing',doing],['Where','Surface']]};
   }
+  if(a.kind==='prop')return propInsp(a.p);
   return null;
+}
+/* v1.4: terrain props. The inspector holds a small wrapper; it reads as gone once the prop is removed (a toadstool fades) */
+export const propInspObj=p=>({kind:'prop',p,L:'S',get x(){return p.x},get y(){return p.y},get dead(){return !!p.gone||!sim.props.includes(p)}});
+function propInsp(p){
+  const P=PROPS[p.k]||{},rows=[['What',P.what||''],['Ants',P.eff||'']];
+  if(p.k==='mushrooms')rows.push(['State',p.t==null?'Fresh: the ground here stays damp':p.t<25?'Fading':'Fresh after the rain']);
+  if(p.k==='grass_tuft'||p.k==='leaf_litter')rows.push(['Season',p.k==='leaf_litter'?(p.d?'Fresh fall':'Old litter'):p.f>=2?'Dry':'Green']);
+  if(P.shade){const s=shadeAt(p.x,p.y);if(s>0)rows.push(['Shade',`${Math.round(s*100)}% cooler in the heat`])}
+  rows.push(['Where','Surface']);
+  return{title:P.name||p.k,rows};
 }
 /* ===================== colony inspector ===================== */
 export let insp=null,inspFollow=true;

@@ -8,9 +8,10 @@ import {fillPitAt} from '../sim/predators.js';
 import {logEvent,sim} from '../sim/state.js';
 import {$,cv,stage} from './dom.js';
 import {buzz,exitPhoto,toast} from './hud.js';
-import {closeInsp,insp,openInsp} from './inspector.js';
+import {closeInsp,insp,openInsp,propInspObj} from './inspector.js';
 import {clamp,dcos,dsin,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
+import {propHit} from '../world/props.js';
 import {page} from '../view.js';
 export let foodType=1;
 export let tempMode=1;
@@ -56,6 +57,7 @@ function applyTool(g,first){
     if(!erase&&fillPitAt(g.x,g.y))return;   // v1.3: dropping soil on an antlion pit fills it in
     for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){
       if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const j=yy*sim.W+xx;
+      if(sim.rock[j]===2)continue;   // v1.4: a log or stone's footprint belongs to the prop, not the Rock tool
       if(erase)sim.rock[j]=0;else if(Math.hypot(xx-sim.ex,yy-sim.ey)>3&&Math.hypot(xx-sim.rival.x,yy-sim.rival.y)>3){sim.rock[j]=1;sim.fAmt[j]=0;sim.fQ[j]=0;sim.home[j]=sim.food[j]=sim.alarm[j]=0}
     }
   }
@@ -67,6 +69,7 @@ function handleTap(e){
   const g=toGrid(e);let best=null,bd=2.4;
   const pool=page.view==='S'?[...sim.ants.filter(a=>a.L==='S'),...sim.rivals,...sim.beetles,...sim.spiders,...sim.pits]:[...sim.ants.filter(a=>a.L==='U'),...sim.worms];
   for(const a of pool){const dd=Math.hypot(a.x-g.x,a.y-g.y),d=a.kind==='beetle'||a.kind==='worm'||a.kind==='spider'?Math.max(.6,dd-1.2):a.kind==='pit'?dd+.4:dd;if(d<bd){bd=d;best=a}}   // ants win ties with the big beetle
+  if(!best&&page.view==='S'){const pr=propHit(g.x,g.y);if(pr)best=propInspObj(pr)}   // v1.4: tap a log, stone or toadstool
   if(best)openInsp(best);else if(insp)closeInsp();
 }
 const endPtr=e=>{
