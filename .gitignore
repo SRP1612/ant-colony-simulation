@@ -1,0 +1,4 @@
+node_modules/
+tools/test/*.png
+tools/test/*.json
+!tools/test/package.json

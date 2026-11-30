@@ -294,53 +294,67 @@ body.photo #stage{border-bottom:0}
 </div>
 <script type="text/plain" id="brief">
 ANT COLONY SIMULATION: ART & SOUND ASSET PACK BRIEF
-Format id: antsim-assets/2 (packs marked antsim-assets/1 still load)
+Format id: antsim-assets/3 (packs marked antsim-assets/1 and /2 still load)
 
 Please create the pixel art and sound effects for my ant colony simulation. It runs in a phone browser and loads your work from ONE JSON object that I paste into the game. Key names and sizes must be exact, because the game reads them directly and reports any mismatch.
 
+This is a HIGHER-DETAIL revision. Draw everything at "res": 2, which means twice the pixels in each direction of the old pack (a worker is now 18x18 instead of 9x9) at the same size on screen. Use the extra pixels for real anatomy and texture, not for bigger shapes.
+
 == HOW THE GAME DRAWS ==
-- The world is a grid. One grid cell = 3x3 art pixels, so a 9x9 sprite covers 3x3 cells. On a phone one art pixel is about 4 screen pixels.
+- The world is a grid. At res 2, one grid cell = 6x6 art pixels, so an 18x18 sprite covers 3x3 cells. On a phone one art pixel is about 2 screen pixels, more when the player zooms in (up to 8x).
 - Two views share every sprite:
   Surface, seen from above: moss (#5c6e34 to #3e802c), leaf litter (#68503a to #805c38), grey pebbles (#7a7874).
   Underground, a side cross-section: tunnels #36241a, chambers #442d1f, soil bands #5c402c (topsoil), #7c5a3a (loam), #965e3e (clay), #bc9e6e (sand).
-  Every sprite must read clearly on all of these, so give each one a strong dark silhouette or outline.
+  Desert: sand litter #cea670, tunnels #4a2c1c. Jungle: emerald moss #2a7036, humus #443424, tunnels #261a12.
+- THE GAME NOW ADDS, so do NOT draw these yourself:
+  - a soft drop shadow under every ant on the surface,
+  - a 1-pixel pale soil rim around every ant underground (dark ants used to vanish in dark tunnels).
+  Still give each sprite a crisp dark outline; the game's rim goes outside it.
 - Ants are drawn TOP-DOWN in both views. Draw each ant facing east (head pointing right) as "e", and facing south-east (head pointing down-right at 45 degrees) as "se". The game rotates these in quarter turns to get all 8 directions.
-- Each facing can have 1 to 4 frames (alternating legs for walking). The game plays about 8 frames a second while the ant moves.
-- The game draws carried items (seed, berry, dirt, egg, corpse) in front of the ant's head, so don't draw them on the ants.
-- Realism: three body segments (head, thorax, gaster), six legs from the thorax, elbowed antennae. Workers are dark brown to black. Soldiers (majors) are reddish brown with a big head and mandibles. The queen has a much larger gaster and may show wing scars.
-- Art direction: earthy and naturalistic, crisp single pixels, no anti-aliasing, no soft gradients inside a sprite.
+- Light comes from the top-left of the SCREEN, but the game rotates sprites, so keep highlights on the body's centre line (a glossy stripe along head, thorax and gaster). Then nothing looks lit from the wrong side after rotation.
+- Each facing can have 1 to 4 frames. Use 4 walking frames: a true tripod gait. Frame 1: front and back legs on the left plus middle leg on the right swing forward; frame 3 the opposite tripod; frames 2 and 4 are the in-between poses. Antennae tip slightly between frames.
+- The "se" frames must have about the same number of pixels as "e" and every body part the same size. In the last pack the diagonal soldier, queen, alate and beetle were 35-40% smaller than their "e" frames, so they visibly shrank whenever they turned.
+- The game draws carried items (seed, berry, dirt, egg, corpse, leaf) in front of the ant's head, so don't draw them on the ants.
+- Realism: three clearly separated body segments (head, thorax, gaster) with a visible 1-pixel waist (petiole) between thorax and gaster; six legs from the thorax, three per side, each with a visible bend; elbowed antennae (a long first segment, a bend, then a shorter club). Workers are dark brown to black with a warm sheen. Soldiers (majors) are reddish brown with a head much wider than the thorax and clear mandibles that stick out past the head. The queen has a broad, bulky thorax (wider than a worker's head), a much larger gaster, and small wing-scar marks on the thorax.
+- Art direction: earthy and naturalistic, crisp single pixels, no anti-aliasing, no soft gradients inside a sprite. 2-3 shades per material (dark, base, highlight) plus the outline.
 
 == SPRITES ==
 Ant sprites use "e" and "se", each a list of frames:
-  "worker": {"w":9, "h":9, "e":[FRAME, FRAME], "se":[FRAME, FRAME]}
-Every other sprite uses "frames" (only the first frame is shown for now):
-  "seed": {"w":3, "h":3, "frames":[FRAME]}
+  "worker": {"w":18, "h":18, "e":[FRAME, FRAME, FRAME, FRAME], "se":[FRAME, FRAME, FRAME, FRAME]}
+Every other sprite uses "frames". Items may now have up to 4 frames: the game plays them as a slow idle animation (about 2 frames a second):
+  "seed": {"w":6, "h":6, "frames":[FRAME]}
 A FRAME is a list of h strings, each exactly w characters long. Each character is a palette key, and "." is transparent.
 
-Required sprites (name, width x height, what it is):
-  worker 9x9 (minor worker: nurse, forager, scout, excavator)
-  soldier 11x11 (major worker)
-  queen 15x15
-  seed 3x3, berry 3x3 (red and sugary), dirt 3x3 (pellet of dug soil)
-  egg 3x3, larva 3x3, pupa 3x4 (pale cream, cocoon-like)
-  corpse 4x3 (dead ant, curled up), waste 3x3 (midden refuse), fungus 3x3 (green-white mould spot)
-  entrance 9x9 (nest crater from above: raised soil rim around a dark hole)
-  entrance_plugged 9x9 (the same crater with the hole filled with soil)
-Optional:
-  callow 9x9 (just-hatched worker, pale amber; worker is used if it's missing)
-  rival_entrance 9x9 (the rival colony's nest crater, cooler and greyer than yours; if missing, the game tints entrance)
-  beetle 11x11, directional like the ants ("e" and "se"): a tough forest beetle that wanders the surface until a swarm brings it down
-  alate 13x13, directional: a winged queen or male; it waits near the entrance and leaves on a nuptial flight after rain
-  aphid 4x3 (small green sap-sucker the workers herd), honeydew 3x3 (sugary droplet), meat 4x4 (chunk of beetle)
-  rival_worker 9x9 and rival_soldier 11x11 (a rival species that competes for food and fights at the border: cooler blue-black or grey-black tones so it never reads as the player's colony; if missing, the game tints worker and soldier)
-  leafcutter_worker 9x9, directional: the worker of a leafcutter colony (mahogany red-brown, spiny thorax); if missing, the game tints worker mahogany
-  fire_worker 9x9, directional: the worker of a fire-ant colony (copper red head and thorax, dark gaster); if missing, the game tints worker copper-red
-  worm 9x9, directional: a pink-brown earthworm with a pale saddle band, seen in the underground cross-section
-  leaf 4x3 (a leaf fragment that leafcutters snip and carry), fungus_garden 4x4 (a spongy cream-white fungus comb with a few leaf flecks)
-  cactus_fruit 4x4 (a ripe magenta prickly-pear fruit lying on desert sand), root 3x3 (a short piece of woody root, drawn over soil)
+Every item needs its OWN silhouette. In the last pack berry, dirt, waste, fungus and honeydew were all the same plus shape, and seed/pupa, aphid/leaf and meat/fungus_garden/cactus_fruit shared outlines, so the nest looked like confetti. Do not add a dark "shadow" pixel under items (the game shades them).
+
+Required sprites at res 2 (name, width x height, what it is):
+  worker 18x18 (minor worker: nurse, forager, scout, excavator)
+  soldier 22x22 (major worker: big head, mandibles; fill the thorax solidly, no see-through gaps along the body)
+  queen 30x30 (bulky thorax with wing scars, huge gaster, small head)
+  seed 6x6 (oval grain with a visible seam), berry 6x6 (round, glossy red with a pale highlight and a tiny calyx)
+  dirt 6x6 (lumpy soil crumb, two browns)
+  egg 6x6 (small pearly oval), larva 6x6 (curved C-shaped grub with segment lines; 2 frames: a slight wriggle)
+  pupa 6x8 (pale cream elongated cocoon with the folded-limb hint of an ant)
+  corpse 8x6 (dead ant on its back, legs curled up), waste 6x6 (irregular grey-brown refuse flecks)
+  fungus 6x6 (fuzzy green-white mould spot)
+  entrance 18x18 (nest crater from above: a raised soil rim LIGHTER than the surrounding mound, lit on the top edge and shaded on the bottom, around a dark hole with a hint of the shaft wall)
+  entrance_plugged 18x18 (the same crater with the hole filled by a LIGHT, rounded soil plug: it must clearly read as closed, not as the hole)
+Optional (all of these were supplied last time; please supply them again at res 2):
+  callow 18x18 (just-hatched worker, warm pale AMBER, slightly translucent-looking; same pose as worker)
+  rival_entrance 18x18 (the rival's crater: cooler, greyer, lighter rim than yours so it reads on leaf litter)
+  beetle 22x22, directional ("e" and "se"): a tough forest beetle with hard shiny wing cases, a visible seam down the back, six legs
+  alate 26x26, directional: a winged queen or male; two pairs of translucent veined wings folded back over the gaster
+  aphid 8x6 (pear-shaped green sap-sucker with legs and two little rear tubes), honeydew 6x6 (an AMBER teardrop droplet with a white glint, clearly not seed-yellow; 2 frames: the glint moves)
+  meat 8x8 (a chunk of beetle: dark shell piece with pale flesh)
+  rival_worker 18x18 and rival_soldier 22x22 (a rival species: cooler blue-black or grey-black, a different head shape, so it never reads as the player's colony)
+  leafcutter_worker 18x18, directional: mahogany red-brown, matte, with visible spines on the thorax and long legs
+  fire_worker 18x18, directional: copper-red head and thorax with a DARK gaster (not orange)
+  worm 18x18, directional: a pink-brown earthworm with ring segments and a pale saddle band, seen in the underground cross-section
+  leaf 8x6 (a jagged leaf fragment with a midrib vein), fungus_garden 8x8 (a spongy cream-white fungus comb with green leaf flecks; 2 frames: subtle shimmer)
+  cactus_fruit 8x8 (a ripe magenta prickly-pear fruit with a few spine dots), root 6x6 (a short piece of woody root whose ends meet the edges of the sprite at the middle of each side, so roots chain into continuous lines)
 
 == PALETTE ==
-"palette" maps single characters to hex colours, for example {"k":"#160c07", "r":"#6b2414"}. "." is always transparent. Use at most 32 colours, shared by all sprites.
+"palette" maps single characters to hex colours, for example {"k":"#160c07", "r":"#6b2414"}. "." is always transparent. At res 2 you may use up to 64 colours, shared by all sprites. Don't keep near-duplicate colours.
 
 == TERRAIN COLOURS (optional) ==
 "tiles" recolours the ground. Each colour is [r,g,b] with values 0 to 255. Keep the same shape as these defaults:
@@ -349,10 +363,11 @@ Optional:
   "rock": [96,94,90], "mound": [168,128,86], "grass": [78,112,46]
   "strata": [null,[92,64,44],[124,90,58],[150,94,62],[188,158,110]]   (null, then topsoil, loam, clay, sand)
   "tunnel": [54,36,24], "chamber": [68,45,31], "water": [64,118,176], "plug": [150,112,74]
-"biomes" (format 2) gives one such table per biome: {"forest":{...}, "desert":{...}, "jungle":{...}}. Any key you leave out keeps the built-in colour.
-  forest: temperate moss and leaf litter (the defaults above; a format-1 "tiles" table recolours the forest)
+"biomes" gives one such table per biome: {"forest":{...}, "desert":{...}, "jungle":{...}}. Any key you leave out keeps the built-in colour.
+  forest: temperate moss and leaf litter (the defaults above)
   desert: sun-baked sand litter, sparse olive scrub as "moss", terracotta and red sandstone strata
   jungle: emerald moss, very dark wet humus litter, dark rich strata
+  Keep tunnels and chambers clearly darker than the soil bands around them, but not so dark that ants disappear.
 
 == SOUNDS ==
 The game has a built-in synthesiser, so each sound is a short recipe, not an audio file.
@@ -371,56 +386,65 @@ RECIPE fields:
   delay: seconds before this layer starts (for layered sounds)
 A recorded sound also works: {"url":"data:audio/wav;base64,..."}, kept under 30 KB.
 
+The game now does these things itself, so don't try to fake them in the recipes:
+  - it varies the pitch (about ±6%) and volume of every frequent sound each time it plays,
+  - it muffles sounds from the half of the farm the player isn't looking at,
+  - it has a limiter, so peaks are safe, but loud frequent sounds still get tiring.
+
+Sound direction: a warm field-naturalist terrarium, not an 8-bit arcade. Prefer filtered noise, triangle and sine; use square or sawtooth only with a lowpass. Frequent sounds should be soft, short and woody.
+
 Events (how often each fires, then what it should sound like):
   dig      very often   gritty scrape, under 0.08 s, vol 0.15 or less
-  pick     very often   tiny mandible click, under 0.05 s, vol 0.15 or less
+  pick     very often   tiny mandible click, under 0.04 s, vol 0.08 or less (soft: it can fire 15 times a second)
   drop     often        soft patter of soil, under 0.08 s, vol 0.15 or less
-  store    often        muted thunk as food goes into the granary
-  enter    often        faint tick as an ant goes into the nest, vol 0.08 or less
-  exit     often        faint tick as an ant leaves the nest, vol 0.08 or less
+  store    often        muted woody thunk as food goes into the granary, vol 0.12 or less, lowpass about 900
+  enter    often        faint tick as an ant goes into the nest, vol 0.05 or less
+  exit     often        faint tick as an ant leaves the nest, vol 0.05 or less
   eat      often        tiny munch, vol 0.1 or less
-  lay      sometimes    soft wet blip when the queen lays an egg
-  hatch    sometimes    light pop or chirp when a new adult emerges
-  death    sometimes    low, muffled thud
-  alarm    on demand    sharp chittering burst (the player taps Nudge)
+  lay      sometimes    soft wet blip when the queen lays an egg (around 500 Hz)
+  hatch    sometimes    light two-note chirp when a new adult emerges
+  death    sometimes    low, muffled thud with a little grit
+  alarm    on demand    sharp but natural chittering burst (the player taps Nudge; also fights)
   plug     rare         heavy, earthy thud as the entrance is sealed against rain
   unplug   rare         lighter shuffle of soil as it reopens
-  rain     on demand    burst of rain hiss, about 1.5 s (the player taps Rainburst)
-  place    on demand    UI tap when the player drops food or a rock
+  rain     on demand    burst of rain hiss, about 1.5 s, with a quieter layer of droplets
+  place    on demand    UI tap when the player drops food or a rock, vol 0.12 or less
   flip     on demand    card-flip whoosh when switching views, about 0.25 s
-  skirmish often in fights   short scuffle of clashing mandibles, under 0.1 s, vol 0.15 or less
-  speed    on demand    UI tick when the player changes the simulation speed
+  skirmish often in fights   short scuffle of clashing mandibles, total under 0.1 s, vol 0.15 or less
+  speed    on demand    UI tick when the player changes the simulation speed, vol 0.09 or less
   carve    on demand    soil scrape as the player hand-digs underground, under 0.1 s
   cavein   on demand    heavy collapse when the player caves a tunnel in, about 0.25 s
   heat     on demand    soft warm/cool tone when the player places a temperature spot
-  milk     often        tiny wet blip as a worker strokes honeydew from an aphid, vol 0.1 or less
-  beetle   sometimes    low chitinous rasp when a beetle appears or bites
+  milk     often        tiny wet blip as a worker strokes honeydew from an aphid (around 1000 Hz), vol 0.1 or less
+  beetle   sometimes    low chitinous rasp when a beetle appears or bites (lowpass about 500)
   flight   rare         rising flutter when the alates leave on their nuptial flight
   snip     often        tiny crisp snip as a leafcutter cuts a leaf, under 0.05 s, vol 0.12 or less
-  raid     rare         tense rising alarm call as a raid column sets off, about 0.4 s
-  worm     sometimes    soft wet squelch when an earthworm breaks into the tunnels or is bitten
+  raid     rare         tense rising call as a raid column sets off, about 0.4 s, warm rather than harsh
+  worm     sometimes    soft wet squelch (noise plus a falling sine), not a beep
   collapse rare         deep rumble and crumble when a dry chamber ceiling falls in, about 0.4 s
-Keep the frequent ones soft and short: at 4x speed dozens can fire every second.
+Keep lay, hatch and milk in different registers so they're easy to tell apart.
 
 == OUTPUT RULES ==
 - Reply with one JSON object in a single ```json code block, with nothing else inside the block.
-- Include "format": "antsim-assets/2".
-- Every frame has exactly h rows, and every row has exactly w characters.
+- Include "format": "antsim-assets/3" and "res": 2.
+- Every frame has exactly h rows, and every row has exactly w characters. Sizes must match the list above exactly.
 - Use only characters defined in "palette", plus ".".
+- If the JSON is too long for one reply, send it in parts: part 1 with "palette", "res", "format" and the ant sprites; part 2 with items, tiles and sounds. I'll merge them.
 - If I paste back error messages from the game, fix exactly those and send the whole JSON again.
 
 == TINY EXAMPLE (shows the format, not the art I want) ==
 {
-  "format": "antsim-assets/2",
-  "palette": {"k":"#160c07", "y":"#e7c46a", "w":"#fff3c4"},
+  "format": "antsim-assets/3",
+  "res": 2,
+  "palette": {"k":"#160c07", "y":"#e7c46a", "w":"#fff3c4", "o":"#b8923e"},
   "sprites": {
-    "seed": {"w":3, "h":3, "frames":[[".y.", "ywy", ".y."]]}
+    "seed": {"w":6, "h":6, "frames":[["..kk..", ".kyyk.", "kywyyk", "kyyyok", ".kyok.", "..kk.."]]}
   },
   "sounds": {
-    "pick": {"wave":"square", "freq":1800, "freqEnd":900, "dur":0.03, "vol":0.1},
+    "pick": {"wave":"triangle", "freq":2400, "freqEnd":1600, "dur":0.02, "vol":0.07, "lowpass":4000},
     "alarm": [
-      {"wave":"noise", "freq":3000, "q":4, "dur":0.12, "vol":0.4, "repeat":3, "gap":0.04},
-      {"wave":"square", "freq":1200, "freqEnd":1600, "dur":0.1, "vol":0.15, "delay":0.02}
+      {"wave":"noise", "freq":3100, "q":6, "dur":0.08, "vol":0.22, "repeat":3, "gap":0.03, "lowpass":5000},
+      {"wave":"triangle", "freq":1200, "freqEnd":1600, "dur":0.1, "vol":0.08, "delay":0.02}
     ]
   }
 }
@@ -440,12 +464,24 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
 const AudioManager={
   EVENTS:['dig','pick','drop','store','enter','exit','eat','lay','hatch','death','alarm','plug','unplug','rain','place','flip','skirmish','speed','carve','cavein','heat','milk','beetle','flight','snip','raid','worm','collapse'],
   WAVES:['sine','square','triangle','sawtooth','noise'],
-  CD:{snip:90,raid:900,worm:600,collapse:800,carve:90,milk:120,beetle:250,heat:150,cavein:300,skirmish:160,dig:110,pick:60,drop:80,store:80,enter:90,exit:90,eat:140,lay:200,hatch:150,death:150},
-  ctx:null,master:null,noiseBuf:null,buf:{},urls:{},synth:{},vol:.7,muted:false,counts:{},last:{},
+  CD:{snip:90,raid:900,worm:600,collapse:800,carve:90,milk:120,beetle:250,heat:150,cavein:300,skirmish:160,dig:110,pick:60,drop:80,store:80,enter:90,exit:90,eat:140,lay:200,hatch:150,death:150,
+    alarm:700,rain:1200,place:60,flip:150,speed:60,plug:400,unplug:400,flight:1500},
+  /* which half of the farm each event happens in: sounds from the half you aren't looking at are muffled */
+  LAYER:{exit:'S',snip:'S',milk:'S',skirmish:'S',raid:'S',beetle:'S',flight:'S',dig:'U',store:'U',lay:'U',hatch:'U',worm:'U',collapse:'U',carve:'U',cavein:'U',heat:'U'},
+  UI:{place:1,flip:1,speed:1,alarm:1,rain:1,heat:1,carve:1,cavein:1},   // player actions: never muffled, never dropped by the voice cap
+  MAXV:24,voices:0,
+  ctx:null,master:null,bus:null,far:null,noiseBuf:null,buf:{},urls:{},synth:{},vol:.7,muted:false,counts:{},last:{},
   unlock(){
     try{
-      if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();this.master=this.ctx.createGain();this.master.gain.value=this.vol;this.master.connect(this.ctx.destination);
-        const n=this.ctx.createBuffer(1,this.ctx.sampleRate,this.ctx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noiseBuf=n}
+      if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();
+        /* master chain: near bus + muffled far bus -> highpass -> limiter -> volume */
+        this.master=c.createGain();this.master.gain.value=this.vol;
+        const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.15;
+        const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;
+        this.bus=c.createGain();this.bus.connect(hp);
+        const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;this.far=c.createGain();this.far.gain.value=.4;this.far.connect(lp);lp.connect(hp);
+        hp.connect(lim);lim.connect(this.master);this.master.connect(c.destination);
+        const n=c.createBuffer(1,c.sampleRate,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noiseBuf=n}
       if(this.ctx.state==='suspended')this.ctx.resume();this._decode();
     }catch(e){}
   },
@@ -482,20 +518,29 @@ const AudioManager={
   play(name,o={}){
     this.counts[name]=(this.counts[name]||0)+1;
     if(this.muted||!this.ctx||this.ctx.state!=='running')return;
-    const now=performance.now();if(!o.force&&now-(this.last[name]||0)<(this.CD[name]||40))return;this.last[name]=now;
+    const now=performance.now();if(!o.force&&now-(this.last[name]||0)<(this.CD[name]||40))return;
+    const ui=this.UI[name]||o.force;if(!ui&&this.voices>=this.MAXV)return;   // voice cap: busy moments drop ambient chatter, never player actions
+    this.last[name]=now;
     try{
+      let L0=o.L||this.LAYER[name],v;try{v=view}catch(e){v=null}
+      const dst=!ui&&L0&&v&&L0!==v?this.far:this.bus;
+      /* tiny per-play variation so frequent sounds don't machine-gun; ambient events start a few ms apart so peaks don't stack */
+      const pv=ui?1:1+(Math.random()-.5)*.12,vv=ui?1:.82+Math.random()*.18,t0=this.ctx.currentTime+.01+(ui?0:Math.random()*.015);
       const s=this.synth[name];
-      if(s){const t0=this.ctx.currentTime+.01;for(const L of s)for(let r=0;r<L.repeat;r++)this._voice(L,t0+L.delay+r*(L.dur+L.gap));return}
-      const b=this.buf[name];if(b){const src=this.ctx.createBufferSource();src.buffer=b;src.connect(this.master);src.start()}
+      if(s){for(const L of s)for(let r=0;r<L.repeat;r++)this._voice(L,t0+L.delay+r*(L.dur+L.gap),pv,vv,dst);return}
+      const b=this.buf[name];if(b){const src=this.ctx.createBufferSource();src.buffer=b;src.playbackRate.value=pv;const g=this.ctx.createGain();g.gain.value=vv;src.connect(g);g.connect(dst);this._track(src,[g]);src.start(t0)}
     }catch(e){}
   },
-  _voice(L,t){
-    const c=this.ctx;let src,node;
-    if(L.wave==='noise'){src=c.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=L.q;f.frequency.setValueAtTime(L.freq,t);if(L.freqEnd)f.frequency.exponentialRampToValueAtTime(L.freqEnd,t+L.dur);src.connect(f);node=f}
-    else{src=c.createOscillator();src.type=L.wave;src.frequency.setValueAtTime(L.freq,t);if(L.freqEnd)src.frequency.exponentialRampToValueAtTime(L.freqEnd,t+L.dur);node=src}
-    if(L.lowpass){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=L.lowpass;node.connect(lp);node=lp}
-    const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(Math.max(.0002,L.vol),t+L.attack);g.gain.exponentialRampToValueAtTime(.0001,t+L.dur);
-    node.connect(g);g.connect(this.master);src.start(t);src.stop(t+L.dur+.05);
+  _track(src,nodes){this.voices++;src.onended=()=>{this.voices=Math.max(0,this.voices-1);try{src.disconnect();for(const n of nodes)n.disconnect()}catch(e){}}},
+  _voice(L,t,pv=1,vv=1,dst=this.bus){
+    const c=this.ctx;let src,node;const nodes=[];
+    if(L.wave==='noise'){src=c.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=L.q;f.frequency.setValueAtTime(L.freq*pv,t);if(L.freqEnd)f.frequency.exponentialRampToValueAtTime(L.freqEnd*pv,t+L.dur);src.connect(f);node=f;nodes.push(f)}
+    else{src=c.createOscillator();src.type=L.wave;src.frequency.setValueAtTime(L.freq*pv,t);if(L.freqEnd)src.frequency.exponentialRampToValueAtTime(L.freqEnd*pv,t+L.dur);node=src}
+    if(L.lowpass){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=L.lowpass;node.connect(lp);node=lp;nodes.push(lp)}
+    const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(Math.max(.0002,L.vol*vv),t+L.attack);g.gain.exponentialRampToValueAtTime(.0001,t+L.dur);nodes.push(g);
+    node.connect(g);g.connect(dst);this._track(src,nodes);
+    if(L.wave==='noise')src.start(t,Math.random()*.9);else src.start(t);   // random offset: every noise grain is different
+    src.stop(t+L.dur+.05);
   },
   setVolume(v){this.vol=v;if(this.master)this.master.gain.value=v},
   mute(m){this.muted=m}
@@ -517,6 +562,9 @@ const BIOME_TILES={
 const QKEY=[null,'seed','berry','meat','leaf','cactus_fruit'],KQ={seed:1,berry:2,meat:3,leaf:4,cactus_fruit:5,honeydew:2};
 const ANT_KEYS=['worker','callow','soldier','queen','rival_worker','rival_soldier','beetle','alate','leafcutter_worker','fire_worker','worm'];
 const ITEM_KEYS=['seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged','rival_entrance','aphid','honeydew','meat','leaf','fungus_garden','cactus_fruit','root'];
+/* sizes at res 1, from the brief; a res-N pack multiplies both by N */
+const SPR_SIZE={worker:[9,9],callow:[9,9],soldier:[11,11],queen:[15,15],rival_worker:[9,9],rival_soldier:[11,11],beetle:[11,11],alate:[13,13],leafcutter_worker:[9,9],fire_worker:[9,9],worm:[9,9],
+  seed:[3,3],berry:[3,3],dirt:[3,3],egg:[3,3],larva:[3,3],pupa:[3,4],corpse:[4,3],waste:[3,3],fungus:[3,3],entrance:[9,9],entrance_plugged:[9,9],rival_entrance:[9,9],aphid:[4,3],honeydew:[3,3],meat:[4,4],leaf:[4,3],fungus_garden:[4,4],cactus_fruit:[4,4],root:[3,3]};
 const REQ_KEYS=['worker','soldier','queen','seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged'];
 function same(a,b){if(b===null)return a===null;if(typeof b==='number')return typeof a==='number'&&a>=0&&a<=255;return Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]))}
 const SpriteManager={
@@ -529,10 +577,13 @@ const SpriteManager={
   blit(c,name,key,x,y,s){const sh=this.sheets[name],f=sh&&sh.map[key];if(!f)return false;const dw=s*sh.cells,dh=dw*sh.fh/sh.fw;c.drawImage(sh.img,f[0]*sh.fw,f[1]*sh.fh,sh.fw,sh.fh,Math.round(x-dw/2),Math.round(y-dh/2),Math.round(dw),Math.round(dh));return true},
   sq(c,x,y,z){const r=Math.max(1,Math.round(z));c.fillRect(Math.round(x-r/2),Math.round(y-r/2),r,r)},
   dir8(a){return((Math.round(a/(PI/4))%8)+8)%8},
-  reset(){this.spr={};this.biomes=JSON.parse(JSON.stringify(BIOME_TILES));this.setBiome(this.biome)},
+  reset(){this.spr={};this.res=1;this.biomes=JSON.parse(JSON.stringify(BIOME_TILES));this.setBiome(this.biome)},
   loadPack(p){
     const errs=[],spr={},pal={},bad=new Set();
-    const np=Object.keys(p.palette||{}).filter(k=>k!=='.').length;if(np>32)errs.push(`palette has ${np} colours; keep it to 32 or fewer (loaded anyway)`);
+    /* format 3 adds "res": 1 to 4 art pixels per third of a cell, so packs can carry 2x-4x more detail at the same on-screen size */
+    const res=p.res==null?1:p.res|0;if(!(res>=1&&res<=4))errs.push(`res: must be a whole number from 1 to 4 (used 1)`);
+    const R=res>=1&&res<=4?res:1,MAXP=R>1?64:32,MAXS=32*R;this.res=R;
+    const np=Object.keys(p.palette||{}).filter(k=>k!=='.').length;if(np>MAXP)errs.push(`palette has ${np} colours; keep it to ${MAXP} or fewer (loaded anyway)`);
     for(const [k,v] of Object.entries(p.palette||{})){
       if([...k].length!==1){errs.push(`palette key "${k}" must be a single character`);continue}
       if(k==='.')continue;
@@ -553,7 +604,8 @@ const SpriteManager={
     for(const [key,def] of Object.entries(p.sprites||{})){
       if(!ANT_KEYS.includes(key)&&!ITEM_KEYS.includes(key)){errs.push(`sprites.${key}: unknown sprite name, ignored`);continue}
       const w=def?def.w|0:0,h=def?def.h|0:0;
-      if(!(w>=1&&w<=32&&h>=1&&h<=32)){errs.push(`sprites.${key}: w and h must be whole numbers from 1 to 32`);continue}
+      if(!(w>=1&&w<=MAXS&&h>=1&&h<=MAXS)){errs.push(`sprites.${key}: w and h must be whole numbers from 1 to ${MAXS}`);continue}
+      const want=SPR_SIZE[key];if(want&&(w!==want[0]*R||h!==want[1]*R))errs.push(`sprites.${key}: is ${w}x${h}, the brief asks for ${want[0]*R}x${want[1]*R}${R>1?` at res ${R}`:''} (drawn anyway)`);
       if(ANT_KEYS.includes(key)){
         const e=(Array.isArray(def.e)?def.e:[]).slice(0,4).map((f,i)=>mk(f,w,h,`${key}.e frame ${i+1}`)).filter(Boolean);
         if(!e.length){errs.push(`sprites.${key}: needs an "e" list with at least one frame`);continue}
@@ -580,20 +632,35 @@ const SpriteManager={
     for(const [rk,bk] of [['rival_worker','worker'],['rival_soldier','soldier']])if(!spr[rk]&&spr[bk])spr[rk]={w:spr[bk].w,h:spr[bk].h,dirs:spr[bk].dirs.map(fs=>fs.map(f=>tint(f,'rgba(24,40,96,.5)'))),gen:true};
     for(const [sk,c] of [['leafcutter_worker','rgba(122,34,14,.42)'],['fire_worker','rgba(206,72,26,.5)']])if(!spr[sk]&&spr.worker)spr[sk]={w:spr.worker.w,h:spr.worker.h,dirs:spr.worker.dirs.map(fs=>fs.map(f=>tint(f,c))),gen:true};
     if(spr.entrance&&!spr.rival_entrance)spr._rival_entrance={w:spr.entrance.w,h:spr.entrance.h,frames:spr.entrance.frames.map(f=>tint(f,'rgba(34,40,80,.45)')),gen:true};
+    /* dark ants vanish against dark tunnels, so every directional sprite also gets a 1-pixel pale soil rim (used underground)
+       and a soft silhouette (a drop shadow on the surface). Both are built once here, so drawing costs nothing extra to compute. */
+    const halo=(f,col,pad,grow)=>{const d=document.createElement('canvas');d.width=f.width+pad*2;d.height=f.height+pad*2;const x=d.getContext('2d');
+      if(grow)for(let r=1;r<=pad;r++)for(const [ox,oy] of [[-r,0],[r,0],[0,-r],[0,r]])x.drawImage(f,pad+ox,pad+oy);else x.drawImage(f,pad,pad);
+      x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,d.width,d.height);
+      if(grow){x.globalCompositeOperation='source-over';x.drawImage(f,pad,pad)}return d};
+    for(const k of ANT_KEYS)if(spr[k]){spr[k].rim=spr[k].dirs.map(fs=>fs.map(f=>halo(f,'rgba(214,176,128,.62)',R,true)));spr[k].shadow=spr[k].dirs.map(fs=>fs.map(f=>halo(f,'rgba(10,6,2,.32)',0,false)))}
     this.spr=spr;return errs;
   },
-  draw(c,key,x,y,s,scale=1,frame=0,dir=-1){
+  get wk(){if(this._wkS!==this.species||this._wkP!==this.spr){this._wkS=this.species;this._wkP=this.spr;this._wk=this.species==='harvester'||!this.spr[this.species+'_worker']?'worker':this.species+'_worker'}return this._wk},
+  /* art pixels snap to whole screen pixels once they are big enough, so sprites stop shimmering as they move.
+     res: art pixels per third of a cell (1 = the v2 brief's 3x3 per cell; a "res":2 pack draws 6x6 per cell at the same size) */
+  res:1,
+  px(s,scale){const k=s/(3*this.res)*scale;return k>=1.5?Math.round(k):k},
+  draw(c,key,x,y,s,scale=1,frame=0,dir=-1,variant){
     const sp=this.spr[key];if(!sp)return false;
-    const L=dir>=0?sp.dirs[dir]:sp.frames,im=L[frame%L.length],dw=Math.max(1,Math.round(im.width*s/3*scale)),dh=Math.max(1,Math.round(im.height*s/3*scale));
+    /* items with several frames idle-animate at ~2 fps, each spot offset so a heap doesn't pulse in unison */
+    if(dir<0&&!frame&&sp.frames.length>1)frame=(this.t*2+((x*7.3+y*13.1)|0)%7)|0;
+    const L=dir>=0?(variant&&sp[variant]?sp[variant]:sp.dirs)[dir]:sp.frames,im=L[frame%L.length],k=this.px(s,scale),dw=Math.max(1,Math.round(im.width*k)),dh=Math.max(1,Math.round(im.height*k));
     c.drawImage(im,Math.round(x-dw/2),Math.round(y-dh/2),dw,dh);return true;
   },
   ant(c,a,x,y,s){
     if(a.fz)s*=1+a.fz*.35;   // alates grow as they climb away
     const d=this.dir8(a.ang),al=a.role==='alate',q=a.role==='queen'||al,maj=a.caste==='major';
-    const wk=this.species==='harvester'||!this.spr[this.species+'_worker']?'worker':this.species+'_worker',key=al?'alate':a.rival?(maj?'rival_soldier':'rival_worker'):q?'queen':maj?'soldier':(a.age<45&&this.spr.callow?'callow':wk),sp=this.spr[key];
+    const wk=this.wk,key=al?'alate':a.rival?(maj?'rival_soldier':'rival_worker'):q?'queen':maj?'soldier':(a.age<45&&this.spr.callow?'callow':wk),sp=this.spr[key];
     if(sp){
-      if(a.L==='U')s*=.72; // tunnels are 1 cell wide, so packed sprites draw a little smaller underground
-      this.draw(c,key,x,y,s,1,(a.L==='S'||a.mv)?((this.t*8+a.id*.37)|0):0,d);
+      const fr=a.mv||a.L==='S'?((this.t*8+a.id*.37)|0):0;
+      if(a.L==='U'){s*=.72;this.draw(c,key,x,y,s,1,fr,d,'rim')} // tunnels are 1 cell wide, so packed sprites draw a little smaller underground
+      else{const o=Math.max(1,this.px(s,1));this.draw(c,key,x+o,y+o,s,1,fr,d,'shadow');this.draw(c,key,x,y,s,1,fr,d)}
       if(a.carry){const o=Math.max(sp.w,sp.h)/6+.35;this.carried(c,a,x+DX8[d]*s*o,y+DY8[d]*s*o,s)}
       return;
     }
@@ -665,7 +732,7 @@ const BIOMES={
 const SPC=()=>SPECIES[col&&col.species]||SPECIES.harvester,BIO=()=>BIOMES[col&&col.biome]||BIOMES.forest;
 const CORNERS=[[.16,.11],[.84,.11],[.16,.9],[.84,.9]],CORNER_NAMES=['north-west','north-east','south-west','south-east'];
 let roots,worms=[],uFood=[];
-function buzz(ms){if(!S.haptics)return;try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function buzz(ms){if(!S.haptics)return;try{const ua=navigator.userActivation;if(navigator.vibrate&&(!ua||ua.hasBeenActive))navigator.vibrate(ms)}catch(e){}}
 let CH,brood,corpses,ants,rivals,rival,fights,sdec,fields,digPlan,digT,digCh,dirty,lastBuild,col,simT,nid,allocT,nurseIn,tickN;
 let offS,octS,imgS,offU,octU,imgU;
 const jit=(i,s)=>(((Math.imul(i+1,2654435761)^Math.imul(s,40503))>>>0)%1000/1000-.5)*.5; // deterministic ±0.25
@@ -740,7 +807,7 @@ function genUnder(){
   for(let t=0;t<Math.round(40*SC*BIO().roots);t++)growRoot();
   paintUnder();
 }
-function pickCell(c){const cs=CH[c].cells;return cs[(rnd()*cs.length)|0]}
+function pickCell(c){const cs=CH[c]&&CH[c].cells;if(!cs||!cs.length){for(const h of CH)if(h.cells.length)return h.cells[(rnd()*h.cells.length)|0];const j=nearAir(entI);return j<0?entI:j}return cs[(rnd()*cs.length)|0]}
 function mkAnt(role,caste,cx,cy,age=0){
   const a={id:nid++,role,caste,L:'U',cx,cy,tx:cx,ty:cy,x:cx+.5,y:cy+.5,mv:0,ang:rnd()*TAU,carry:0,cq:1,energy:.7+rnd()*.3,age,
     life:role==='queen'?1e12:(caste==='major'?520:430)+rnd()*300,timer:0,rest:0,panic:0,hs:0,fs:0,st:'',item:null,dest:-1,dumpR:4,
@@ -822,8 +889,10 @@ function init(pk,o={}){
 }
 
 /* ===================== underground navigation ===================== */
-function bfs(seeds){
-  const d=new Int32Array(N).fill(INF),q=new Int32Array(N);let h=0,t=0;
+/* reuses the previous field's buffer and one shared queue: rebuilding fields used to allocate ~200 KB per pass on big maps */
+let bfsQ=null;
+function bfs(seeds,out){
+  const d=out&&out.length===N?out.fill(INF):new Int32Array(N).fill(INF);if(!bfsQ||bfsQ.length!==N)bfsQ=new Int32Array(N);const q=bfsQ;let h=0,t=0;
   for(const s of seeds)if(d[s]){d[s]=0;q[t++]=s}
   while(h<t){const i=q[h++],nd=d[i]+1;for(let k=0;k<4;k++){const j=i+NB4[k];if(soil[j]===0&&d[j]>nd){d[j]=nd;q[t++]=j}}}
   return d;
@@ -843,9 +912,10 @@ function chooseNursery(){
   return alt===undefined?col.pref:alt;
 }
 function buildFields(){
-  fields.ent=bfs([entI]);
-  for(let c=0;c<CH.length;c++)if(c<5||CH[c].role==='nursery')fields[c]=CH[c].cells.length?bfs(CH[c].cells):null;
-  fields.gran=bfs(roleCells('granary'));fields.mid=bfs(roleCells('midden'));
+  const F=fields;F.ent=bfs([entI],F.ent);
+  // core chambers always get a field, even when caved in completely: an empty field just means "no route", where null used to crash ants idling there
+  for(let c=0;c<CH.length;c++)if(c<5||CH[c].role==='nursery')F[c]=bfs(CH[c].cells,F[c]);
+  F.gran=bfs(roleCells('granary'),F.gran);F.mid=bfs(roleCells('midden'),F.mid);
   fields.dig=digT>=0?bfs([digT]):null;
   const cs=corpses.map(c=>c.y*W+c.x);fields.corpse=cs.length?bfs(cs):null;
   const it=brood.filter(needsMove).map(b=>b.y*W+b.x);fields.item=it.length?bfs(it):null;
@@ -1772,7 +1842,8 @@ function render(now){
   SpriteManager.t=simT;
   ctx.imageSmoothingEnabled=false;ctx.fillStyle='#1b120c';ctx.fillRect(0,0,cv.width,cv.height);
   if(camAnim&&view==='U'){const cm=cams.U;cm.z+=(camAnim.z-cm.z)*.15;cm.px+=(camAnim.px-cm.px)*.15;cm.py+=(camAnim.py-cm.py)*.15;clampCam(cm);updateFit();if(Math.abs(camAnim.px-cm.px)+Math.abs(camAnim.py-cm.py)+Math.abs(camAnim.z-cm.z)<.05)camAnim=null}
-  if(insp&&inspFollow&&!insp.dead&&!insp.flown&&(insp.L||'S')===view){const cm=cams[view];if(cm.z>1.02){cm.px+=(insp.x-cm.px)*.15;cm.py+=(insp.y-cm.py)*.15;clampCam(cm)}}
+  if(insp&&inspFollow&&!insp.dead&&!insp.flown&&(insp.L||'S')===view){const cm=cams[view];if(cm.z<2.4)cm.z+=(2.5-cm.z)*.08;   /* following zooms in; at fit view there was nothing to follow */
+    cm.px+=(insp.x-cm.px)*.15;cm.py+=(insp.y-cm.py)*.15;clampCam(cm)}
   let v=view,sy=1;
   if(flip){const t=clamp((now-flip.t0)/420,0,1);sy=Math.abs(Math.cos(PI*t));v=t<.5?flip.from:flip.to;if(t>=1)flip=null}
   ctx.save();
@@ -1790,7 +1861,7 @@ function stats(fps){
   const capG=capOf('granary')*5,capM=capOf('midden')*2,surf=ants.filter(a=>a.L==='S').length,rc=r=>CH.filter(h=>h.role===r&&h.cells.length).length;
   const lag=!paused&&simRate<S.speed*.85?` (running at about ${simRate.toFixed(1)}×)`:'';
   const rows=[
-    ['Colony',activeSlot&&slotMeta[activeSlot]?`${esc(slotMeta[activeSlot].name)} · ${col.scenario}`:`unsaved · ${col.scenario}`],
+    ['Colony',activeSlot&&slotMeta[activeSlot]?`${slotMeta[activeSlot].name} · ${col.scenario}`:`unsaved · ${col.scenario}`],
     ['Species',SPC().name],['Biome',BIO().name+(col.heat?' · noon heat, foragers sheltering':'')],
     ['Map',`${MAPS[S.map].name} · ${W}×${H}`],
     ['Season',`${col.season}${S.season==='auto'?` · year ${Math.floor(col.yearT/YEAR)+1}`:' (fixed)'}`],
@@ -1826,7 +1897,7 @@ function stats(fps){
     ['Born / died',`${col.born} / ${col.deaths}`],
     ['Sim time',`${fmtT(simT)} at ${paused?'paused':S.speed+'×'}${lag}`],['FPS',fps]
   ];
-  $('#statsBody').innerHTML=rows.map(r=>`<div class="r"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  if(!$('#stats').hidden)$('#statsBody').innerHTML=rows.map(r=>`<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
   statsText='Ant colony telemetry\n'+rows.map(r=>`${r[0]}: ${String(r[1]).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")}`).join('\n')
     +(events.length?'\nRecent events:\n'+events.slice(-5).map(e=>`${fmtT(e.t)} — ${e.m}`).join('\n'):'');
   if(evDirty){evDirty=false;const ol=$('#evList');ol.textContent='';for(const e of events.slice().reverse()){const li=document.createElement('li'),tm=document.createElement('time');tm.textContent=fmtT(e.t);li.append(tm,document.createTextNode(e.m));ol.append(li)}}
@@ -1916,7 +1987,7 @@ function updInsp(){
   const where=a.kind==='worm'?'Underground':a.kind==='beetle'||a.rival?'Surface':a.L==='S'?'Surface':(cham[a.cy*W+a.cx]>=0&&CH[cham[a.cy*W+a.cx]].name?CH[cham[a.cy*W+a.cx]].name:'Tunnels');
   const rows=a.kind==='beetle'||a.kind==='worm'?[['Health',`${Math.max(0,Math.round(a.hp))} / ${a.maxhp}`],['Attackers',a.kind==='worm'?ants.filter(x=>x.L==='U'&&x.bite>0&&Math.hypot(x.x-a.x,x.y-a.y)<3).length:ants.filter(x=>x.target===a).length],['Doing',gone||describe(a)]]
     :[['Age',`${Math.round(a.age)} s`],['Energy',`${Math.round(clamp(a.energy,0,1)*100)}%`],['Carrying',carryName(a)],['Doing',gone||describe(a)],['Where',where]];
-  $('#inspBody').innerHTML=rows.map(r=>`<div class="r"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  $('#inspBody').innerHTML=rows.map(r=>`<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
 }
 $('#inspClose').addEventListener('click',closeInsp);
 $('#inspFollow').addEventListener('click',e=>{inspFollow=!inspFollow;e.currentTarget.setAttribute('aria-pressed',String(inspFollow))});
@@ -1924,7 +1995,10 @@ setInterval(updInsp,250);
 
 /* ===================== UI ===================== */
 let toastT=0;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+/* messages queue up instead of overwriting each other (at 16x several can arrive in one second); repeats are dropped */
+const toastQ=[];let toastOn=false;
+function toast(msg){if(toastQ.includes(msg)||(toastOn&&$('#toast').textContent===msg))return;toastQ.push(msg);if(toastQ.length>4)toastQ.splice(0,toastQ.length-4);if(!toastOn)nextToast()}
+function nextToast(){const t=$('#toast'),m=toastQ.shift();if(m===undefined){toastOn=false;t.classList.remove('on');return}toastOn=true;t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(nextToast,toastQ.length?1700:2600)}
 const SLIDERS=[['sFood','foodRate','vFood'],['sDecay','decay','vDecay'],['sRain','moist','vRain'],['sAggr','aggr','vAggr']];
 for(const [id,key,vid] of SLIDERS){
   const el=$('#'+id),out=$('#'+vid);el.value=S[key];
@@ -1946,7 +2020,7 @@ hudBtns.forEach(b=>b.addEventListener('click',()=>{setSpeed(+b.dataset.v);closeB
 speedBtn.addEventListener('click',()=>{speedBar.hidden=!speedBar.hidden;speedBtn.setAttribute('aria-expanded',String(!speedBar.hidden))});
 $('#pause').addEventListener('click',()=>{paused=!paused;syncSpeed()});
 let resetArm=0;
-$('#reset').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()<resetArm){init(col.preset);logEvent('Colony re-founded');resetArm=0;b.textContent='Reset colony';toast('New colony founded')}else{resetArm=Date.now()+3000;b.textContent='Tap again to reset';setTimeout(()=>{if(Date.now()>=resetArm)b.textContent='Reset colony'},3100)}});
+$('#reset').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()<resetArm){const was=activeSlot&&slotMeta[activeSlot]?slotMeta[activeSlot].name:null;setActive(null); init(col.preset);logEvent('Colony re-founded');resetArm=0;b.textContent='Reset colony';toast(was?`New colony founded. ${was} is still saved; open Colonies to keep this one`:'New colony founded')}else{resetArm=Date.now()+3000;b.textContent='Tap again to reset';setTimeout(()=>{if(Date.now()>=resetArm)b.textContent='Reset colony'},3100)}});
 const mapBtns=[...document.querySelectorAll('#mapSeg button')];let mapArm=null;
 const syncMap=()=>mapBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.map)));
 const seasonBtns=[...document.querySelectorAll('#seasonSeg button')];
@@ -1954,7 +2028,7 @@ const syncSeason=()=>seasonBtns.forEach(b=>b.setAttribute('aria-pressed',String(
 seasonBtns.forEach(b=>b.addEventListener('click',()=>{S.season=b.dataset.v;saveS();syncSeason();toast(S.season==='auto'?'Seasons cycle on their own (a year is about 9 sim minutes)':`Season held at ${S.season}`)}));
 mapBtns.forEach(b=>b.addEventListener('click',()=>{
   const v=b.dataset.v;if(v===S.map){toast(`Already on the ${MAPS[v].name} map`);return}
-  if(mapArm&&mapArm.v===v&&Date.now()<mapArm.t){S.map=v;saveS();mapArm=null;init(col.preset);logEvent(`Colony founded on a ${MAPS[v].name} map`);syncMap();toast(`New colony founded on the ${MAPS[v].name} map`)}
+  if(mapArm&&mapArm.v===v&&Date.now()<mapArm.t){S.map=v;saveS();mapArm=null;const was=activeSlot&&slotMeta[activeSlot]?slotMeta[activeSlot].name:null;setActive(null); init(col.preset);logEvent(`Colony founded on a ${MAPS[v].name} map`);syncMap();toast(was?`New ${MAPS[v].name} colony founded. ${was} is still saved`:`New colony founded on the ${MAPS[v].name} map`)}
   else{mapArm={v,t:Date.now()+3000};toast(`Tap ${MAPS[v].name.split(' ')[0]} again to found a new colony at that size`)}
 }));
 $('#handle').addEventListener('click',e=>{const o=$('#sheet').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(o));if(o)requestAnimationFrame(drawPreview)});
@@ -1988,7 +2062,7 @@ const setOverlay=v=>{S.overlay=v;trails.setAttribute('aria-pressed',String(v));l
 trails.addEventListener('click',()=>setOverlay(!S.overlay));
 $('#flip').addEventListener('click',()=>{const to=view==='S'?'U':'S';flip={from:view,to,t0:performance.now()};view=to;$('#flipTo').textContent=to==='S'?'Underground':'Surface';syncDock();updateFit();AudioManager.play('flip');buzz(10);syncJump()});
 $('#fitBtn').addEventListener('click',()=>{resetCam(view);updateFit()});
-$('#statsBtn').addEventListener('click',e=>{const p=$('#stats');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',String(!p.hidden));syncJump()});
+$('#statsBtn').addEventListener('click',e=>{const p=$('#stats');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)stats(fps);syncJump()});
 $('#copyStats').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(statsText);toast('Telemetry copied')}catch(e){const r=document.createRange();r.selectNodeContents($('#statsBody'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Text selected: copy it from the menu')}});
 
 /* ===================== touch: tools, pan, pinch-zoom ===================== */
@@ -2059,7 +2133,7 @@ cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endP
 cv.addEventListener('wheel',e=>{e.preventDefault();setCam(view);const m=canvasXY(e.clientX,e.clientY),c=cams[view];zoomAt(c,c.z*Math.exp(-e.deltaY*.0015),m,{x:(m.x-ox)/k,y:(m.y-oy)/k})},{passive:false});
 new ResizeObserver(size).observe(stage);
 window.SpriteManager=SpriteManager;window.AudioManager=AudioManager;
-window.antsim={get statsText(){return statsText},fieldsDbg:()=>fields,get perf(){return{fps,simRate}},S,PRESETS,get extra(){return{worms,uFood,roots,wormE}},collapse,stability,launchRaid,rivalDefeated,refoundRival,saveSlot:k=>saveSlot(k),loadSlot:k=>loadSlot(k),get slot(){return{activeSlot,slotMeta}},snapshot,get state(){return{ants,brood,col,CH,simT,rivals,rival,W,H,cams,aphids,pastures,beetles,spots,hist,digPlan}},tick,setSpeed,init,openInsp,blockCell,handCarve,bypass,setView:v=>{if(v!==view)$('#flip').click()}};
+window.antsim={get statsText(){return statsText},fieldsDbg:()=>fields,get perf(){return{fps,simRate}},S,PRESETS,get extra(){return{worms,uFood,roots,wormE}},collapse,stability,launchRaid,rivalDefeated,refoundRival,saveSlot:k=>saveSlot(k),loadSlot:k=>loadSlot(k),get slot(){return{activeSlot,slotMeta}},snapshot,restoreForTest:d=>restore(d),get audio(){return AudioManager},get state(){return{ants,brood,col,CH,simT,rivals,rival,W,H,cams,aphids,pastures,beetles,spots,hist,digPlan}},tick,setSpeed,init,openInsp,blockCell,handCarve,bypass,setView:v=>{if(v!==view)$('#flip').click()}};
 
 /* ===================== asset packs ===================== */
 const BRIEF=$('#brief').textContent.trim();
@@ -2069,7 +2143,7 @@ function applyPack(p){
   const errs=[];
   if(!p||typeof p!=='object'||Array.isArray(p))errs.push('The pack is not a JSON object');
   else{
-    if(p.format!=='antsim-assets/1'&&p.format!=='antsim-assets/2')errs.push('format should be "antsim-assets/2" (loaded anyway)');
+    if(!['antsim-assets/1','antsim-assets/2','antsim-assets/3'].includes(p.format))errs.push('format should be "antsim-assets/3" (loaded anyway)');
     errs.push(...SpriteManager.loadPack(p),...AudioManager.loadPack(p.sounds||{}));
   }
   if(W){paintSurface();paintUnder()}
@@ -2132,9 +2206,16 @@ $('#openPack').addEventListener('click',()=>openDlg('paste'));
 $('#packCancel').addEventListener('click',()=>{dlg.hidden=true});
 $('#copyErr').addEventListener('click',()=>copyText(errBox.textContent,'Problems copied for Gemini'));
 $('#packApply').addEventListener('click',()=>{
-  const raw=txt.value,a=raw.indexOf('{'),b=raw.lastIndexOf('}');
-  if(a<0||b<a){showErrs(['No JSON object found. Paste the whole reply, including the { … } block.']);return}
-  let p;try{p=JSON.parse(raw.slice(a,b+1))}catch(e){showErrs(['Not valid JSON: '+e.message]);return}
+  /* big packs may arrive as several ```json replies: paste them all together and they are merged
+     (palette, sprites, sounds, tiles and biomes are combined key by key; later parts win) */
+  const raw=txt.value,blocks=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map(m=>m[1]).filter(s=>s.includes('{'));
+  if(!blocks.length){const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a<0||b<a){showErrs(['No JSON object found. Paste the whole reply, including the { … } block.']);return}blocks.push(raw.slice(a,b+1))}
+  let p={};
+  for(let i=0;i<blocks.length;i++){let q;const s=blocks[i],a=s.indexOf('{'),b=s.lastIndexOf('}');
+    try{q=JSON.parse(s.slice(a,b+1))}catch(e){showErrs([`Not valid JSON${blocks.length>1?` in part ${i+1}`:''}: `+e.message]);return}
+    if(!q||typeof q!=='object'||Array.isArray(q)){showErrs([`Part ${i+1} is not a JSON object`]);return}
+    for(const [k,v] of Object.entries(q))p[k]=['palette','sprites','sounds','tiles','biomes'].includes(k)&&p[k]&&typeof v==='object'?{...p[k],...v}:v}
+  if(blocks.length>1)toast(`Merged ${blocks.length} parts`);
   const e=applyPack(p);showErrs(e);
   try{localStorage.setItem('antsim-pack',JSON.stringify(p))}catch(_){toast('Applied, but too large to remember after a reload')}
   if(!e.length){dlg.hidden=true;toast('Asset pack applied')}else toast(`Applied with ${e.length} warning${e.length>1?'s':''}`);
@@ -2157,7 +2238,7 @@ const IDB={db:null,
   put(k,v){return this.req('readwrite',st=>st.put(v,k))},
   del(k){return this.req('readwrite',st=>st.delete(k))}
 };
-const SLOTS=[1,2,3,4,5],slotMeta={};let activeSlot=null,saving=false,idbOK=true;
+const SLOTS=[1,2,3,4,5],slotMeta={};let activeSlot=null,saving=false,idbOK=true,firstRun=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* everything a colony needs, with object links turned into indexes */
 function snapshot(){
@@ -2175,12 +2256,30 @@ function snapshot(){
     settings:{foodRate:S.foodRate,decay:S.decay,moist:S.moist,aggr:S.aggr,map:S.map,season:S.season},
     cams:JSON.parse(JSON.stringify(cams))};
 }
+/* checks a save before any of it is applied, so a damaged or hand-edited file can never leave the farm half-replaced */
+function checkSave(d){
+  const bad=m=>{throw new Error(m)};
+  if(!d||typeof d!=='object')bad('not a colony');
+  const W2=d.W|0,H2=d.H|0;if(!(W2>=16&&W2<=512&&H2>=16&&H2<=1024)||d.W!==W2||d.H!==H2)bad('bad map size');
+  const n=W2*H2;if(!d.a||typeof d.a!=='object')bad('missing map layers');
+  for(const k of['home','food','alarm','rHome','rFood','rAlarm','rock','fAmt','fQ','mound','soil','cham','water','dprog','tA','tB','tV','uV','origS','traffic'])
+    if(!d.a[k]||d.a[k].length!==n)bad(`map layer ${k} is missing or the wrong size`);
+  if(d.a.roots&&d.a.roots.length!==n)bad('map layer roots is the wrong size');
+  for(const k of['CH','ants','brood','corpses','pastures','aphids','rivals','beetles'])if(!Array.isArray(d[k]))bad(`missing ${k}`);
+  if(!d.CH.every(h=>h&&Array.isArray(h.cells)&&h.cells.every(i=>i>=0&&i<n)))bad('damaged chambers');
+  if(!d.col||typeof d.col!=='object'||!(d.col.queen>=0&&d.col.queen<d.ants.length))bad('missing colony or queen');
+  if(!d.ants.every(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)))bad('damaged ants');
+  if(!d.rival||typeof d.rival!=='object')bad('missing rival');
+  for(const k of['simT','entI','ex','ey'])if(!Number.isFinite(d[k]))bad(`missing ${k}`);
+  return true;
+}
 function restore(d){
+  checkSave(d);
   W=d.W;H=d.H;N=W*H;SC=d.SC;NB4=[1,-1,W,-W];ex=d.ex;ey=d.ey;entI=d.entI;
   ({home,food,alarm,rHome,rFood,rAlarm,rock,fAmt,fQ,mound,soil,cham,water,dprog,tA,tB,tV,uV,origS,traffic}=d.a);roots=d.a.roots||new Uint8Array(N);worms=d.worms||[];uFood=d.uFood||[];wormE=null;
   tmp=new Float32Array(N);terr=new Uint8ClampedArray(N*3);uterr=new Uint8ClampedArray(N*3);aphidAt=new Int32Array(N).fill(-1);
   simT=d.simT;nid=d.nid;allocT=d.allocT;tickN=d.tickN;digT=d.digT;digCh=d.digCh;
-  CH=d.CH;brood=d.brood;corpses=d.corpses;sdec=d.sdec;fights=d.fights;spots=d.spots;hist=d.hist;events=d.events||[];digPlan=d.digPlan;
+  CH=d.CH;brood=d.brood;corpses=d.corpses;sdec=d.sdec||[];fights=d.fights||[];spots=d.spots||[];hist=d.hist||[];events=d.events||[];digPlan=d.digPlan||[];
   pastures=d.pastures;aphids=d.aphids.filter(ap=>ap.p>=0).map(ap=>({...ap,p:pastures[ap.p]}));
   rivals=d.rivals.map(r=>({...r,raidP:r.raidP>=0?pastures[r.raidP]:null}));beetles=d.beetles;rival={...rivalDefaults(),...d.rival};
   ants=d.ants.map(a=>({...a,item:a.item>=0?brood[a.item]:null}));
@@ -2197,11 +2296,14 @@ function restore(d){
   syncSliders();syncMap();syncSeason();
 }
 function metaNow(){return{map:S.map,species:col.species,biome:col.biome,season:col.season,pop:ants.length,food:Math.round(col.food),simT:Math.round(simT),scenario:col.scenario,saved:Date.now()}}
-async function saveSlot(k,quiet){
-  if(!k||saving)return false;saving=true;
+let saveQ=Promise.resolve();
+/* saves run one after another; the colony and its card details are captured together, before any waiting, so a new colony founded mid-save can't leak into the old slot's card */
+function saveSlot(k,quiet){if(!k)return Promise.resolve(false);const snap=snapshot(),meta=metaNow();const p=saveQ.then(()=>doSave(k,quiet,snap,meta));saveQ=p.catch(()=>{});return p}
+async function doSave(k,quiet,snap,meta){
+  saving=true;
   try{
-    await IDB.put('data'+k,snapshot());
-    slotMeta[k]={...(slotMeta[k]||{name:`Colony ${k}`}),...metaNow()};
+    await IDB.put('data'+k,snap);
+    slotMeta[k]={...(slotMeta[k]||{name:`Colony ${k}`}),...meta};
     await IDB.put('meta'+k,slotMeta[k]);
     if(!quiet)toast(`Saved ${slotMeta[k].name}`);
     updateSlotUI();return true;
@@ -2336,7 +2438,7 @@ async function doImport(){
     const raw=$('#ioTxt').value.trim(),a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a<0)throw new Error('no data');
     const pkg=JSON.parse(raw.slice(a,b+1));if(pkg.format!=='antsim-save/1')throw new Error('not an ant colony backup');
     const d=pkg.gz?decJSON(new TextDecoder().decode(await gz(unb64(pkg.gz),false))):decJSON(JSON.stringify(pkg.data));
-    if(!d||!d.a||!d.ants)throw new Error('backup is incomplete');
+    if(!d||!d.a||!d.ants)throw new Error('backup is incomplete');checkSave(d);
     await IDB.put('data'+importSlot,d);slotMeta[importSlot]={...(pkg.meta||{}),name:(pkg.meta&&pkg.meta.name)||`Colony ${importSlot}`,saved:Date.now()};await IDB.put('meta'+importSlot,slotMeta[importSlot]);
     if(activeSlot)await saveSlot(activeSlot,true);
     await loadSlot(importSlot);$('#ioDlg').hidden=true;$('#slotsDlg').hidden=true;
@@ -2363,7 +2465,7 @@ async function bootSlots(){
     let want=0;try{want=+localStorage.getItem('antsim-slot')||0}catch(e){}
     if(want&&slotMeta[want]&&await loadSlot(want))return;
     const free=SLOTS.find(k=>!slotMeta[k]);
-    if(free&&!Object.keys(slotMeta).length){slotMeta[free]={name:'Oak Hollow'};logEvent('Oak Hollow founded: Balanced Backyard');await saveSlot(free,true);setActive(free)}
+    if(free&&!Object.keys(slotMeta).length){slotMeta[free]={name:'Oak Hollow'};firstRun=true;logEvent('Oak Hollow founded: Balanced Backyard');await saveSlot(free,true);setActive(free)}
     else updateSlotUI();
   }catch(e){idbOK=false;$('#slotMeta').textContent='Saving isn’t available in this browser';console.warn(e)}
 }
@@ -2397,20 +2499,23 @@ init();size();setOverlay(S.overlay);syncSpeed();syncMap();syncSeason();syncDock(
 {let saved=null;try{saved=JSON.parse(localStorage.getItem('antsim-pack')||'null')}catch(e){}
  if(saved)applyPack(saved);else{updatePackStatus();drawPreview();fetch('assets.json').then(r=>r.ok?r.json():null).then(p=>{if(p)applyPack(p)}).catch(()=>{})}}
 let last=performance.now(),acc=0,fpsN=0,fpsT=last,fps=60,statT=0;
+let loopErr=0;
 function frame(now){
+  requestAnimationFrame(frame);   // schedule first: one bad frame must never stop the farm for good
   const rd=Math.min(.1,(now-last)/1000);last=now;
-  if(!paused){
-    acc+=rd*S.speed;const t0=performance.now();let n=0;
-    while(acc>=DT){tick(DT);acc-=DT;n++;if(n>=48||performance.now()-t0>11){acc=Math.min(acc,DT*2);break}} // frame budget keeps rendering smooth
-    if(rd>0)simRate+=(n*DT/rd-simRate)*.05;
-  }
-  render(now);
-  fpsN++;if(now-fpsT>=1000){fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now}
-  if(now-statT>500){statT=now;stats(fps)}
-  requestAnimationFrame(frame);
+  try{
+    if(!paused){
+      acc+=rd*S.speed;const t0=performance.now();let n=0;
+      while(acc>=DT){tick(DT);acc-=DT;n++;if(n>=48||performance.now()-t0>11){acc=Math.min(acc,DT*2);break}} // frame budget keeps rendering smooth
+      if(rd>0)simRate+=(n*DT/rd-simRate)*.05;
+    }
+    render(now);
+    fpsN++;if(now-fpsT>=1000){fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now}
+    if(now-statT>500){statT=now;stats(fps)}
+  }catch(e){acc=0;if(loopErr++<3){console.error(e);logEvent('Something went wrong in the simulation; it carried on')}}
 }
 requestAnimationFrame(frame);
-setTimeout(()=>toast('Colony founded. Tap “Underground” to see the nest'),600);
+setTimeout(()=>{if(firstRun||!activeSlot)toast('Colony founded. Tap “Underground” to see the nest')},900);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
