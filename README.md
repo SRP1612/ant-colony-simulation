@@ -16,8 +16,9 @@ A living ant farm for the phone browser: a canvas, plain ES modules, no build st
 |---|---|
 | `index.html` | The page: HTML, CSS and the Gemini brief (`<script id="brief">`, which the in-game **Copy brief for Gemini** button copies). It loads `src/main.js` as a module |
 | `src/` | The game code as ES modules, served as-is (GitHub Pages runs it with no build) |
-| `src/sim/`, `src/world/`, `src/util/`, `src/config.js` | The simulation. It never touches the page (no document, canvas or audio): it runs in Node and, later, in a Web Worker. `sim/state.js` holds all world state in one object, `sim`; `sim/hooks.js` is how the sim tells the page about toasts, sounds and repaints; `sim/index.js` is the headless entry |
-| `src/render/`, `src/ui/`, `src/audio.js`, `src/view.js`, `src/main.js` | The page: drawing, controls, sound. `view.js` holds the UI state (`page`); `main.js` wires it all up and runs the frame loop |
+| `src/sim/`, `src/world/`, `src/util/`, `src/config.js` | The simulation. It never touches the page (no document, canvas, audio or storage): it runs in a Web Worker in the game, and in Node for tests. `sim/state.js` holds all world state in one object, `sim`; `sim/hooks.js` is how the sim tells the page about toasts, sounds and repaints; `sim/index.js` is the headless entry; `sim/worker.js` + `sim/host.js` are the worker; `sim/commands.js`, `inspect.js`, `summary.js` are what the page asks of the sim |
+| `src/bridge.js` | The page's one line to the sim, in either mode (see **The worker** below) |
+| `src/render/`, `src/ui/`, `src/audio.js`, `src/view.js`, `src/settings.js`, `src/main.js` | The page: drawing, controls, sound, the minimap. `view.js` holds the UI state (`page`); `settings.js` loads and stores the settings; `main.js` wires it all up and runs the frame loop |
 | `assets.json` | The current art and sound pack (Gemini's), loaded on first run |
 | `manifest.json`, `icon.svg`, `sw.js` | Home-screen install and offline play. Bump `VERSION` in `sw.js` on every release; `tools/build.js` keeps its file list current |
 | `dist/Ant_Colony_Simulation.html` | The whole game in one file that works offline from `file://` (built, see below) |
@@ -27,6 +28,17 @@ A living ant farm for the phone browser: a canvas, plain ES modules, no build st
 | `tools/build.js` | Builds `dist/` and updates the file list in `sw.js` |
 | `tools/test/` | Tests (headless Chrome and plain Node) |
 | `tools/artcheck/`, `tools/soundcheck/` | Pack validators: `node artcheck/check.js ..\assets.json --draw`, `node soundcheck/check.js ..` (from `tools/`) |
+
+## The worker
+
+The simulation runs in a module worker (`src/sim/worker.js`), so ticking and drawing never wait for each other. The page keeps a mirror of `sim` that the worker fills, and the renderer and UI read the same names either way.
+
+- **Out of the worker**: render frames (ants, rivals, brood, aphids, corpses and the like as fixed records in one transferable `ArrayBuffer`, plus a small header; requested once per animation frame), terrain changes (changed cells, at most 10 Hz), the pheromone or water overlay of the view on screen (changed cells, at most 10 Hz), colony state, Stats counts, chamber temperatures and the inspector's rows (4 Hz), and the hooks as ordered events (toasts, buzzes, sounds with positions, goals, alerts).
+- **Into the worker**: commands (tools, Rainburst, new colony, load, predators, test hooks), settings, pause and view, the inspected entity, and queries (snapshot, a packed save, grow).
+- **Local mode**: `?worker=0`, browsers without module workers, and automated browsers (`navigator.webdriver`, so the tests drive the sim directly) run the sim on the page as before. `?worker=1` forces the worker. If the worker fails to start, the page falls back to local mode.
+- **dist**: the build inlines the bundled worker and starts it from a Blob, so the single file still works offline from `file://`. No SharedArrayBuffer (Pages can't send the COOP/COEP headers).
+
+Map sizes: Small 64, Medium 96, Large 128, XL 192, XXL 256 cells wide; the height follows the screen. On XL and XXL a colony scale `popB` (1.5 and 2; exactly 1 on S/M/L) lets colonies reach about 1,000 and 2,500–3,000 ants. While zoomed in, a minimap in the corner shows where you are; tap or drag it to move. Save slots are stored as one binary record, gzip-compressed where the browser can (an XXL colony of 2,000 ants: 8.5 MB raw, 1.9 MB stored); older slots still load.
 
 ## Running it locally
 
@@ -54,7 +66,8 @@ From `tools/test` (run `npm install` there once; the tests drive the installed C
 | `node golden.js ..\..` | Golden runs only: 3 seeds × 3 species/biomes, 10,800 ticks each, the snapshot hashed and compared with `golden.json`. `--record` re-records them (only for a deliberate change to the simulation) |
 | `node node_sim.js ..\..` | The same golden runs in plain Node: proves the sim imports with no page and matches the browser exactly |
 | `node ui_check.js ..\..` | Phone-size (390×844 @2x) smoke test: both views draw, speed/pause/tool/stats work. `--dist` runs it on the dist file over `file://` with the network off |
-| `node perf_sim.js ..\..`, `node perf_render.js ..\..` | Performance measurements behind `handoff/perf_baseline.md` (not pass/fail) |
+| `node wk_check.js ..\..` | The page with the sim in its worker (`?worker=1`): boot, run, speed, pause, inspector, Stats, Rainburst, save/load, snapshot, an XL grow, the XXL minimap and the size of a compressed XXL save. `--shots <dir>` saves screenshots |
+| `node perf_sim.js ..\..`, `node perf_render.js ..\..`, `node perf_scale.js ..\..` | Performance measurements behind `handoff/perf_baseline.md` (not pass/fail). `perf_scale.js` runs XL/XXL with 1000/3000 ants at 1× and 16× on both views (`--worker 0|1`, `--throttle 4`); `run.js` runs the same cases in the worker, unthrottled and at ×4 throttle (`scale_*`) |
 
 The simulation is deterministic: a seed (saved with the colony) replays the same colony on any engine. It uses its own seeded RNG (`src/util/rng.js`) and engine-independent sin/cos/atan2/exp (`src/util/math.js`); `Math.random` and `Math` trig are only for sound and cosmetic rendering. Any intended change to the simulation changes the golden hashes; re-record them in the same commit and say why.
 

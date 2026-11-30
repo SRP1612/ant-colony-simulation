@@ -4,7 +4,7 @@ import {turnTo} from './ants.js';
 import {recordFight} from './combat.js';
 import {burstAlarm} from './fields.js';
 import {hooks} from './hooks.js';
-import {BIO,logEvent,sim} from './state.js';
+import {BIO,logEvent,popB,sim} from './state.js';
 import {clamp,datan2,dcos,dsin,PI,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
 import {adjAir,nearAir} from '../world/terrain.js';
@@ -21,23 +21,23 @@ export function spawnPasture(){
   return false;
 }
 export function aphidTick(dt){
-  const SP={...SEAS[sim.col.season]},cap=Math.round(70*sim.SC*sim.SC*Math.max(.3,BIO().aphid));SP.aphid*=BIO().aphid;
+  const spA=SEAS[sim.col.season].aphid*BIO().aphid,cap=Math.round(70*sim.SC*sim.SC*Math.max(.3,BIO().aphid));
   for(const p of sim.pastures){p.n=0;p.ready=0}
   for(let k=sim.aphids.length-1;k>=0;k--){
     const ap=sim.aphids[k];
     if((sim.col.rain>.6&&rnd()<dt*.03*sim.col.rain)||(sim.col.season==='Winter'&&rnd()<dt*.012)){ap.dead=true;sim.aphids.splice(k,1);continue}
-    ap.hd=Math.min(3,ap.hd+dt*.07*Math.max(.2,SP.aphid));
+    ap.hd=Math.min(3,ap.hd+dt*.07*Math.max(.2,spA));
     if(rnd()<dt*.05){ap.x=clamp(ap.x+(rnd()-.5)*.6,1,sim.W-2);ap.y=clamp(ap.y+(rnd()-.5)*.6,1,sim.H-2)}
-    if(SP.aphid>0&&sim.aphids.length<cap&&rnd()<dt*.006*SP.aphid)addAphid(ap.p,ap.x+(rnd()-.5)*2,ap.y+(rnd()-.5)*2);
+    if(spA>0&&sim.aphids.length<cap&&rnd()<dt*.006*spA)addAphid(ap.p,ap.x+(rnd()-.5)*2,ap.y+(rnd()-.5)*2);
     ap.p.n++;if(ap.hd>=1)ap.p.ready++;
   }
   for(let k=sim.pastures.length-1;k>=0;k--)if(!sim.pastures[k].n)sim.pastures.splice(k,1);
-  if(SP.aphid>.4&&sim.pastures.length<Math.round(2*sim.SC*sim.SC)+1&&rnd()<dt*.01*SP.aphid)spawnPasture();
+  if(spA>.4&&sim.pastures.length<Math.round(2*sim.SC*sim.SC)+1&&rnd()<dt*.01*spA)spawnPasture();
   if(sim.tickN%5===0){sim.aphidAt.fill(-1);for(let i=0;i<sim.aphids.length;i++){const ap=sim.aphids[i];sim.aphidAt[(ap.y|0)*sim.W+(ap.x|0)]=i}}
 }
 /* ---- wandering forest beetle: too tough for one ant, broken into meat by a swarm ---- */
 export function beetleTick(dt){
-  if(!sim.beetles.length&&sim.col.season!=='Winter'&&rnd()<dt*.004*Math.sqrt(sim.SC)*BIO().beetle){
+  if(sim.beetles.length<Math.round(popB())&&sim.col.season!=='Winter'&&rnd()<dt*.004*Math.sqrt(sim.SC)*BIO().beetle){
     const side=(rnd()*4)|0,x=side===0?2:side===1?sim.W-3:3+rnd()*(sim.W-6),y=side===2?2:side===3?sim.H-3:3+rnd()*(sim.H-6);
     sim.beetles.push({kind:'beetle',role:'beetle',caste:'beetle',id:sim.nid++,x,y,ang:datan2(sim.H/2-y,sim.W/2-x)+(rnd()-.5),hp:24,maxhp:24,L:'S',timer:0,dead:false,engaged:false,age:0,energy:1,carry:0});logEvent(`A ${BIO().short.toLowerCase()} beetle wandered in`);
   }
@@ -62,7 +62,7 @@ export function beetleTick(dt){
   }
 }
 export function wormTick(dt){
-  if(sim.worms.length<(sim.SC>1.6?2:1)&&sim.col.season!=='Winter'&&rnd()<dt*.006*BIO().worm*Math.sqrt(sim.SC))
+  if(sim.worms.length<Math.round((sim.SC>1.6?2:1)*popB())&&sim.col.season!=='Winter'&&rnd()<dt*.006*BIO().worm*Math.sqrt(sim.SC))
     for(let t=0;t<20;t++){const x=3+rnd()*(sim.W-6),y=G+(sim.H-G)*(.3+rnd()*.55),i=(y|0)*sim.W+(x|0);if(sim.soil[i]>=2&&sim.soil[i]<=4&&!adjAir(i)){sim.worms.push({kind:'worm',id:sim.nid++,x,y,ang:rnd()*TAU,hp:9,maxhp:9,exposed:false,expT:0,flee:0,L:'U',t:0});sim.col.wormsSeen++;break}}
   sim.wormE=null;
   for(let k=sim.worms.length-1;k>=0;k--){

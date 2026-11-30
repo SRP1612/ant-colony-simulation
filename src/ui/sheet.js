@@ -1,9 +1,8 @@
 /* Controls sheet: sliders, reset, map size, seasons, sound settings, haptics and predator switches. */
 import {AudioManager} from '../audio.js';
 import {MAPS,S,saveS} from '../config.js';
-import {init} from '../sim/colony.js';
-import {setPredators} from '../sim/predators.js';
-import {logEvent,sim} from '../sim/state.js';
+import {cmd,log as logEvent} from '../bridge.js';
+import {sim} from '../sim/state.js';
 import {$} from './dom.js';
 import {buzz,toast} from './hud.js';
 import {drawPreview} from './pack.js';
@@ -30,11 +29,11 @@ for(const [id,key,vid] of SLIDERS){
   const el=$('#'+id),out=$('#'+vid);el.value=S[key];
   const upd=()=>{S[key]=+el.value;out.textContent=el.value+'%';saveS()};el.addEventListener('input',upd);upd();
 }
-$('#reset').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()<resetArm){const was=activeSlot&&slotMeta[activeSlot]?slotMeta[activeSlot].name:null;setActive(null); init(sim.col.preset);logEvent('Colony re-founded');resetArm=0;b.textContent='Reset colony';toast(was?`New colony founded. ${was} is still saved; open Colonies to keep this one`:'New colony founded')}else{resetArm=Date.now()+3000;b.textContent='Tap again to reset';setTimeout(()=>{if(Date.now()>=resetArm)b.textContent='Reset colony'},3100)}});
+$('#reset').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()<resetArm){const was=activeSlot&&slotMeta[activeSlot]?slotMeta[activeSlot].name:null;setActive(null); cmd('init',sim.col.preset);logEvent('Colony re-founded');resetArm=0;b.textContent='Reset colony';toast(was?`New colony founded. ${was} is still saved; open Colonies to keep this one`:'New colony founded')}else{resetArm=Date.now()+3000;b.textContent='Tap again to reset';setTimeout(()=>{if(Date.now()>=resetArm)b.textContent='Reset colony'},3100)}});
 seasonBtns.forEach(b=>b.addEventListener('click',()=>{S.season=b.dataset.v;saveS();syncSeason();toast(S.season==='auto'?'Seasons cycle on their own (a year is about 9 sim minutes)':`Season held at ${S.season}`)}));
 mapBtns.forEach(b=>b.addEventListener('click',()=>{
   const v=b.dataset.v;if(v===S.map){toast(`Already on the ${MAPS[v].name} map`);return}
-  if(mapArm&&mapArm.v===v&&Date.now()<mapArm.t){S.map=v;saveS();mapArm=null;const was=activeSlot&&slotMeta[activeSlot]?slotMeta[activeSlot].name:null;setActive(null); init(sim.col.preset);logEvent(`Colony founded on a ${MAPS[v].name} map`);syncMap();toast(was?`New ${MAPS[v].name} colony founded. ${was} is still saved`:`New colony founded on the ${MAPS[v].name} map`)}
+  if(mapArm&&mapArm.v===v&&Date.now()<mapArm.t){S.map=v;saveS();mapArm=null;const was=activeSlot&&slotMeta[activeSlot]?slotMeta[activeSlot].name:null;setActive(null); cmd('init',sim.col.preset);logEvent(`Colony founded on a ${MAPS[v].name} map`);syncMap();toast(was?`New ${MAPS[v].name} colony founded. ${was} is still saved`:`New colony founded on the ${MAPS[v].name} map`)}
   else{mapArm={v,t:Date.now()+3000};toast(`Tap ${MAPS[v].name.split(' ')[0]} again to found a new colony at that size`)}
 }));
 $('#handle').addEventListener('click',e=>{const o=$('#sheet').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(o));if(o)requestAnimationFrame(drawPreview)});
@@ -51,6 +50,6 @@ sndBtn.setAttribute('aria-pressed',String(S.sound));
    el.addEventListener('input',()=>{S[key]=clamp(el.value/100,0,1);set(S[key]);show()});el.addEventListener('change',saveS)}}
 document.addEventListener('pointerdown',()=>{if(S.sound)AudioManager.unlock()},{passive:true});
 hapBtn.addEventListener('click',()=>{S.haptics=!S.haptics;saveS();syncHaptic();buzz(10)});
-predBtn.addEventListener('click',()=>{S.predators=!S.predators;saveS();setPredators(S.predators);syncPred();toast(S.predators?'Predators on: spiders and antlion pits can appear':'Predators off: spiders and antlion pits removed');AudioManager.play('place')});
+predBtn.addEventListener('click',()=>{S.predators=!S.predators;cmd('setPredators',S.predators);saveS();syncPred();toast(S.predators?'Predators on: spiders and antlion pits can appear':'Predators off: spiders and antlion pits removed');AudioManager.play('place')});
 syncPred();
 }

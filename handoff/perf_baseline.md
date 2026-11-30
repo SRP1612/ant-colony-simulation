@@ -169,3 +169,53 @@ In the page the map shape follows the screen: L is 128×222 and XL 256×443. `re
 - XL with 3000 ants at 60 fps with ×4 throttle at 1×.
 - L with 3000 ants reaching ≥8× with ×4 throttle.
 - `perf_sim` on XL 3000 under 1.5 ms/tick.
+
+---
+
+# v1.4 phase 2 ("scale"): before and after
+
+Measured 2026-11-30 on the same machine and Chrome, page at 390×844 @2x. **Before** is the phase-1 code (`perf_scale.js` grows the colony through the page's own modules there). **After** is feat/scale with the sim in its worker (`?worker=1`), from the `scale_*` sections of `node run.js ..\..` (also `node perf_scale.js ..\.. --worker 1 [--throttle 4]`). Each case: seeded harvester colony in the forest, grown to 1000 / 3000 ants (about half the added foragers on the surface), 3 s at 1×, then 5 s at 16×. Maps follow the screen: XL 192×332 (×346 in Node), XXL 256×443 (×461 in Node).
+
+## Unthrottled desktop
+
+1× fps / 16×: sim rate reached, at fps.
+
+| map | ants | before S | after S | before U | after U |
+|---|---|---|---|---|---|
+| XL | 1000 | 159 / 15.9× at 92 | **165 / 16× at 165** | 162 / 16× at 163 | **165 / 16× at 165** |
+| XL | 3000 | 162 / 7.4× at 50 | **165 / 10.6× at 120** | 165 / 9.1× at 59 | **165 / 15.5× at 163** |
+| XXL | 1000 | 165 / 15.6× at 66 | **165 / 16× at 159** | 165 / 15.9× at 74 | **164 / 16× at 165** |
+| XXL | 3000 | 130 (p95 12 ms) / 6.8× at 48 | **165 / 14.7× at 142** | 134 / 6.1× at 54 | **165 / 16× at 149** |
+
+## ×4 CPU throttle (phone proxy)
+
+**Caveat:** Chrome applies `Emulation.setCPUThrottlingRate` to pages only ("Operation is only supported for pages, not workers"), so in the after column the page is throttled but the worker is not. The fps columns are a fair phone proxy for the page. The worker's sim rate under throttle is **estimated** from the sim's own cost in Node (below), not measured.
+
+| map | ants | before S: 1× fps / 16× rate at fps | after S: 1× fps / fps at 16× | before U | after U |
+|---|---|---|---|---|---|
+| XL | 1000 | 61 / 3.5× at 33 | **107 / 62** | 57 / 4× at 36 | **90 / 73** |
+| XL | 3000 | 25 / 1× at 20 | **35 / 30** | 29 / 1.2× at 26 | **50 / 36** |
+| XXL | 1000 | (not recorded) | **58 / 37** | 29 / 2.4× at 24 | **64 / 46** |
+| XXL | 3000 | 22 / 1× at 21 | **29 / 20** | 21 / 1× at 21 | **40 / 31** |
+
+**Sim cost in the worker** (Node, 1×, `node perf_sim.js ..\.. --cases XL:1000,XL:3000,XXL:1000,XXL:3000`), and what a core 4× slower could run if the worker has it to itself (33.3 ms of sim per real second at 1× ÷ 4×cost):
+
+| map | ants (surface) | ms/tick | est. sim rate at ×4 slower |
+|---|---|---|---|
+| XL | 1003 (132) | 1.52 | about 5.5× |
+| XL | 3001 (1241) | 3.25 | about 2.6× |
+| XXL | 1003 (129) | 1.56 | about 5.3× |
+| XXL | 3004 (1326) | 3.62 | about 2.3× |
+
+Before, the sim and the render shared one thread, and both throttled cases at 3000 ants ran at 1×. The per-tick cost at 3000 ants is about the same as phase 1's (XL-256 3.55 ms). Pheromones got 2–3× cheaper (active blocks, home+food in one sweep), but the colonies are not the same: on XL/XXL, ants now cover more cells per second and more of them are out on the surface (1326 vs 821). Ant updates (about 0.45 µs per ant per tick) are now the largest cost.
+
+## What changed, step by step (golden hashes identical after every step)
+
+1. **Render**: a persistent terrain canvas per view, updated from changed cells at ≤10 Hz; pheromone/water overlays as their own byte layers at ≤10 Hz; sprites culled to the camera; the food sprite list kept incrementally instead of a full-cell scan every frame.
+2. **Sim**: pheromones diffuse only over active 16×16 blocks (bit-identical), and home+food share one sweep; the `tryAphid` `aphids[-1]` lookup fixed; one spatial grid (3×3 cells, typed linked lists) for fights and spider searches; per-tick allocations removed in the hot paths. Typed-array ant storage was not done: ant updates are branchy per-role logic, and the worker already took the sim off the render thread.
+3. **Worker**: see the README ("The worker").
+4. **Big maps**: XL/XXL in the picker, the minimap, the colony scale `popB` (XL 1.5, XXL 2, exactly 1 on S/M/L), and compressed save slots.
+
+**Save size**: an XXL colony of 2003 ants is 8.5 MB as a raw snapshot (IndexedDB used to store about that) and 1.96 MB as a gzip-packed slot; packing takes about 70 ms in the worker.
+
+**Big-map colonies** (plain Node, balanced preset, food 50%, 60 sim-minutes): XL about 1,000 and XXL 2,500–3,000 ants, steady. Before (B forced to 1), XL and XXL colonies starved within 15–20 minutes. The causes, in order: foragers spent their lives in the 4× longer tunnels; too little food near the nest; a midden that could never be dug large enough, so disease took over above 1,000 ants; then the brood cap.

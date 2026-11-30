@@ -2,7 +2,7 @@
 import {ABS,G,S} from '../config.js';
 import {chT} from './colony.js';
 import {bypass} from './dig.js';
-import {sim} from './state.js';
+import {popB,sim} from './state.js';
 import {dexp,INF} from '../util/math.js';
 /* ===================== underground navigation ===================== */
 /* reuses the previous field's buffer and one shared queue: rebuilding fields used to allocate ~200 KB per pass on big maps */
@@ -15,6 +15,8 @@ function bfs(seeds,out){
 }
 const roleCells=r=>{const a=[];for(const ch of sim.CH)if(ch.role===r)for(const i of ch.cells)a.push(i);return a};
 export const capOf=r=>{let n=0;for(const ch of sim.CH)if(ch.role===r)n+=ch.cells.length;return n};
+/* how much refuse the middens hold: 2 per cell (v1.4: times popB^2 on big maps, whose colonies die by the thousand) */
+export const midCap=()=>capOf('midden')*2*popB()**2;
 export const nurseries=()=>{const r=[];sim.CH.forEach((h,i)=>{if(h.role==='nursery'&&h.cells.length>=4)r.push(i)});return r};
 export const needsMove=b=>{
   if(b.carried||b.ch===sim.col.pref)return false;
@@ -41,18 +43,61 @@ export function buildFields(){
   sim.dirty=false;sim.lastBuild=sim.simT;
   if(sim.col.checkBypass){sim.col.checkBypass=false;bypass()}
 }
-function diffuse(a,d,f){
-  for(let y=1;y<sim.H-1;y++){let i=y*sim.W+1;for(let x=1;x<sim.W-1;x++,i++){if(sim.rock[i]){sim.tmp[i]=0;continue}const v=(a[i]*(1-d)+(a[i-1]+a[i+1]+a[i-sim.W]+a[i+sim.W])*d*.25)*f;sim.tmp[i]=v<1e-4?0:v}}
-  for(let x=0;x<sim.W;x++){sim.tmp[x]=0;sim.tmp[sim.N-sim.W+x]=0}for(let y=0;y<sim.H;y++){sim.tmp[y*sim.W]=0;sim.tmp[y*sim.W+sim.W-1]=0}
-  a.set(sim.tmp);
+/* v1.4: scent is only worked on where there is any. The grid is cut into 16x16 blocks. A block is worked on when it held
+   scent after the last pass or was written since (scented(): ants, rivals, fights, alarms mark the block of every cell
+   they add scent to), and so are its 8 neighbours, because scent spreads one cell per pass. Every cell left out holds 0
+   and would come out of the full pass as exactly 0, so the result is bit-identical to diffusing the whole grid. */
+const BS=16,BSH=4;
+let bw=0,bh=0,pw=null,dil=null,blist=null,refs=null;const act={};
+export function scented(i){if(pw)pw[((((i/sim.W)|0)>>BSH)*bw)+((i%sim.W)>>BSH)]=1}
+function pherInit(){
+  bw=Math.ceil(sim.W/BS);bh=Math.ceil(sim.H/BS);const nb=bw*bh;pw=new Uint8Array(nb);dil=new Uint8Array(nb);blist=new Int32Array(nb);
+  refs={};for(const k of ['home','food','alarm','rHome','rFood','rAlarm']){refs[k]=sim[k];act[k]=new Uint8Array(nb).fill(1)}   // a new colony or a load: everything once
 }
-function evap(a,f){for(let i=0;i<sim.N;i++){const v=a[i];if(v)a[i]=v<1e-3?0:v*f}}
+/* the blocks to work on for one grid: active or written, plus their neighbours; returns how many (in blist) */
+function blocks(has,has2){
+  dil.fill(0);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const b=by*bw+bx;if(!has[b]&&!pw[b]&&!(has2&&has2[b]))continue;
+    for(let y=Math.max(0,by-1);y<=Math.min(bh-1,by+1);y++)for(let x=Math.max(0,bx-1);x<=Math.min(bw-1,bx+1);x++)dil[y*bw+x]=1}
+  let n=0;for(let b=0;b<bw*bh;b++)if(dil[b])blist[n++]=b;return n;
+}
+let tmp2=null;
+/* diffuses one grid, or two with the same rate in one sweep (home and food): cells are computed exactly as one at a time */
+function diffuse(a,f,b,fb,d,hasA,hasB){
+  const W=sim.W,H=sim.H,tmp=sim.tmp,rock=sim.rock,two=!!b,dd=1-d;
+  if(two&&(!tmp2||tmp2.length!==sim.N))tmp2=new Float32Array(sim.N);
+  const t2=tmp2,n=blocks(hasA,hasB);
+  for(let q=0;q<n;q++){
+    const k=blist[q],x0=(k%bw)*BS,y0=((k/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS),xa=Math.max(x0,1),xb=Math.min(x1,W-1);let nzA=0,nzB=0;
+    for(let y=y0;y<y1;y++){const r=y*W;
+      if(y===0||y===H-1){for(let i=r+x0;i<r+x1;i++){tmp[i]=0;if(two)t2[i]=0}continue}
+      if(x0===0){tmp[r]=0;if(two)t2[r]=0}
+      if(x1===W){tmp[r+W-1]=0;if(two)t2[r+W-1]=0}
+      for(let i=r+xa,e=r+xb;i<e;i++){
+        if(rock[i]){tmp[i]=0;if(two)t2[i]=0;continue}
+        const v=(a[i]*dd+(a[i-1]+a[i+1]+a[i-W]+a[i+W])*d*.25)*f;if(v<1e-4)tmp[i]=0;else{tmp[i]=v;nzA=1}
+        if(two){const u=(b[i]*dd+(b[i-1]+b[i+1]+b[i-W]+b[i+W])*d*.25)*fb;if(u<1e-4)t2[i]=0;else{t2[i]=u;nzB=1}}
+      }}
+    hasA[k]=nzA;if(two)hasB[k]=nzB;
+  }
+  for(let q=0;q<n;q++){const k=blist[q],x0=(k%bw)*BS,y0=((k/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);
+    for(let y=y0;y<y1;y++){const i=y*W;a.set(tmp.subarray(i+x0,i+x1),i+x0);if(two)b.set(t2.subarray(i+x0,i+x1),i+x0)}}
+}
+function evap(a,f,has){
+  const W=sim.W,H=sim.H,n=blocks(has);
+  for(let q=0;q<n;q++){
+    const b=blist[q],x0=(b%bw)*BS,y0=((b/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);let nz=0;
+    for(let y=y0;y<y1;y++)for(let i=y*W+x0,e=y*W+x1;i<e;i++){const v=a[i];if(v){if(v<1e-3)a[i]=0;else{a[i]=v*f;nz=1}}}
+    has[b]=nz;
+  }
+}
 export function pher(dt){
+  if(!refs||bw!==Math.ceil(sim.W/BS)||bh!==Math.ceil(sim.H/BS)||refs.home!==sim.home||refs.food!==sim.food||refs.alarm!==sim.alarm||refs.rHome!==sim.rHome||refs.rFood!==sim.rFood||refs.rAlarm!==sim.rAlarm)pherInit();
   const e=.006+(S.decay/100)**2*.3,w=sim.col.rain*1.2;
-  diffuse(sim.home,.06,dexp(-(e+w)*dt));
-  diffuse(sim.food,.06,dexp(-(e*1.2+w)*dt));
-  diffuse(sim.alarm,.3,dexp(-(1.1+w)*dt));
-  evap(sim.rHome,dexp(-(e+w)*dt));evap(sim.rFood,dexp(-(e*1.2+w)*dt));evap(sim.rAlarm,dexp(-(1.4+w)*dt));
+  diffuse(sim.home,dexp(-(e+w)*dt),sim.food,dexp(-(e*1.2+w)*dt),.06,act.home,act.food);
+  diffuse(sim.alarm,dexp(-(1.1+w)*dt),null,0,.3,act.alarm,null);
+  evap(sim.rHome,dexp(-(e+w)*dt),act.rHome);evap(sim.rFood,dexp(-(e*1.2+w)*dt),act.rFood);evap(sim.rAlarm,dexp(-(1.4+w)*dt),act.rAlarm);
+  pw.fill(0);
 }
 export function waterStep(dt){
   const m=1-S.moist/100*.7;let fl=0;
@@ -70,4 +115,4 @@ export function waterStep(dt){
   }
   sim.col.flood=fl;
 }
-export function burstAlarm(x,y,r,amt){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const d=Math.hypot(xx-x,yy-y);if(d<=r)sim.alarm[yy*sim.W+xx]+=amt*(1-d/(r+1))}}
+export function burstAlarm(x,y,r,amt){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const d=Math.hypot(xx-x,yy-y);if(d<=r){sim.alarm[yy*sim.W+xx]+=amt*(1-d/(r+1));scented(yy*sim.W+xx)}}}

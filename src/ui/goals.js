@@ -2,7 +2,9 @@
 import {AudioManager} from '../audio.js';
 import {CQ,S,saveS} from '../config.js';
 import {GOALS,goalsDone,goalsNext,goalsState} from '../sim/goals.js';
-import {logEvent,sim} from '../sim/state.js';
+import {popB,sim} from '../sim/state.js';
+import {log as logEvent,summary} from '../bridge.js';
+const wEnt=()=>(summary()||{}).wEnt||0,antsN=()=>(summary()||{}).n||0;
 import {$,cv,esc} from './dom.js';
 import {buzz,setSpeed,toast} from './hud.js';
 import {insp} from './inspector.js';
@@ -45,16 +47,16 @@ function noteCard(o){
   el.addEventListener('click',()=>{kill();if(o.tap)o.tap()});
   box.append(el);setTimeout(kill,o.ms||6000);return el;
 }
-const hungryAnts=()=>{let n=0;for(const a of sim.ants)if(a.role!=='queen'&&a.role!=='alate'&&a.energy<.2)n++;return n};
+const hungryAnts=()=>(summary()||{}).hungry||0;
 const crackCh=()=>sim.CH.find(h=>h.stress>.3);
 export const ALERTS=[
   {id:'outbreak',sev:2,cd:240,on:c=>c.outbreak,off:c=>!c.outbreak,title:'Disease outbreak',
     sub:()=>`${Math.round(sim.col.disease*100)}% of the nest is sick. Corpses left lying and an overfull midden spread it.`},
-  {id:'flood',sev:2,cd:180,log:1,on:c=>c.flood>=6||(!c.plugged&&sim.water[sim.entI]>.5),off:c=>c.flood<2&&sim.water[sim.entI]<.1,title:'The nest is flooding',
+  {id:'flood',sev:2,cd:180,log:1,on:c=>c.flood>=6||(!c.plugged&&wEnt()>.5),off:c=>c.flood<2&&wEnt()<.1,title:'The nest is flooding',
     sub:()=>'Rain is pouring down the entrance shaft. Brood left lying in water drowns.'},
   {id:'starve',sev:2,cd:180,log:1,on:c=>c.food<1&&hungryAnts()>=3,off:c=>c.food>5,title:'The colony is starving',
     sub:()=>'The granary is empty and workers are weakening. Drop seeds or berries near the nest.'},
-  {id:'queen',sev:2,cd:300,log:1,on:c=>c.season!=='Winter'&&sim.ants.length>=10&&sim.simT-glEggT>60&&sim.brood.length<63*sim.SC,off:()=>sim.brood.some(b=>b.stage===0),title:'The queen has stopped laying',
+  {id:'queen',sev:2,cd:300,log:1,on:c=>c.season!=='Winter'&&antsN()>=10&&sim.simT-glEggT>60&&sim.brood.length<63*sim.SC*popB()**2,off:()=>!!(summary()||{}).eggs,title:'The queen has stopped laying',
     sub:()=>{const q=sim.col.queen;return q.energy<=.15?'She is exhausted: nurses need food in the granary to feed her.':sim.col.food<=2?'The food stores are empty, so she can’t lay.':sim.col.disease>.5?'Disease is sapping her strength.':sim.cham[q.cy*sim.W+q.cx]!==CQ?'She has been driven out of the Queen chamber.':'The colony can’t support more brood right now.'}},
   {id:'crack',sev:2,cd:240,log:1,on:()=>!!crackCh(),off:()=>!sim.CH.some(h=>h.stress>.15),title:'A ceiling is cracking',
     sub:()=>{const h=crackCh();return `${h&&h.name?h.name+': w':'W'}ide rooms in dry soil fall in. Rain or a Rainburst dampens the soil; roots hold it up.`}},
@@ -68,7 +70,7 @@ export const ALERTS=[
     sub:()=>'Keep the soil damp and the midden from overflowing.'}
 ];
 export function checkAlerts(){
-  if(sim.brood.some(b=>b.stage===0))glEggT=sim.simT;
+  if((summary()||{}).eggs)glEggT=sim.simT;
   const now=performance.now();
   for(const a of ALERTS){
     const st=glAl[a.id]||(glAl[a.id]={on:false,t:-1e9,r:-1e9});

@@ -110,6 +110,11 @@ select{font:500 16px var(--px);color:var(--ink);background:var(--frame2);border:
 .seg3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}
 .seg3 button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:52px}
 .seg3 small{font:12px system-ui,sans-serif;opacity:.8}
+.segMap{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:10px}
+.segMap button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:0 2px;font-size:14px}
+.segMap small{font:11px system-ui,sans-serif;opacity:.8}
+#mini{position:absolute;right:10px;bottom:62px;z-index:2;border:2px solid var(--edge);border-radius:6px;background:#1b120c;touch-action:none;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#mini[hidden]{display:none}
 .seg{display:grid;gap:6px}
 #hudIcons{position:absolute;top:76px;right:10px;z-index:2;display:flex;gap:6px}
 #hudIcons[hidden]{display:none}
@@ -247,6 +252,7 @@ body.photo #stage{border-bottom:0}
       </div>
     </div>
     <div id="legend"><span><i style="background:#46a0ff"></i>Home</span><span><i style="background:#ffce40"></i>Food</span><span><i style="background:#ff4030"></i>Alarm</span><span><i style="background:#b07cff"></i>Rival</span></div>
+    <canvas id="mini" hidden aria-label="Minimap: tap to move the view there"></canvas>
     <div id="hudSpeed">
       <div id="speedBar" role="group" aria-label="Simulation speed" hidden><button data-v="0">Pause</button><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button><button data-v="16">16×</button></div>
       <button id="speedBtn" aria-expanded="false" aria-controls="speedBar" aria-label="Simulation speed">1×</button>
@@ -291,7 +297,7 @@ body.photo #stage{border-bottom:0}
       <div class="lab2">Sim speed</div>
       <div class="seg seg6" id="speed"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button><button data-v="16">16×</button></div>
       <div class="lab2">Map size <span class="note" id="mapNote">changing it founds a new colony</span></div>
-      <div class="seg seg3" id="mapSeg"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button></div>
+      <div class="seg segMap" id="mapSeg"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button><button data-v="XL">XL<small>Meadow</small></button><button data-v="XXL">XXL<small>Woodland</small></button></div>
       <div class="lab2">Season</div>
       <div class="seg seg5" id="seasonSeg"><button data-v="auto">Auto</button><button data-v="Spring">Spring</button><button data-v="Summer">Summer</button><button data-v="Autumn">Autumn</button><button data-v="Winter">Winter</button></div>
       <div class="lab2">Predators <span class="note">wolf spiders and antlion pits</span></div>
@@ -349,7 +355,7 @@ body.photo #stage{border-bottom:0}
       <label class="lab2" for="newName">Name</label>
       <input id="newName" class="txt" maxlength="28" autocomplete="off">
       <div class="lab2">Map size</div>
-      <div class="seg seg3" id="newMap"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button></div>
+      <div class="seg segMap" id="newMap"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button><button data-v="XL">XL<small>Meadow</small></button><button data-v="XXL">XXL<small>Woodland</small></button></div>
       <div class="lab2">Species</div>
       <div class="seg seg3" id="newSpecies"></div>
       <div class="lab2">Biome</div>

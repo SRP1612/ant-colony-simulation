@@ -5,8 +5,10 @@ import {BIO,sim} from '../sim/state.js';
 import {clamp,mix} from '../util/math.js';
 export let terr;
 export let uterr;
-export let offS,octS,imgS,offU,octU,imgU;
+/* bumped whenever the colour buffers are rebuilt (new colony, load, new art pack): the map layers then repaint in full */
+export let paintVersion=0;
 export function paintSurface(){
+  paintVersion++;
   const T=SpriteManager.tiles,mo=BIO().moss;
   for(let i=0;i<sim.N;i++){
     const a=sim.tA[i],b=sim.tB[i],v=sim.tV[i];let c;
@@ -15,10 +17,7 @@ export function paintSurface(){
     terr[i*3]=c[0]*v;terr[i*3+1]=c[1]*v;terr[i*3+2]=c[2]*v;
   }
 }
-export function paintUnder(){for(let i=G*sim.W;i<sim.N;i++){const s=sim.soil[i];if(s>=1&&s<=4)paintCell(i)}}
+export function paintUnder(){paintVersion++;for(let i=G*sim.W;i<sim.N;i++){const s=sim.soil[i];if(s>=1&&s<=4)paintCell(i)}}
 export function paintCell(i){const T=SpriteManager.tiles,c=T.strata[sim.soil[i]],v=sim.uV[i];if(sim.roots&&sim.roots[i]===2){const r=T.rock,t=(i/sim.W|0)%2?.55:.42;uterr[i*3]=mix(c[0],r[0],t)*v*.85;uterr[i*3+1]=mix(c[1],r[1],t)*v*.85;uterr[i*3+2]=mix(c[2],r[2],t)*v*.85;return}uterr[i*3]=c[0]*v;uterr[i*3+1]=c[1]*v;uterr[i*3+2]=c[2]*v}   // rubble pillars read as packed grey stone
 export function allocPaint(){terr=new Uint8ClampedArray(sim.N*3);uterr=new Uint8ClampedArray(sim.N*3)}
-export function makeOffscreen(){
-  offS=document.createElement('canvas');offS.width=sim.W;offS.height=sim.H;octS=offS.getContext('2d');imgS=octS.createImageData(sim.W,sim.H);
-  offU=document.createElement('canvas');offU.width=sim.W;offU.height=sim.H;octU=offU.getContext('2d');imgU=octU.createImageData(sim.W,sim.H);
-}
+export function makeOffscreen(){paintVersion++}

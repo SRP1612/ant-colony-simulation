@@ -9,9 +9,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   const br=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:'new',args:['--autoplay-policy=no-user-gesture-required','--no-first-run']});
   const out={};
   br.on('disconnected',()=>console.error('BROWSER DISCONNECTED'));
-  const run=async(name,fn)=>{console.error('start',name,new Date().toLocaleTimeString());let pg;try{pg=await br.newPage()}catch(e){console.error('newPage retry:',e.message);await new Promise(r=>setTimeout(r,1000));pg=await br.newPage()}pg.on('error',e=>console.error('PAGE CRASH',name,e.message));await pg.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  const run=async(name,fn,qs='',throttle=1)=>{console.error('start',name,new Date().toLocaleTimeString());let pg;try{pg=await br.newPage()}catch(e){console.error('newPage retry:',e.message);await new Promise(r=>setTimeout(r,1000));pg=await br.newPage()}pg.on('error',e=>console.error('PAGE CRASH',name,e.message));await pg.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
     const errs=[];pg.on('pageerror',e=>errs.push('pageerror: '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
-    await pg.goto(`http://localhost:${port}/index.html`,{waitUntil:'load'});await new Promise(r=>setTimeout(r,1500));
+    if(throttle>1){const cdp=await pg.target().createCDPSession();await cdp.send('Emulation.setCPUThrottlingRate',{rate:throttle})}
+    await pg.goto(`http://localhost:${port}/index.html${qs}`,{waitUntil:'load'});await new Promise(r=>setTimeout(r,1500));
     let res;try{res=await fn(pg)}catch(e){res={harnessError:e.message}}
     out[name]={...res,errors:errs.slice(0,12)};await pg.close()};
 
@@ -144,6 +145,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   await run('shots',async pg=>{const A='window.antsim';await pg.evaluate(()=>{for(let i=0;i<1800*2;i++)window.antsim.tick(1/30)});await new Promise(r=>setTimeout(r,800));
     await pg.screenshot({path:path.join(__dirname,'shot_surface.png')});await pg.evaluate(()=>window.antsim.setView('U'));await new Promise(r=>setTimeout(r,1200));
     await pg.screenshot({path:path.join(__dirname,'shot_under.png')});return{ok:true}});
+
+  // 5. v1.4 scale: big maps and big colonies with the sim in its worker (?worker=1), at 1x and 16x on both views,
+  //    unthrottled and at 4x CPU throttle (a mid-range phone); see perf_scale.js and handoff/perf_baseline.md
+  const PS=require('./perf_scale.js');
+  for(const thr of quick?[1]:[1,4])for(const c of quick?PS.CASES.slice(-1):PS.CASES)
+    await run(`scale_${c.map}_${c.n}${thr>1?'_x'+thr:''}`,async pg=>{
+      if(await pg.evaluate(()=>{const c=document.querySelector('#coach');return!!(c&&!c.hidden&&c.offsetParent)}))await pg.tap('#coachSkip');
+      const r=await PS.runCase(pg,c);const v=r.views;
+      return{worker:r.worker,ants:r.ants,W:r.W,H:r.H,fps1x:{S:v.S.x1.fps,U:v.U.x1.fps},simRate16x:{S:v.S.x16.simRate,U:v.U.x16.simRate},fps16x:{S:v.S.x16.fps,U:v.U.x16.fps},ok:r.worker&&r.ants>=c.n*.95};
+    },'?worker=1',thr);
 
   console.log(JSON.stringify(out,null,1));await br.close();srv.close();
 })();

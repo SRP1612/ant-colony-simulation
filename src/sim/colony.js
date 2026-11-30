@@ -4,22 +4,26 @@ import {brainU,die,mkAnt,uMove,updS} from './ants.js';
 import {encounters} from './combat.js';
 import {aphidTick,beetleTick,spawnPasture,wormTick} from './creatures.js';
 import {assignRole,findWiden,neededRole,planDig,setRole,stability} from './dig.js';
-import {buildFields,burstAlarm,capOf,nurseries,pher,waterStep} from './fields.js';
+import {resetGrid} from './grid.js';
+import {buildFields,burstAlarm,capOf,midCap,nurseries,pher,waterStep} from './fields.js';
 import {goalsTick} from './goals.js';
 import {hooks} from './hooks.js';
 import {contentInit,predatorTick} from './predators.js';
 import {launchRaid,rivalDefaults,rivalTick} from './rival.js';
-import {BIO,logEvent,sim,SPC} from './state.js';
+import {BIO,logEvent,popB,sim,SPC} from './state.js';
 import {clamp,dcos,dexp,dsin,mix,PI,TAU} from '../util/math.js';
 import {freshSeed,rnd,seedRnd} from '../util/rng.js';
 import {genSurface,genUnder,growRoot,pickCell,spawnFood,spawnLeaf} from '../world/terrain.js';
 export function colDefaults(){return{species:'harvester',biome:'forest',leaf:0,leafIn:0,garden:1,gardenMade:0,wither:false,leafCells:0,soilM:.3,
   roots:0,rootTips:[],rootT:2,honeyT:20,stabT:3,collapses:0,worms:0,wormT:30,wormsSeen:0,raidT:200,lastRaid:-999,raidsOut:0,raid:null,loot:0,raidKills:0,stolen:0,heat:false,heatLogged:false,
   /* v1.3 predators */spiders:0,spidersDriven:0,spidersSeen:0,spiderKills:0,spiderCD:60,pitCatches:0,pitEscapes:0,pitsFilled:0,webbed:0}}
+/* v1.4: on big maps the queen lays faster while food is stored (up to popB^3: 3.4x on XL, 8x on XXL), so a hungry
+   colony isn't outrun by its own brood; exactly 1 on Small, Medium and Large */
+const layBoost=()=>{const B=popB();return B>1?1+(B**3-1)*clamp((sim.col.food-20)/(60*B),0,1):1};
 export function init(pk,o={}){
   const PR=PRESETS[pk]||PRESETS.balanced;
   const sp=SPECIES[o.species]?o.species:sim.col&&SPECIES[sim.col.species]?sim.col.species:'harvester',bi=BIOMES[o.biome]?o.biome:sim.col&&BIOMES[sim.col.biome]?sim.col.biome:'forest';
-  const seed=Number.isFinite(o.seed)?o.seed>>>0:freshSeed();seedRnd(seed);   // o.seed replays a colony exactly (golden-run test); else a fresh one
+  const seed=Number.isFinite(o.seed)?o.seed>>>0:freshSeed();seedRnd(seed);resetGrid();   // o.seed replays a colony exactly (golden-run test); else a fresh one
   hooks.look(sp,bi);
   const asp=o.aspect>0?o.aspect:hooks.aspect();   // o.aspect: tests fix the map shape
   sim.W=MAPS[S.map].w;sim.SC=sim.W/64;sim.H=clamp(Math.round(sim.W*asp),Math.round(sim.W*1.25),Math.round(sim.W*2.1));sim.N=sim.W*sim.H;sim.NB4=[1,-1,sim.W,-sim.W];
@@ -31,8 +35,8 @@ export function init(pk,o={}){
   hooks.alloc();   // the page's terrain colour buffers
   sim.CH=[];sim.brood=[];sim.corpses=[];sim.ants=[];sim.rivals=[];sim.fights=[];sim.sdec=[];sim.fields={};sim.digPlan=[];sim.digT=-1;sim.digCh=-1;sim.dirty=true;sim.lastBuild=-9;sim.simT=0;sim.nid=1;sim.allocT=0;sim.tickN=0;
   sim.wormE=null;sim.glAcc=0;   // left over from the previous colony, they made a seeded colony depend on what ran before it
-  sim.rival={x:Math.round(sim.W*.84),y:Math.max(5,Math.round(sim.H*.11)),pop:Math.round(22*sim.SC),cap:Math.round(34*sim.SC),food:15,spawnT:2,skirm:0,lostP:0,lostR:0,deadT:0,refounds:0,...rivalDefaults()};
-  sim.col={food:Math.round(40*Math.sqrt(sim.SC)),foodIn:0,midden:2,disease:0,plugged:false,plugP:0,rain:0,shower:null,burst:0,wantPlug:false,temp:24,light:1,pref:CBS,
+  sim.rival={x:Math.round(sim.W*.84),y:Math.max(5,Math.round(sim.H*.11)),pop:Math.round(22*sim.SC),cap:Math.round(34*sim.SC*popB()),food:15,spawnT:2,skirm:0,lostP:0,lostR:0,deadT:0,refounds:0,...rivalDefaults()};
+  sim.col={food:Math.round(40*Math.sqrt(sim.SC)*popB()),foodIn:0,midden:2,disease:0,plugged:false,plugP:0,rain:0,shower:null,burst:0,wantPlug:false,temp:24,light:1,pref:CBS,
     tunnels:6,mound:0,lay:3,deaths:0,born:0,wet:0,dryT:0,uAnts:0,air:1,needDig:false,planCD:0,queen:null,floodT:0,feeder:0,feedT:0,fed:0,threat:false,
     preset:PRESETS[pk]?pk:'balanced',scenario:PR.name,popMark:50,outbreak:false,
     yearT:YEAR*PR.start,season:'',protein:0,beetles:0,beetleEnc:0,alatesFlown:0,alatesMade:0,alatesWait:0,lastRainHi:-99,lastFlightT:-99,widened:0,widenT:8,
@@ -41,11 +45,12 @@ export function init(pk,o={}){
   genSurface();genUnder();
   sim.col.queen=mkAnt('queen','queen',sim.CH[CQ].cx|0,sim.CH[CQ].cy|0,0);
   if(sim.soil[sim.col.queen.cy*sim.W+sim.col.queen.cx]!==0){const j=pickCell(CQ);sim.col.queen.cx=sim.col.queen.tx=j%sim.W;sim.col.queen.cy=sim.col.queen.ty=(j/sim.W)|0;sim.col.queen.x=sim.col.queen.cx+.5;sim.col.queen.y=sim.col.queen.cy+.5}
-  for(let k=0;k<36;k++){const c=[CGR,CBS,CQ,CBD][k%4],j=pickCell(c);mkAnt('forager','minor',j%sim.W,(j/sim.W)|0,rnd()*360)}
+  const PB=popB();   // v1.4: 1 on S/M/L; a big map's founding colony is bigger and starts with more food in reach
+  for(let k=0,n=Math.round(36*PB);k<n;k++){const c=[CGR,CBS,CQ,CBD][k%4],j=pickCell(c);mkAnt('forager','minor',j%sim.W,(j/sim.W)|0,rnd()*360)}
   for(let k=0,n=sp==='fire'?Math.max(PR.soldiers,7):PR.soldiers;k<n;k++){const j=pickCell(CGR);mkAnt('soldier','major',j%sim.W,(j/sim.W)|0,rnd()*300)}
   for(let k=0;k<15;k++){const st=k<5?0:k<11?1:2,c=st?CBS:CQ,j=pickCell(c);sim.brood.push({x:j%sim.W,y:(j/sim.W)|0,stage:st,t:rnd()*10,ch:c,carried:false,wet:0,starve:0})}
   for(let k=0;k<28;k++){const a=rnd()*TAU,d=2+rnd()*3,j=Math.round(sim.ey+dsin(a)*d)*sim.W+Math.round(sim.ex+dcos(a)*d);sim.mound[j]+=1;sim.col.mound++}
-  for(let k=0,n=Math.round(5*sim.SC*sim.SC*PR.food);k<n;k++)spawnFood(k<3+sim.SC*2); // a few patches within reach of the nest so big maps don't starve early
+  for(let k=0,n=Math.round(5*sim.SC*sim.SC*PR.food);k<n;k++)spawnFood(k<(3+sim.SC*2)*PB); // a few patches within reach of the nest so big maps don't starve early
   for(let k=0,n=Math.round((2*sim.SC*sim.SC+1)*PR.pastures*Math.min(1.6,BIO().aphid+.3));k<n;k++)spawnPasture();
   for(let k=0,n=Math.round((sp==='leafcutter'?6:2)*sim.SC*sim.SC*Math.max(.5,BIO().leaf));k<n;k++)spawnLeaf(sp==='leafcutter'&&k<4+sim.SC*2);
   contentInit();   // v1.3: spiders, antlion pits, webs
@@ -103,10 +108,10 @@ function colony(dt){
   if(founding)q.energy=Math.min(1,q.energy+dt*.004);
   const ff=(founding?Math.max(.5,clamp(sim.col.food/25,0,1)):clamp(sim.col.food/25,0,1))*(1-sim.col.disease*.7)*(q.energy>.15?1:0);
   sim.col.protein*=dexp(-dt*.012);
-  if((sim.col.food>2||founding)&&ff>.1&&sim.brood.length<70*sim.SC&&sim.cham[qc]===CQ){
+  if((sim.col.food>2||founding)&&ff>.1&&sim.brood.length<70*sim.SC*popB()**2&&sim.cham[qc]===CQ){
     sim.col.lay-=dt*ff*(sim.col.season==='Winter'?.15:1)*(1+Math.min(1.5,sim.col.protein/8));   // protein from prey boosts laying
     if(sim.col.lay<=0){
-      sim.col.lay=4.5/Math.pow(sim.SC,.6);if(sim.col.food>=.4)sim.col.food-=.4;else q.energy-=.03;
+      sim.col.lay=4.5/Math.pow(sim.SC,.6)/layBoost();if(sim.col.food>=.4)sim.col.food-=.4;else q.energy-=.03;
       const al=(sim.col.season==='Summer'||sim.col.season==='Spring')&&sim.ants.length>=90&&sim.col.food>=100&&sim.col.alatesMade<Math.round(6*sim.SC)&&rnd()<.3;if(al)sim.col.alatesMade++;
       sim.brood.push({x:q.cx,y:q.cy,stage:0,t:0,ch:CQ,carried:false,wet:0,starve:0,alate:al});sim.dirty=true;hooks.audio.play('lay',{x:q.cx+.5,y:q.cy+.5,L:'U'});
     }
@@ -122,10 +127,10 @@ function colony(dt){
     else if(b.stage===2&&b.t>16&&!b.carried){b.dead=true;sim.brood.splice(k,1);if(b.alate){const a=mkAnt('alate','alate',b.x,b.y,0);a.life=1e9;a.energy=1}else{const maj=rnd()<SPC().sold;mkAnt(maj?'soldier':'nurse',maj?'major':'minor',b.x,b.y,0)}sim.col.born++;sim.dirty=true;hooks.audio.play('hatch',{x:b.x+.5,y:b.y+.5,L:'U'})}
   }
   let neglected=0;for(const c of sim.corpses)if(sim.simT-c.t>25)neglected++;
-  const capM=capOf('midden')*2;
-  sim.col.midden=Math.max(0,sim.col.midden-dt*sim.col.midden*.0015*(sim.col.biome==='jungle'?1.3:sim.col.biome==='desert'?.6:1));   // old refuse slowly composts away
+  const capM=midCap();
+  sim.col.midden=Math.max(0,sim.col.midden-dt*sim.col.midden*.0015*popB()**2*(sim.col.biome==='jungle'?1.3:sim.col.biome==='desert'?.6:1));   // old refuse slowly composts away (v1.4: faster on big maps, where thousands of ants die every few minutes)
   sim.col.disease=clamp(sim.col.disease+dt*((neglected*.0006+(sim.col.midden>capM?.006:0))*BIO().dis-.0025),0,1);
-  if(sim.ants.length>=sim.col.popMark+50){sim.col.popMark+=50;logEvent(`Population passed ${sim.col.popMark}`)}
+  {const st=sim.col.popMark<500?50:sim.col.popMark<2000?250:500;if(sim.ants.length>=sim.col.popMark+st){sim.col.popMark+=st;logEvent(`Population passed ${sim.col.popMark}`)}}   // v1.4: bigger steps for big colonies
   if(sim.col.disease>.3&&!sim.col.outbreak){sim.col.outbreak=true;logEvent('Disease outbreak in the nest')}else if(sim.col.disease<.1)sim.col.outbreak=false;
   sim.col.threat=sim.fights.some(f=>sim.simT-f.t<6&&Math.hypot(f.x-sim.ex,f.y-sim.ey)<10*sim.SC);
   if((sim.allocT-=dt)<=0){sim.allocT=3;allocate()}
@@ -180,14 +185,14 @@ export function tick(dt){
   weather(dt);
   const st=S.speed>=8?3:S.speed>=4?2:1;                 // grid systems run less often at high speed, with a matching larger step
   if(sim.tickN%st===0){pher(dt*st);waterStep(dt*st)}
-  if(rnd()<dt*S.foodRate/100*.07*sim.SC*sim.SC*SP.food*B.food)spawnFood();
+  {const pb=popB();if(rnd()<dt*S.foodRate/100*.07*sim.SC*sim.SC*SP.food*B.food*pb*pb)spawnFood(pb>1&&rnd()<.5)}   // v1.4: big maps get more food, half of it within reach of the nest
   if(sim.tickN%300===0){let n=0;for(let i=0;i<sim.N;i++)if(sim.fQ[i]===4&&sim.fAmt[i]>0)n++;sim.col.leafCells=n}
   if(sim.col.leafCells<(sim.col.species==='leafcutter'?90:30)*sim.SC*sim.SC&&rnd()<dt*(sim.col.species==='leafcutter'?.09:.03)*sim.SC*sim.SC*B.leaf*SP.food*(.3+S.foodRate/100))spawnLeaf();
   aphidTick(dt);beetleTick(dt);wormTick(dt);predatorTick(dt);
   colony(dt);
   if(sim.tickN%2===0)encounters();
   rivalTick(dt);
-  sim.nurseIn=new Int16Array(sim.CH.length);let uA=0,aw=0;
+  if(!sim.nurseIn||sim.nurseIn.length!==sim.CH.length)sim.nurseIn=new Int16Array(sim.CH.length);else sim.nurseIn.fill(0);let uA=0,aw=0;   // v1.4: no allocation per tick
   for(let k=sim.ants.length-1;k>=0;k--){
     const a=sim.ants[k];
     if(a.flown){sim.ants.splice(k,1);sim.col.alatesFlown++;continue}

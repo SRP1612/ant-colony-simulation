@@ -1,7 +1,7 @@
 /* The Stats panel: key numbers, the full table, sparklines, telemetry text. */
 import {MAPS,ROMAN,S,YEAR} from '../config.js';
 import {fps} from '../main.js';
-import {capOf} from '../sim/fields.js';
+import {summary} from '../bridge.js';
 import {BIO,sim,SPC} from '../sim/state.js';
 import {$,esc} from './dom.js';
 import {glAl} from './goals.js';
@@ -10,49 +10,48 @@ import {clamp,TAU} from '../util/math.js';
 import {page} from '../view.js';
 function predStats(){
   if(!S.predators)return[['Predators','off (Controls)']];
-  return[['Spiders',`${sim.col.spidersSeen} seen · ${sim.col.spiders} killed · ${sim.col.spidersDriven} driven off · ${sim.col.spiderKills} ants taken${sim.spiders.length?` · ${sim.spiders.length} hunting now`:''}${sim.webs.length?` · ${sim.webs.length} webs (${sim.col.webbed} snags)`:''}`],
-    ['Antlion pits',`${sim.pits.length} on the map · caught ${sim.col.pitCatches} · ${sim.col.pitEscapes} escaped · ${sim.col.pitsFilled} filled in`]];
+  const sm=summary();
+  return[['Spiders',`${sim.col.spidersSeen} seen · ${sim.col.spiders} killed · ${sim.col.spidersDriven} driven off · ${sim.col.spiderKills} ants taken${sm.spiders?` · ${sm.spiders} hunting now`:''}${sm.webs?` · ${sm.webs} webs (${sim.col.webbed} snags)`:''}`],
+    ['Antlion pits',`${sm.pits} on the map · caught ${sim.col.pitCatches} · ${sim.col.pitEscapes} escaped · ${sim.col.pitsFilled} filled in`]];
 }
 /* ===================== stats ===================== */
 export let statsText='';
 export const fmtT=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 export function stats(fps){
-  const c={queen:0,nurse:0,excavator:0,forager:0,scout:0,soldier:0,alate:0};for(const a of sim.ants)c[a.role]++;
-  const bs=[0,0,0];for(const b of sim.brood)bs[b.stage]++;
-  const capG=capOf('granary')*5,capM=capOf('midden')*2,surf=sim.ants.filter(a=>a.L==='S').length,rc=r=>sim.CH.filter(h=>h.role===r&&h.cells.length).length;
+  const sm=summary();if(!sm)return;const c=sm.role,bs=sm.brood,capG=sm.capG,capM=sm.capM,surf=sm.surf,rc=r=>sm.ch[r]||0;
   const lag=!page.paused&&page.simRate<S.speed*.85?` (running at about ${page.simRate.toFixed(1)}×)`:'';
   const rows=[
     ['Colony',activeSlot&&slotMeta[activeSlot]?`${slotMeta[activeSlot].name} · ${sim.col.scenario}`:`unsaved · ${sim.col.scenario}`],
     ['Species',SPC().name],['Biome',BIO().name+(sim.col.heat?' · noon heat, foragers sheltering':'')],
     ['Map',`${MAPS[S.map].name} · ${sim.W}×${sim.H}`],
     ['Season',`${sim.col.season}${S.season==='auto'?` · year ${Math.floor(sim.col.yearT/YEAR)+1}`:' (fixed)'}`],
-    ['Population',`${sim.ants.length} (${surf} on surface)`],
+    ['Population',`${sm.n} (${surf} on surface)`],
     ['Queen',`laying ${sim.col.food>2&&sim.col.queen.energy>.15?'yes':'no'} · energy ${Math.round(sim.col.queen.energy*100)}% · fed by nurses ${sim.col.fed}×`],
     ['Nurses',c.nurse],['Excavators',c.excavator],['Foragers',c.forager],['Scouts',c.scout],['Soldiers',c.soldier],
     ['Food stored',`${sim.col.food.toFixed(1)} / ${capG}`+(sim.col.species==='leafcutter'?` · ${sim.col.leaf.toFixed(1)} leaves`:'')],
     ...(sim.col.species==='leafcutter'?[['Fungus garden',`health ${Math.round(sim.col.garden*100)}%${sim.col.wither?' (withering)':''} · grew ${sim.col.gardenMade.toFixed(0)} food from ${sim.col.leafIn.toFixed(0)} leaves`]]:[]),['Food brought in',sim.col.foodIn.toFixed(0)],
     ['Brood',`${bs[0]} eggs · ${bs[1]} larvae · ${bs[2]} pupae`],
     ['Brood chamber',sim.CH[sim.col.pref].name],
-    ['Tunnels',`${sim.col.tunnels} · ${sim.CH.filter(h=>h.cells.length>=4).length} chambers (${rc('granary')} granary, ${rc('nursery')} nursery, ${rc('midden')} midden${rc('spare')?`, ${rc('spare')} spare`:''})`],
+    ['Tunnels',`${sim.col.tunnels} · ${sm.big} chambers (${rc('granary')} granary, ${rc('nursery')} nursery, ${rc('midden')} midden${rc('spare')?`, ${rc('spare')} spare`:''})`],
     ['Shaft widened',`${sim.col.widened} cells`],
     ['Cave-ins',`${sim.col.bypasses} bypasses dug${sim.col.trapped?` · ${sim.col.trapped} ants were trapped`:''} · ${sim.col.handCarved} cells hand-carved`],
-    ['Digging',sim.digT>=0?'active':'idle'],
-    ['Midden',`${Math.round(sim.col.midden)} / ${capM} · ${sim.corpses.length} uncollected`],
+    ['Digging',sm.digging?'active':'idle'],
+    ['Midden',`${Math.round(sim.col.midden)} / ${capM} · ${sm.corpses} uncollected`],
     ['Disease',`${Math.round(sim.col.disease*100)}%`],
     ['Surface',`${sim.col.temp.toFixed(0)}°C · rain ${Math.round(sim.col.rain*100)}%`],
     ['Entrance',sim.col.plugged?'plugged':sim.col.wantPlug?`plugging ${Math.round(sim.col.plugP*100)}%`:'open'],
     ['Flooded cells',sim.col.flood],
     ['Soil moisture',`${Math.round(sim.col.soilM*100)}%${sim.col.soilM<.15?' · dry: wide ceilings can fall in':''}`],
-    ['Roots',`${sim.col.roots} root cells · ${sim.uFood.filter(u=>u.k==='honeydew').length} honeydew drips`],
-    ['Collapses',`${sim.col.collapses} natural${sim.CH.some(h=>h.stress>.3)?` · ${sim.CH.filter(h=>h.stress>.3).length} ceiling cracking`:''}${sim.digPlan.some(p=>p.rubble)?' · clearing rubble':''}`],
-    ['Worms',`${sim.col.worms} eaten${sim.worms.length?` · ${sim.worms.some(w=>w.exposed)?'one in the tunnels now!':'one burrowing nearby'}`:''}`],
-    ['Rival ants',sim.rival.defeated?`defeated · new rival in ${Math.max(0,Math.ceil(sim.rival.peaceT))} s${sim.rivals.length?` · ${sim.rivals.length} stragglers`:''}`:`${sim.rivals.length} out · colony of ${sim.rival.pop}`],
+    ['Roots',`${sim.col.roots} root cells · ${sm.honey} honeydew drips`],
+    ['Collapses',`${sim.col.collapses} natural${sm.crack?` · ${sm.crack} ceiling cracking`:''}${sm.rubble?' · clearing rubble':''}`],
+    ['Worms',`${sim.col.worms} eaten${sm.worms?` · ${sm.wormIn?'one in the tunnels now!':'one burrowing nearby'}`:''}`],
+    ['Rival ants',sim.rival.defeated?`defeated · new rival in ${Math.max(0,Math.ceil(sim.rival.peaceT))} s${sm.rivals?` · ${sm.rivals} stragglers`:''}`:`${sm.rivals} out · colony of ${sim.rival.pop}`],
     ['Rival strength',sim.rival.defeated?'0':`${Math.round(sim.rival.pop*(.5+sim.rival.morale))} · food ${sim.rival.food.toFixed(0)} · morale ${Math.round(sim.rival.morale*100)}%`],
     ['Raids',`${sim.rival.raids} on you (stole ${sim.col.stolen.toFixed(0)})${sim.rival.raidOn?' · under attack now':''} · ${sim.col.raidsOut} by you (${sim.col.raidKills} kills, looted ${sim.col.loot.toFixed(0)})${sim.col.raid?' · marching now':''} · ${sim.rival.defeats} defeated`],
     ['Rival aggression',`${S.aggr}%`],
     ['Skirmishes',`${sim.rival.skirm} · lost ${sim.rival.lostP} yours / ${sim.rival.lostR} theirs`],
-    ['Aphids',`${sim.aphids.length} in ${sim.pastures.length} pastures · honeydew ${sim.col.honey.toFixed(0)}`],
-    ['Beetles defeated',`${sim.col.beetles}${sim.beetles.length?' · one on the map now':''}`],
+    ['Aphids',`${sm.aphids} in ${sm.pastures} pastures · honeydew ${sim.col.honey.toFixed(0)}`],
+    ['Beetles defeated',`${sim.col.beetles}${sm.beetles?' · one on the map now':''}`],
     ...predStats(),   // v1.3
     ['Protein',sim.col.protein>.5?`laying +${Math.round(Math.min(1.5,sim.col.protein/8)*100)}%`:'none'],
     ['Alates',`${sim.col.alatesWait} waiting · ${sim.col.alatesFlown} flown`],
@@ -63,7 +62,7 @@ export function stats(fps){
   statsText='Ant colony telemetry\n'+rows.map(r=>`${r[0]}: ${String(r[1]).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")}`).join('\n')
     +(sim.events.length?'\nRecent events:\n'+sim.events.slice(-5).map(e=>`${fmtT(e.t)} — ${e.m}`).join('\n'):'');
   if(sim.evDirty){sim.evDirty=false;const ol=$('#evList');ol.textContent='';for(const e of sim.events.slice().reverse()){const li=document.createElement('li'),tm=document.createElement('time');tm.textContent=fmtT(e.t);li.append(tm,document.createTextNode(e.m));ol.append(li)}}
-  $('#statsBtn').textContent=`Stats · ${sim.ants.length} ants · food ${sim.col.food.toFixed(0)}`;
+  $('#statsBtn').textContent=`Stats · ${sm.n} ants · food ${sim.col.food.toFixed(0)}`;
   if(!$('#stats').hidden)drawSparks();
 }
 /* two separate sparklines (different units, so never a shared axis); drag across one to read a value */
@@ -91,14 +90,14 @@ function drawSparks(){
 /* ---- Stats: six key numbers first, each turning red in danger; the full table under More details ---- */
 export function statsKey(){
   if(!sim.col||$('#stats').hidden)return;
-  const bs=[0,0,0];for(const b of sim.brood)bs[b.stage]++;const nb=bs[0]+bs[1]+bs[2];
-  const cap=capOf('granary')*5,surf=sim.ants.reduce((n,a)=>n+(a.L==='S'),0),st=id=>glAl[id]&&glAl[id].on,dis=Math.round(sim.col.disease*100),sm=Math.round(sim.col.soilM*100);
+  const sm=summary();if(!sm)return;const bs=sm.brood,nb=bs[0]+bs[1]+bs[2];
+  const cap=sm.capG,surf=sm.surf,st=id=>glAl[id]&&glAl[id].on,dis=Math.round(sim.col.disease*100),moi=Math.round(sim.col.soilM*100);
   const T=[
-    ['Ants',sim.ants.length,`${surf} outside`,sim.ants.length<12],
+    ['Ants',sm.n,`${surf} outside`,sm.n<12],
     ['Food',Math.round(sim.col.food),st('starve')?'starving':cap?`of ${cap} · ${Math.round(Math.min(1,sim.col.food/cap)*100)}%`:'no granary',sim.col.food<3||st('starve')],
     ['Brood',nb,bs[0]?`${bs[0]} eggs`:'no eggs',(nb===0&&sim.col.season!=='Winter')||st('queen')],
     ['Disease',`${dis}%`,sim.col.outbreak?'outbreak':dis>=15?'rising':'healthy',sim.col.disease>=.25],
-    ['Moisture',`${sm}%`,sim.col.soilM<.15?'dry: cracks':sim.col.soilM>.6?'wet':'damp',sim.col.soilM<.15],
+    ['Moisture',`${moi}%`,sim.col.soilM<.15?'dry: cracks':sim.col.soilM>.6?'wet':'damp',sim.col.soilM<.15],
     ['Season',sim.col.season,`${S.season==='auto'?'year '+(ROMAN[Math.floor(sim.col.yearT/YEAR)+1]||Math.floor(sim.col.yearT/YEAR)+1):'held'} · ${Math.round(sim.col.temp)}°C`,sim.col.heat]
   ];
   $('#statsKey').innerHTML=T.map(t=>`<div class="kt${t[3]?' bad':''}"><span>${esc(t[0])}</span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></div>`).join('');

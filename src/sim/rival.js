@@ -2,9 +2,9 @@
 import {CORNER_NAMES,CORNERS,S} from '../config.js';
 import {moveS,sense,steer,tendStep,tryAphid,tryFood,turnTo} from './ants.js';
 import {fight,recordFight} from './combat.js';
-import {burstAlarm} from './fields.js';
+import {burstAlarm,scented} from './fields.js';
 import {hooks} from './hooks.js';
-import {logEvent,sim,SPC} from './state.js';
+import {logEvent,popB,sim,SPC} from './state.js';
 import {clamp,datan2,dexp,PI,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
 export function rivalDefaults(){return{morale:.7,raids:0,lastRaid:-999,raidQ:0,raidQT:0,raidOn:null,defeated:false,peaceT:0,defeats:0,corner:1}}
@@ -19,7 +19,7 @@ function updR(r,dt){
   if(r.raid){   // a raid column marches on your entrance to steal from the granary
     if(sim.simT-r.raid>70||sim.col.rain>.45)r.raid=0;
     else{
-      const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y,d=Math.hypot(dx,dy);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
+      const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y,d=Math.hypot(dx,dy);scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
       if(d>1.8){turnTo(r,datan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
       if(r.caste!=='major'&&!sim.col.plugged&&sim.col.food>=1.5){sim.col.food-=1.5;sim.col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(sim.ex,sim.ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
@@ -38,10 +38,10 @@ function updR(r,dt){
         else if(ag>.5)turnTo(r,datan2(sim.ey-r.y,sim.ex-r.x),dt*(ag-.5)*1.2);else if(dn>14*sim.SC)turnTo(r,toN,dt*.8);
       }
     }
-  }else if(r.carry===1){goHome=true;sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*4*r.fs*r.cq);r.fs*=dexp(-dt*.04);steer(r,sim.rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/sim.SC));r.ang+=(rnd()-.5)*.12}
+  }else if(r.carry===1){goHome=true;scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*4*r.fs*r.cq);r.fs*=dexp(-dt*.04);steer(r,sim.rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/sim.SC));r.ang+=(rnd()-.5)*.12}
   else if(goHome||r.timer>85*sim.SC){goHome=true;steer(r,sim.rHome,.1);turnTo(r,toN,dt*1.2)}
   else{
-    sim.rHome[i]=Math.min(5,sim.rHome[i]+dt*2.5*r.hs);r.hs*=dexp(-dt*.05/sim.SC);
+    scented(i);sim.rHome[i]=Math.min(5,sim.rHome[i]+dt*2.5*r.hs);r.hs*=dexp(-dt*.05/sim.SC);
     if(sim.rAlarm[i]>.15)steer(r,sim.rAlarm,-.25);
     if(sim.alarm[i]>.3&&ag<.5)steer(r,sim.alarm,-.25);
     steer(r,sim.rFood,.12);r.ang+=(rnd()-.5)*.2;if(!tryFood(r))tryAphid(r);
@@ -55,7 +55,7 @@ export function rivalTick(dt){
     R.morale=clamp(R.morale+dt*(R.food>8?.004:-.003),.05,1);
     R.food-=dt*R.pop*.0012;if(R.food<0){R.food=0;if(rnd()<dt*.02)R.pop--}
     if(R.food>=3&&R.pop<R.cap&&R.morale>.3){R.pop++;R.food-=3}
-    R.food=Math.min(R.food,30*sim.SC);   // the rival granary is small: stores can't outrun losses
+    R.food=Math.min(R.food,30*sim.SC*popB());   // the rival granary is small: stores can't outrun losses
     const want=Math.min(R.pop,Math.round(R.pop*(sim.col.season==='Winter'?.15:.6))+2);
     if((R.spawnT-=dt)<=0&&sim.rivals.length<want&&sim.col.rain<.4){
       R.spawnT=1.1+rnd();const maj=rnd()<.1+ag*.2;
@@ -63,7 +63,7 @@ export function rivalTick(dt){
     }
     /* coordinated rival raid on your nest */
     if(!R.raidOn&&R.pop>=12*sim.SC&&R.morale>.5&&R.food>6&&ag>=.25&&sim.col.season!=='Winter'&&sim.col.rain<.3&&sim.simT-R.lastRaid>Math.max(150,420-ag*300)&&rnd()<dt*.012*ag){
-      const n=Math.min(Math.round(R.pop*.35),Math.round(6+6*sim.SC));R.raidQ=n;R.raidOn={n,lost:0,stole:0,t0:sim.simT};R.raids++;R.lastRaid=sim.simT;
+      const n=Math.min(Math.round(R.pop*.35),Math.round((6+6*sim.SC)*popB()));R.raidQ=n;R.raidOn={n,lost:0,stole:0,t0:sim.simT};R.raids++;R.lastRaid=sim.simT;
       logEvent(`Rival raid! ${n} rivals are marching on your nest`);hooks.audio.play('raid');hooks.buzz(35);
     }
     if(R.raidQ>0&&(R.raidQT-=dt)<=0){R.raidQT=.35;R.raidQ--;const maj=rnd()<.45;
@@ -91,14 +91,14 @@ export function refoundRival(){
   R.corner=c;R.x=Math.round(sim.W*CORNERS[c][0]);R.y=Math.round(sim.H*CORNERS[c][1]);
   for(let y=R.y-3;y<=R.y+3;y++)for(let x=R.x-3;x<=R.x+3;x++)if(x>0&&y>0&&x<sim.W-1&&y<sim.H-1)sim.rock[y*sim.W+x]=0;
   sim.rHome.fill(0);sim.rFood.fill(0);sim.rAlarm.fill(0);
-  R.pop=Math.round(6*sim.SC);R.food=10;R.morale=.6;R.defeated=false;R.refounds++;R.lastRaid=sim.simT;R.spawnT=3;
+  R.pop=Math.round(6*sim.SC*popB());R.food=10;R.morale=.6;R.defeated=false;R.refounds++;R.lastRaid=sim.simT;R.spawnT=3;
   logEvent(`A new rival queen founded a nest on the ${CORNER_NAMES[c]} edge`);hooks.toast(`A new rival colony has appeared in the ${CORNER_NAMES[c]}`);
 }
 /* your own raid column: soldiers fight at the rival crater, foragers carry off its stores */
 export function launchRaid(){
   if(sim.rival.defeated||sim.rival.pop<=0||sim.col.raid)return false;
   const sold=sim.ants.filter(a=>a.role==='soldier'&&a.energy>.5&&!a.target),fr=sim.ants.filter(a=>a.role==='forager'&&!a.carry&&a.energy>.5);
-  const ns=Math.max(4,Math.round(sold.length*.6)),nf=Math.min(Math.round(8*sim.SC),Math.round(fr.length*.2));
+  const ns=Math.max(4,Math.round(sold.length*.6)),nf=Math.min(Math.round(8*sim.SC*popB()),Math.round(fr.length*.2));
   sold.slice(0,ns).forEach(a=>{a.raid=sim.simT;a.rest=0});fr.slice(0,nf).forEach(a=>{a.raid=sim.simT;a.rest=0});
   sim.col.raid={n:Math.min(ns,sold.length)+nf,kills:0,loot:0,t0:sim.simT};sim.col.raidsOut++;sim.col.lastRaid=sim.simT;
   logEvent(`Your colony marched on the rival nest: ${Math.min(ns,sold.length)} soldiers and ${nf} foragers`);hooks.toast('Raid! Your column is marching on the rival nest');hooks.audio.play('raid');hooks.buzz(35);
@@ -107,7 +107,7 @@ export function raidS(a,dt){
   const R=sim.rival;
   if(!sim.col.raid||R.defeated||R.pop<=0||sim.simT-a.raid>75||a.energy<.25||sim.col.rain>.45){a.raid=0;a.st='home';return false}
   const dx=R.x+.5-a.x,dy=R.y+.5-a.y,d=Math.hypot(dx,dy),i=(a.y|0)*sim.W+(a.x|0);
-  sim.home[i]=Math.min(5,sim.home[i]+dt*2);   // the raid trail leads back home
+  scented(i);sim.home[i]=Math.min(5,sim.home[i]+dt*2);   // the raid trail leads back home
   if(d>2.2){turnTo(a,datan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){
