@@ -1,0 +1,1461 @@
+{
+  "format": "antsim-assets/2",
+  "palette": {
+    "k": "#140b06",
+    "d": "#2b160c",
+    "b": "#592f1a",
+    "a": "#854b27",
+    "c": "#9e8366",
+    "l": "#baa286",
+    "r": "#752214",
+    "m": "#a83820",
+    "q": "#3b1b0e",
+    "g": "#945427",
+    "y": "#e8c252",
+    "w": "#fff5cc",
+    "e": "#f5ecd8",
+    "p": "#dec08c",
+    "z": "#c72c2c",
+    "v": "#ff6e63",
+    "s": "#9e754a",
+    "t": "#c79e6b",
+    "f": "#88c954",
+    "x": "#695b49",
+    "n": "#1f242e",
+    "u": "#434d61",
+    "i": "#73829e",
+    "o": "#59524c",
+    "L": "#3b8c32",
+    "G": "#66bd4b",
+    "F": "#d4c4d9",
+    "M": "#9e86a8",
+    "C": "#d93b7a",
+    "P": "#ff85b3",
+    "W": "#d48872",
+    "O": "#e8641e"
+  },
+  "sprites": {
+    "worker": {
+      "w": 9,
+      "h": 9,
+      "e": [
+        [
+          "....k....",
+          "...k.k..k",
+          ".db..k.k.",
+          "dbbkdbdb.",
+          "bab.bada.",
+          ".db..k.k.",
+          "..k.k...k",
+          ".k...k...",
+          "........."
+        ],
+        [
+          "...k.....",
+          "..k..k..k",
+          ".db.k..k.",
+          "dbbkdbdb.",
+          "bab.bada.",
+          ".db.k..k.",
+          "...k.k..k",
+          "....k....",
+          "........."
+        ]
+      ],
+      "se": [
+        [
+          ".dd......",
+          "dbbk.k...",
+          "dabd..k..",
+          ".kk.db...",
+          "..k.bd.k.",
+          ".k..k.da.",
+          ".....kdbk",
+          ".....k..k",
+          "......k.."
+        ],
+        [
+          ".dd......",
+          "dbbk..k..",
+          "dabd.....",
+          ".kk.db.k.",
+          ".k..bd...",
+          "..k.k.da.",
+          "....k.dbk",
+          "......k.k",
+          ".......k."
+        ]
+      ]
+    },
+    "callow": {
+      "w": 9,
+      "h": 9,
+      "e": [
+        [
+          "....k....",
+          "...k.k..k",
+          ".dc..k.k.",
+          "dcckdcdc.",
+          "clc.cclc.",
+          ".dc..k.k.",
+          "..k.k...k",
+          ".k...k...",
+          "........."
+        ],
+        [
+          "...k.....",
+          "..k..k..k",
+          ".dc.k..k.",
+          "dcckdcdc.",
+          "clc.cclc.",
+          ".dc.k..k.",
+          "...k.k..k",
+          "....k....",
+          "........."
+        ]
+      ],
+      "se": [
+        [
+          ".dd......",
+          "dcck.k...",
+          "dcld..k..",
+          ".kk.dc...",
+          "..k.cd.k.",
+          ".k..k.cl.",
+          ".....kdck",
+          ".....k..k",
+          "......k.."
+        ],
+        [
+          ".dd......",
+          "dcck..k..",
+          "dcld.....",
+          ".kk.dc.k.",
+          ".k..cd...",
+          "..k.k.cl.",
+          "....k.dck",
+          "......k.k",
+          ".......k."
+        ]
+      ]
+    },
+    "soldier": {
+      "w": 11,
+      "h": 11,
+      "e": [
+        [
+          "....k.k....",
+          "...k.k.k...",
+          "..k..k..k.k",
+          ".kdr.k.krmk",
+          "krmbkmkrmrk",
+          "krm.k.krm.k",
+          "krmbkmkrmrk",
+          ".kdr.k.krmk",
+          "..k..k..k.k",
+          "...k...k...",
+          "..........."
+        ],
+        [
+          "...k...k...",
+          "....k.k....",
+          "..k..k..k.k",
+          ".kdr.k.krmk",
+          "krmbkmkrmrk",
+          "krm.k.krm.k",
+          "krmbkmkrmrk",
+          ".kdr.k.krmk",
+          "..k..k..k.k",
+          "..k.....k..",
+          "..........."
+        ]
+      ],
+      "se": [
+        [
+          ".k.........",
+          "kdk..k.....",
+          ".krk..k....",
+          "..k.rdk....",
+          "...k.rkk...",
+          "..k.k.mrmk.",
+          ".k...krmrmk",
+          ".....krmrk.",
+          "......k.k.k",
+          ".......k...",
+          "..........."
+        ],
+        [
+          ".k.........",
+          "kdk...k....",
+          ".krk.......",
+          "..k.rdk.k..",
+          "..k..rkk...",
+          "...k.kmrmk.",
+          "..k..krmrmk",
+          ".....krmrk.",
+          "......k..kk",
+          "........k..",
+          "..........."
+        ]
+      ]
+    },
+    "queen": {
+      "w": 15,
+      "h": 15,
+      "e": [
+        [
+          "......k.k......",
+          ".....k.k.k.....",
+          "..kkkk....k..k.",
+          ".kqggqk..k.k.k.",
+          "kqqggqqk.kdbk..",
+          "kqggggqkdkabkk.",
+          "kqqggqqkdkbakdk",
+          "kqggggqkdkabkk.",
+          "kqqggqqk.kdbk..",
+          ".kqggqk..k.k.k.",
+          "..kkkk....k..k.",
+          ".....k.k.......",
+          "....k...k......",
+          "...............",
+          "..............."
+        ],
+        [
+          ".....k...k.....",
+          "......k.k......",
+          "..kkkk....k..k.",
+          ".kqggqk..k.k.k.",
+          "kqqggqqk.kdbk..",
+          "kqggggqkdkabkk.",
+          "kqqggqqkdkbakdk",
+          "kqggggqkdkabkk.",
+          "kqqggqqk.kdbk..",
+          ".kqggqk..k.k.k.",
+          "..kkkk....k..k.",
+          "....k...k......",
+          "...k.....k.....",
+          "...............",
+          "..............."
+        ]
+      ],
+      "se": [
+        [
+          ".kkk...........",
+          "kqggk.k........",
+          "kqgqqk.k.......",
+          ".kqggqk........",
+          "..kqggqk.k.....",
+          "...kqqqdk.k....",
+          "...k.kdbdk.....",
+          "..k...kdabk.k..",
+          ".k....k.kdbk...",
+          ".......k.kbdk..",
+          "........k.k.kk.",
+          ".........k...k.",
+          "...............",
+          "...............",
+          "..............."
+        ],
+        [
+          ".kkk...........",
+          "kqggk..k.......",
+          "kqgqqk.........",
+          ".kqggqk.k......",
+          ".kkqggqk.......",
+          "k..kqqqdk.k....",
+          "...k.kdbdk.....",
+          "....k.kdabk.k..",
+          "...k..k.kdbk...",
+          ".......k.kbdk..",
+          "........k.k..kk",
+          "..........k....",
+          "...............",
+          "...............",
+          "..............."
+        ]
+      ]
+    },
+    "seed": {
+      "w": 3,
+      "h": 4,
+      "frames": [
+        [
+          ".y.",
+          "ywy",
+          "yyy",
+          ".k."
+        ]
+      ]
+    },
+    "berry": {
+      "w": 3,
+      "h": 3,
+      "frames": [
+        [
+          ".v.",
+          "zzz",
+          ".k."
+        ]
+      ]
+    },
+    "dirt": {
+      "w": 3,
+      "h": 3,
+      "frames": [
+        [
+          ".t.",
+          "sbs",
+          ".k."
+        ]
+      ]
+    },
+    "egg": {
+      "w": 2,
+      "h": 3,
+      "frames": [
+        [
+          "we",
+          "ee",
+          "ep"
+        ]
+      ]
+    },
+    "larva": {
+      "w": 4,
+      "h": 3,
+      "frames": [
+        [
+          ".we.",
+          "eep.",
+          ".eep"
+        ]
+      ]
+    },
+    "pupa": {
+      "w": 3,
+      "h": 4,
+      "frames": [
+        [
+          ".e.",
+          "epe",
+          "ppp",
+          ".k."
+        ]
+      ]
+    },
+    "corpse": {
+      "w": 4,
+      "h": 3,
+      "frames": [
+        [
+          "b..b",
+          "kbbk",
+          ".kk."
+        ]
+      ]
+    },
+    "waste": {
+      "w": 3,
+      "h": 3,
+      "frames": [
+        [
+          ".x.",
+          "xkx",
+          ".s."
+        ]
+      ]
+    },
+    "fungus": {
+      "w": 3,
+      "h": 3,
+      "frames": [
+        [
+          ".w.",
+          "fwf",
+          ".f."
+        ]
+      ]
+    },
+    "entrance": {
+      "w": 9,
+      "h": 9,
+      "frames": [
+        [
+          "..sstss..",
+          ".sttttts.",
+          "sttkkktts",
+          "stkkkkkts",
+          "stkkkkkts",
+          "stkkkkkts",
+          "sstkkksts",
+          ".sssssss.",
+          "..sssss.."
+        ]
+      ]
+    },
+    "entrance_plugged": {
+      "w": 9,
+      "h": 9,
+      "frames": [
+        [
+          "..sstss..",
+          ".sttttts.",
+          "sttsbstts",
+          "stbsbsbts",
+          "stsbdbsts",
+          "stbsbsbts",
+          "sstsbssts",
+          ".sssssss.",
+          "..sssss.."
+        ]
+      ]
+    },
+    "rival_worker": {
+      "w": 9,
+      "h": 9,
+      "e": [
+        [
+          "....k....",
+          "...k.k..k",
+          ".nu..k.k.",
+          "nuuknunu.",
+          "uiu.uini.",
+          ".nu..k.k.",
+          "..k.k...k",
+          ".k...k...",
+          "........."
+        ],
+        [
+          "...k.....",
+          "..k..k..k",
+          ".nu.k..k.",
+          "nuuknunu.",
+          "uiu.uini.",
+          ".nu.k..k.",
+          "...k.k..k",
+          "....k....",
+          "........."
+        ]
+      ],
+      "se": [
+        [
+          ".nn......",
+          "nuuk.k...",
+          "niun..k..",
+          ".kk.nu...",
+          "..k.un.k.",
+          ".k..k.ni.",
+          ".....knuk",
+          ".....k..k",
+          "......k.."
+        ],
+        [
+          ".nn......",
+          "nuuk..k..",
+          "niun.....",
+          ".kk.nu.k.",
+          ".k..un...",
+          "..k.k.ni.",
+          "....k.nuk",
+          "......k.k",
+          ".......k."
+        ]
+      ]
+    },
+    "rival_soldier": {
+      "w": 11,
+      "h": 11,
+      "e": [
+        [
+          "....k.k....",
+          "...k.k.k...",
+          "..k..k..k.k",
+          ".knu.k.kuik",
+          "kuinkikuiuk",
+          "kui.k.kui.k",
+          "kuinkikuiuk",
+          ".knu.k.kuik",
+          "..k..k..k.k",
+          "...k...k...",
+          "..........."
+        ],
+        [
+          "...k...k...",
+          "....k.k....",
+          "..k..k..k.k",
+          ".knu.k.kuik",
+          "kuinkikuiuk",
+          "kui.k.kui.k",
+          "kuinkikuiuk",
+          ".knu.k.kuik",
+          "..k..k..k.k",
+          "..k.....k..",
+          "..........."
+        ]
+      ],
+      "se": [
+        [
+          ".k.........",
+          "knk..k.....",
+          ".kuk..k....",
+          "..k.unk....",
+          "...k.ukk...",
+          "..k.k.iuik.",
+          ".k...kuiuik",
+          ".....kuiuk.",
+          "......k.k.k",
+          ".......k...",
+          "..........."
+        ],
+        [
+          ".k.........",
+          "knk...k....",
+          ".kuk.......",
+          "..k.unk.k..",
+          "..k..ukk...",
+          "...k.kiuik.",
+          "..k..kuiuik",
+          ".....kuiuk.",
+          "......k..kk",
+          "........k..",
+          "..........."
+        ]
+      ]
+    },
+    "rival_entrance": {
+      "w": 9,
+      "h": 9,
+      "frames": [
+        [
+          "..ooxoo..",
+          ".oxxxxxo.",
+          "oxxkkkxxo",
+          "oxkkkkkxo",
+          "oxkkkkkxo",
+          "oxkkkkkxo",
+          "ooxkkkoxo",
+          ".ooooooo.",
+          "..ooooo.."
+        ]
+      ]
+    },
+    "aphid": {
+      "w": 4,
+      "h": 3,
+      "frames": [
+        [
+          ".wf.",
+          "fffk",
+          ".kk."
+        ]
+      ]
+    },
+    "honeydew": {
+      "w": 3,
+      "h": 3,
+      "frames": [
+        [
+          ".w.",
+          "yfy",
+          ".y."
+        ]
+      ]
+    },
+    "meat": {
+      "w": 4,
+      "h": 4,
+      "frames": [
+        [
+          ".kv.",
+          "kzrk",
+          "krek",
+          ".kk."
+        ]
+      ]
+    },
+    "beetle": {
+      "w": 11,
+      "h": 11,
+      "e": [
+        [
+          "...k...k...",
+          "..k.k.k.k..",
+          ".kknnnnk...",
+          "knuiiiunkk.",
+          "knuiiuunkdk",
+          "knunnnunkdk",
+          "knuiiuunkdk",
+          "knuiiiunkk.",
+          ".kknnnnk...",
+          "..k...k.k..",
+          "....k......"
+        ],
+        [
+          "..k...k....",
+          "...k.k.k...",
+          ".kknnnnk...",
+          "knuiiiunkk.",
+          "knuiiuunkdk",
+          "knunnnunkdk",
+          "knuiiuunkdk",
+          "knuiiiunkk.",
+          ".kknnnnk...",
+          ".k...k..k..",
+          ".....k....."
+        ]
+      ],
+      "se": [
+        [
+          "..kk.......",
+          ".knnk.k....",
+          "knuink.k...",
+          "kuiiunk....",
+          "kniinunk.k.",
+          ".knuiiunk..",
+          "..knnuunkk.",
+          ".k..knnkdk.",
+          ".....k.kdk.",
+          "......k..k.",
+          "..........."
+        ],
+        [
+          "..kk.......",
+          ".knnk..k...",
+          "knuink.....",
+          "kuiiunk.k..",
+          "kniinunk...",
+          ".knuiiunk..",
+          ".k.knnuunkk",
+          "..k.knnkdk.",
+          ".....k..dk.",
+          ".......k.k.",
+          "..........."
+        ]
+      ]
+    },
+    "alate": {
+      "w": 13,
+      "h": 13,
+      "e": [
+        [
+          ".....k.k.....",
+          "....k.k.k....",
+          ".kiwwwk..k...",
+          "kiweeeik..k.k",
+          "kweqqewkkdbk.",
+          "kqgqqgqkdbak.",
+          "kqqggqqkdbakk",
+          "kqgqqgqkdbak.",
+          "kweqqewkkdbk.",
+          "kiweeeik..k.k",
+          ".kiwwwk..k...",
+          "....k...k....",
+          "............."
+        ],
+        [
+          "....k...k....",
+          ".....k.k.....",
+          ".kiwwwk..k...",
+          "kiweeeik..k.k",
+          "kweqqewkkdbk.",
+          "kqgqqgqkdbak.",
+          "kqqggqqkdbakk",
+          "kqgqqgqkdbak.",
+          "kweqqewkkdbk.",
+          "kiweeeik..k.k",
+          ".kiwwwk..k...",
+          "...k.....k...",
+          "............."
+        ]
+      ],
+      "se": [
+        [
+          ".kiw.........",
+          "kiwek.k......",
+          "kweqwk.k.....",
+          ".kqgqik......",
+          ".kiqgqk.k....",
+          "..kweqdk.k...",
+          "...kiqdbk....",
+          "..k..kdabk.k.",
+          ".k....kdbk...",
+          "......k.kdk..",
+          ".......k..kk.",
+          "..........k..",
+          "............."
+        ],
+        [
+          ".kiw.........",
+          "kiwek..k.....",
+          "kweqwk.......",
+          ".kqgqik.k....",
+          ".kiqgqk......",
+          ".k.kweqdk.k..",
+          "...kiqdbk....",
+          "...k.kdabk.k.",
+          ".....kkdbk...",
+          "......k.kdk..",
+          ".......k...kk",
+          ".........k...",
+          "............."
+        ]
+      ]
+    },
+    "leafcutter_worker": {
+      "w": 9,
+      "h": 9,
+      "e": [
+        [
+          "....k....",
+          "...k.k..k",
+          ".qr..k.k.",
+          "qrrkqrqr.",
+          "rmr.rmqm.",
+          ".qr..k.k.",
+          "..k.k...k",
+          ".k...k...",
+          "........."
+        ],
+        [
+          "...k.....",
+          "..k..k..k",
+          ".qr.k..k.",
+          "qrrkqrqr.",
+          "rmr.rmqm.",
+          ".qr.k..k.",
+          "...k.k..k",
+          "....k....",
+          "........."
+        ]
+      ],
+      "se": [
+        [
+          ".qq......",
+          "qrrk.k...",
+          "qmrq..k..",
+          ".kk.qr...",
+          "..k.rq.k.",
+          ".k..k.qm.",
+          ".....kqrk",
+          ".....k..k",
+          "......k.."
+        ],
+        [
+          ".qq......",
+          "qrrk..k..",
+          "qmrq.....",
+          ".kk.qr.k.",
+          ".k..rq...",
+          "..k.k.qm.",
+          "....k.qrk",
+          "......k.k",
+          ".......k."
+        ]
+      ]
+    },
+    "fire_worker": {
+      "w": 9,
+      "h": 9,
+      "e": [
+        [
+          "....k....",
+          "...k.k..k",
+          ".rO..k.k.",
+          "rOOkrOrO.",
+          "OyO.Oyry.",
+          ".rO..k.k.",
+          "..k.k...k",
+          ".k...k...",
+          "........."
+        ],
+        [
+          "...k.....",
+          "..k..k..k",
+          ".rO.k..k.",
+          "rOOkrOrO.",
+          "OyO.Oyry.",
+          ".rO.k..k.",
+          "...k.k..k",
+          "....k....",
+          "........."
+        ]
+      ],
+      "se": [
+        [
+          ".rr......",
+          "rOOk.k...",
+          "ryOr..k..",
+          ".kk.rO...",
+          "..k.Or.k.",
+          ".k..k.ry.",
+          ".....krOk",
+          ".....k..k",
+          "......k.."
+        ],
+        [
+          ".rr......",
+          "rOOk..k..",
+          "ryOr.....",
+          ".kk.rO.k.",
+          ".k..Or...",
+          "..k.k.ry.",
+          "....k.rOk",
+          "......k.k",
+          ".......k."
+        ]
+      ]
+    },
+    "leaf": {
+      "w": 4,
+      "h": 3,
+      "frames": [
+        [
+          ".LG.",
+          "LGGk",
+          ".kk."
+        ]
+      ]
+    },
+    "fungus_garden": {
+      "w": 4,
+      "h": 4,
+      "frames": [
+        [
+          ".FF.",
+          "FwFM",
+          "FMFM",
+          ".MM."
+        ]
+      ]
+    },
+    "cactus_fruit": {
+      "w": 4,
+      "h": 4,
+      "frames": [
+        [
+          ".PC.",
+          "PCCk",
+          "CCrk",
+          ".kk."
+        ]
+      ]
+    },
+    "root": {
+      "w": 3,
+      "h": 3,
+      "frames": [
+        [
+          ".b.",
+          "sbd",
+          "k.s"
+        ]
+      ]
+    },
+    "worm": {
+      "w": 9,
+      "h": 9,
+      "e": [
+        [
+          ".........",
+          ".........",
+          "..kk.....",
+          ".kWWk.kk.",
+          "kWppWkWWk",
+          ".kk.kWWk.",
+          ".....kk..",
+          ".........",
+          "........."
+        ],
+        [
+          ".........",
+          ".........",
+          ".....kk..",
+          ".kk.kWWk.",
+          "kWWkWppWk",
+          ".kWWk.kk.",
+          "..kk.....",
+          ".........",
+          "........."
+        ]
+      ],
+      "se": [
+        [
+          ".kk......",
+          "kWWk.....",
+          ".kWpk....",
+          "..kWWk...",
+          "...kpWk..",
+          "....kWWk.",
+          ".....kWWk",
+          "......kk.",
+          "........."
+        ],
+        [
+          "..kk.....",
+          ".kWWk....",
+          ".kWpk....",
+          "..kWWk...",
+          "...kpWk..",
+          "...kWWk..",
+          "....kWWk.",
+          ".....kk..",
+          "........."
+        ]
+      ]
+    }
+  },
+  "sounds": {
+    "dig": {
+      "wave": "noise",
+      "freq": 1150,
+      "freqEnd": 650,
+      "q": 1.4,
+      "dur": 0.055,
+      "vol": 0.11
+    },
+    "pick": {
+      "wave": "square",
+      "freq": 1900,
+      "freqEnd": 950,
+      "dur": 0.028,
+      "vol": 0.09
+    },
+    "drop": {
+      "wave": "noise",
+      "freq": 720,
+      "freqEnd": 360,
+      "q": 1.1,
+      "dur": 0.06,
+      "vol": 0.11,
+      "lowpass": 1800
+    },
+    "store": {
+      "wave": "triangle",
+      "freq": 320,
+      "freqEnd": 190,
+      "dur": 0.075,
+      "vol": 0.16
+    },
+    "enter": {
+      "wave": "sine",
+      "freq": 620,
+      "freqEnd": 410,
+      "dur": 0.035,
+      "vol": 0.06
+    },
+    "exit": {
+      "wave": "sine",
+      "freq": 420,
+      "freqEnd": 640,
+      "dur": 0.035,
+      "vol": 0.06
+    },
+    "eat": {
+      "wave": "noise",
+      "freq": 1600,
+      "q": 2.2,
+      "dur": 0.04,
+      "vol": 0.07,
+      "repeat": 2,
+      "gap": 0.025
+    },
+    "lay": {
+      "wave": "sine",
+      "freq": 540,
+      "freqEnd": 820,
+      "dur": 0.09,
+      "vol": 0.14
+    },
+    "hatch": {
+      "wave": "triangle",
+      "freq": 780,
+      "freqEnd": 1240,
+      "dur": 0.08,
+      "vol": 0.16
+    },
+    "death": {
+      "wave": "sine",
+      "freq": 170,
+      "freqEnd": 75,
+      "dur": 0.16,
+      "vol": 0.18,
+      "lowpass": 600
+    },
+    "alarm": [
+      {
+        "wave": "noise",
+        "freq": 3100,
+        "q": 4,
+        "dur": 0.07,
+        "vol": 0.32,
+        "repeat": 3,
+        "gap": 0.035
+      },
+      {
+        "wave": "square",
+        "freq": 1350,
+        "freqEnd": 1750,
+        "dur": 0.08,
+        "vol": 0.14,
+        "delay": 0.015
+      }
+    ],
+    "plug": {
+      "wave": "triangle",
+      "freq": 130,
+      "freqEnd": 65,
+      "dur": 0.22,
+      "vol": 0.32,
+      "lowpass": 500
+    },
+    "unplug": {
+      "wave": "noise",
+      "freq": 800,
+      "freqEnd": 1200,
+      "q": 1,
+      "dur": 0.18,
+      "vol": 0.2
+    },
+    "rain": {
+      "wave": "noise",
+      "freq": 1500,
+      "freqEnd": 1200,
+      "q": 0.6,
+      "dur": 1.45,
+      "vol": 0.22,
+      "attack": 0.15,
+      "lowpass": 3200
+    },
+    "place": {
+      "wave": "sine",
+      "freq": 480,
+      "freqEnd": 260,
+      "dur": 0.05,
+      "vol": 0.22
+    },
+    "flip": {
+      "wave": "noise",
+      "freq": 900,
+      "freqEnd": 2200,
+      "q": 1.5,
+      "dur": 0.22,
+      "vol": 0.2,
+      "attack": 0.02
+    },
+    "skirmish": [
+      {
+        "wave": "noise",
+        "freq": 2600,
+        "freqEnd": 1400,
+        "q": 3,
+        "dur": 0.045,
+        "vol": 0.14,
+        "repeat": 2,
+        "gap": 0.02
+      },
+      {
+        "wave": "square",
+        "freq": 1500,
+        "freqEnd": 700,
+        "dur": 0.03,
+        "vol": 0.09,
+        "delay": 0.01
+      }
+    ],
+    "speed": {
+      "wave": "triangle",
+      "freq": 680,
+      "freqEnd": 920,
+      "dur": 0.035,
+      "vol": 0.14
+    },
+    "carve": {
+      "wave": "noise",
+      "freq": 850,
+      "freqEnd": 520,
+      "q": 1.2,
+      "dur": 0.08,
+      "vol": 0.16,
+      "lowpass": 2000
+    },
+    "cavein": [
+      {
+        "wave": "triangle",
+        "freq": 120,
+        "freqEnd": 48,
+        "dur": 0.24,
+        "vol": 0.3,
+        "lowpass": 450
+      },
+      {
+        "wave": "noise",
+        "freq": 420,
+        "freqEnd": 180,
+        "q": 0.9,
+        "dur": 0.22,
+        "vol": 0.2,
+        "delay": 0.02
+      }
+    ],
+    "heat": {
+      "wave": "sine",
+      "freq": 360,
+      "freqEnd": 520,
+      "dur": 0.14,
+      "vol": 0.16,
+      "attack": 0.02
+    },
+    "milk": {
+      "wave": "sine",
+      "freq": 880,
+      "freqEnd": 1180,
+      "dur": 0.045,
+      "vol": 0.09
+    },
+    "beetle": [
+      {
+        "wave": "sawtooth",
+        "freq": 190,
+        "freqEnd": 130,
+        "dur": 0.11,
+        "vol": 0.14,
+        "lowpass": 700
+      },
+      {
+        "wave": "noise",
+        "freq": 1400,
+        "q": 2.5,
+        "dur": 0.06,
+        "vol": 0.12,
+        "repeat": 2,
+        "gap": 0.03
+      }
+    ],
+    "flight": [
+      {
+        "wave": "triangle",
+        "freq": 520,
+        "freqEnd": 1040,
+        "dur": 0.28,
+        "vol": 0.22,
+        "attack": 0.03
+      },
+      {
+        "wave": "noise",
+        "freq": 2200,
+        "freqEnd": 3400,
+        "q": 2,
+        "dur": 0.35,
+        "vol": 0.14,
+        "delay": 0.04
+      }
+    ],
+    "snip": {
+      "wave": "noise",
+      "freq": 2800,
+      "freqEnd": 1600,
+      "q": 3.5,
+      "dur": 0.04,
+      "vol": 0.11
+    },
+    "raid": [
+      {
+        "wave": "noise",
+        "freq": 2400,
+        "q": 3.2,
+        "dur": 0.08,
+        "vol": 0.28,
+        "repeat": 4,
+        "gap": 0.05
+      },
+      {
+        "wave": "sawtooth",
+        "freq": 280,
+        "freqEnd": 420,
+        "dur": 0.35,
+        "vol": 0.16,
+        "lowpass": 900
+      }
+    ],
+    "worm": {
+      "wave": "sine",
+      "freq": 260,
+      "freqEnd": 440,
+      "dur": 0.11,
+      "vol": 0.16
+    },
+    "collapse": [
+      {
+        "wave": "triangle",
+        "freq": 95,
+        "freqEnd": 40,
+        "dur": 0.32,
+        "vol": 0.34,
+        "lowpass": 380
+      },
+      {
+        "wave": "noise",
+        "freq": 360,
+        "freqEnd": 140,
+        "q": 0.8,
+        "dur": 0.3,
+        "vol": 0.24,
+        "delay": 0.03
+      }
+    ]
+  },
+  "biomes": {
+    "forest": {
+      "moss": [
+        [
+          92,
+          110,
+          52
+        ],
+        [
+          62,
+          128,
+          44
+        ]
+      ],
+      "litter": [
+        [
+          104,
+          78,
+          52
+        ],
+        [
+          128,
+          92,
+          56
+        ]
+      ],
+      "rock": [
+        96,
+        94,
+        90
+      ],
+      "mound": [
+        168,
+        128,
+        86
+      ],
+      "grass": [
+        78,
+        112,
+        46
+      ],
+      "strata": [
+        null,
+        [
+          92,
+          64,
+          44
+        ],
+        [
+          124,
+          90,
+          58
+        ],
+        [
+          150,
+          94,
+          62
+        ],
+        [
+          188,
+          158,
+          110
+        ]
+      ],
+      "tunnel": [
+        54,
+        36,
+        24
+      ],
+      "chamber": [
+        68,
+        45,
+        31
+      ],
+      "water": [
+        64,
+        118,
+        176
+      ],
+      "plug": [
+        150,
+        112,
+        74
+      ]
+    },
+    "desert": {
+      "moss": [
+        [
+          158,
+          148,
+          86
+        ],
+        [
+          132,
+          136,
+          74
+        ]
+      ],
+      "litter": [
+        [
+          206,
+          166,
+          112
+        ],
+        [
+          224,
+          184,
+          126
+        ]
+      ],
+      "rock": [
+        156,
+        124,
+        98
+      ],
+      "mound": [
+        214,
+        172,
+        116
+      ],
+      "grass": [
+        138,
+        142,
+        76
+      ],
+      "strata": [
+        null,
+        [
+          196,
+          152,
+          98
+        ],
+        [
+          176,
+          114,
+          72
+        ],
+        [
+          148,
+          78,
+          54
+        ],
+        [
+          218,
+          186,
+          134
+        ]
+      ],
+      "tunnel": [
+        74,
+        44,
+        28
+      ],
+      "chamber": [
+        92,
+        56,
+        36
+      ],
+      "water": [
+        58,
+        128,
+        168
+      ],
+      "plug": [
+        194,
+        148,
+        96
+      ]
+    },
+    "jungle": {
+      "moss": [
+        [
+          42,
+          112,
+          54
+        ],
+        [
+          28,
+          88,
+          46
+        ]
+      ],
+      "litter": [
+        [
+          68,
+          52,
+          36
+        ],
+        [
+          84,
+          62,
+          42
+        ]
+      ],
+      "rock": [
+        82,
+        88,
+        82
+      ],
+      "mound": [
+        122,
+        88,
+        56
+      ],
+      "grass": [
+        44,
+        118,
+        56
+      ],
+      "strata": [
+        null,
+        [
+          58,
+          42,
+          28
+        ],
+        [
+          86,
+          62,
+          40
+        ],
+        [
+          116,
+          72,
+          48
+        ],
+        [
+          142,
+          114,
+          78
+        ]
+      ],
+      "tunnel": [
+        38,
+        26,
+        18
+      ],
+      "chamber": [
+        50,
+        34,
+        24
+      ],
+      "water": [
+        48,
+        114,
+        156
+      ],
+      "plug": [
+        108,
+        78,
+        50
+      ]
+    }
+  }
+}
