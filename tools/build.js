@@ -5,7 +5,7 @@
 //                                                   index.html + src/ run on GitHub Pages as they are, unbuilt)
 const fs=require('fs'),path=require('path');
 const esbuild=require('esbuild');
-const root=path.resolve(__dirname,'..'),rd=p=>fs.readFileSync(path.join(root,p),'utf8');
+const root=path.resolve(__dirname,'..'),rd=p=>fs.readFileSync(path.join(root,p),'utf8').replace(/\r\n/g,'\n');   // Windows checkouts may have CRLF
 
 function rep(s,a,b,where){
   const n=s.split(a).length-1;
@@ -22,7 +22,7 @@ const EDITS={
 async function main(){
   const seen=new Set();
   const plugin={name:'offline',setup(b){b.onLoad({filter:/[\\/]src[\\/].*\.js$/},a=>{
-    const rel=path.relative(root,a.path).split(path.sep).join('/');let s=fs.readFileSync(a.path,'utf8');
+    const rel=path.relative(root,a.path).split(path.sep).join('/');let s=fs.readFileSync(a.path,'utf8').replace(/\r\n/g,'\n');
     for(const [x,y] of EDITS[rel]||[]){s=rep(s,x,y,rel);seen.add(rel)}
     return{contents:s,loader:'js'};
   })}};

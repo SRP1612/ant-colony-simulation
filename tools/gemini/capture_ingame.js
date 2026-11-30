@@ -18,7 +18,9 @@ const srv = http.createServer((q, r) => {
   const f = path.join(root, p === '/' ? 'index.html' : p);
   fs.readFile(f, (e, b) => {
     if (e) { r.writeHead(404); r.end(); return; }
-    r.writeHead(200); r.end(b);
+    // ES modules need a JS content-type or Chrome refuses to run them
+    const ext = path.extname(f).toLowerCase();
+    r.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' }[ext] || 'application/octet-stream' }); r.end(b);
   });
 });
 
