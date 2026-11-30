@@ -132,12 +132,12 @@ function addDyn(k,x,y,f,r,m,t){
   sim.props.push(p);eachCover(p,j=>{sim.pcov[j]=PKEYS.indexOf(k)+1});sim.propsDirty=true;return true;
 }
 export function propTick(dt){
-  const S0=sim.col.wgs;if(!S0||!sim.col.wg)return;
-  if(sim.col.rain>.3)S0.rained=1;
-  if((S0.t-=dt)>0)return;S0.t=SEASON.step;
+  const S0=sim.col;if(!S0.wg)return;   // wgT: time to the next step, wgSeason: the season the tufts follow, wgRained: rain since the last sprouting
+  if(S0.rain>.3)S0.wgRained=1;
+  if((S0.wgT-=dt)>0)return;S0.wgT=SEASON.step;
   const sn=sim.col.season,bio=sim.col.biome,L=sim.props;let changed=false;
   /* grass tufts follow the seasons (the frame bias from Gemini's notes) */
-  if(S0.season!==sn){S0.season=sn;
+  if(S0.wgSeason!==sn){S0.wgSeason=sn;
     for(const p of L)if(p.k==='grass_tuft'){const b=p.b??p.f;let f;
       if(bio==='desert')f=sn==='Summer'?3:sn==='Spring'&&b===2?2:b;
       else f=sn==='Autumn'||sn==='Winter'?(b<2?b+2:b):b;
@@ -154,7 +154,7 @@ export function propTick(dt){
   /* toadstools: after a rain shower ends, a few clusters near logs and in damp spots; they fade */
   for(let i=L.length-1;i>=0;i--){const p=L[i];if(p.k!=='mushrooms'||p.t==null)continue;
     p.t-=SEASON.step*(sn==='Winter'?6:sim.col.temp>SEASON.mushHeat?2.5:1);if(p.t<=0){L.splice(i,1);changed=true}}
-  if(S0.rained&&sim.col.rain<.05){S0.rained=0;
+  if(S0.wgRained&&sim.col.rain<.05){S0.wgRained=0;
     const mo=BIO().moss,mushN=L.filter(p=>p.k==='mushrooms'&&p.d).length,cap=Math.round(SEASON.mushCap*sim.SC*sim.SC*(bio==='jungle'?1.6:1));
     if(bio!=='desert'&&sn!=='Winter'&&mushN<cap){
       const logs=L.filter(p=>p.k==='log'),[a0,a1]=SEASON.mushPerRain,n=Math.round((a0+rnd()*(a1-a0))*sim.SC*(bio==='jungle'?1.5:1));

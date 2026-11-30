@@ -35,15 +35,16 @@ export function genFields(v=PV){
     let a,b,v,z;
     if(bio==='desert'){
       z=sm((fbm(wx,wy,s7,22,2)-.5)/.1);                             // gravel flats
-      const ph=(x*.83+y*.56)/5.5+mid*2.6,d=dsin(ph*TAU),sl=dcos(ph*TAU),du=1-z;   // wind ripples across the sand
+      /* dunes: long crests across the wind, a gentle lit windward slope and a short shaded lee face */
+      const ph=(x*.83+y*.56)/8+mid*3.2,t=ph-Math.floor(ph),lit=t<.78?t/.78:(1-t)/.22,du=(1-z)*sm((fbm(wx,wy,s8,40,2)-.3)/.25);
       a=.55*big+.45*mid;                                            // high = olive scrub
-      b=.45*mid+.2*fine+.35*(.5+.5*d)*du+.35*gr*z;
-      v=.9+.1*gr+.07*sl*du+z*(gr-.5)*.26;
+      b=.5*mid+.2*fine+.3*lit*du+.35*gr*z;
+      v=.92+.08*gr+(lit-.55)*.2*du+z*(gr-.5)*.3;
     }else if(bio==='jungle'){
       z=sm((.44-big)/.12);                                          // wet hollows in the low ground
       a=.55*mid+.45*fbm(wx,wy,s7,15,2)+.08*z;
       b=.45*mid+.35*fine+.25-.5*z;
-      v=.84+.22*gr-.1*z;
+      v=.86+.2*gr-.2*z;
     }else{
       z=sm((big-.47)/.17);                                          // tree canopy
       a=.62*(1-big)+.38*mid;                                        // clearings are mossy and grassy
@@ -75,7 +76,7 @@ export function genProps(F,v=PV){
     }
   }
   function place(k,x,y){
-    const P=PROPS[k],blk=!!P.block,rot=P.rot,r=rot==='hv'?(R()<.5?0:1):rot==='any'?(R()*4)|0:0,m=R()<.5?1:0;
+    const P=PROPS[k],blk=!!P.block,rot=P.rot,r=rot==='hv'?(R()<.65?0:1):rot==='any'?(R()*4)|0:0,m=R()<.5?1:0;
     if(blk){x=Math.floor(x)+.5;y=Math.floor(y)+.5}else{x=Math.round(x*4)/4;y=Math.round(y*4)/4}
     const w=r&1?P.h:P.w,h=r&1?P.w:P.h,e=blk?CLEAR.edgeB:.5;
     if(x-w/2<e||y-h/2<e||x+w/2>W-e||y+h/2>H-e||!clearOf(x,y,blk))return null;
@@ -135,7 +136,7 @@ export function genProps(F,v=PV){
 /* new colony: fields, props, footprints, then the reachability check (run once, from init) */
 export function genWorld(){
   const F=genFields();sim.tA.set(F.tA);sim.tB.set(F.tB);sim.tV.set(F.tV);
-  sim.col.wg=PV;sim.col.wgs={t:0,season:'',rained:0};sim.propGone=[];
+  sim.col.wg=PV;sim.col.wgT=0;sim.col.wgSeason='';sim.col.wgRained=0;sim.propGone=[];
   sim.props=genProps(F);for(const p of sim.props)if(PROPS[p.k].block)stamp(p);
   return validateReach();
 }

@@ -4,22 +4,16 @@ import {hooks} from '../sim/hooks.js';
 import {BIO,sim} from '../sim/state.js';
 import {clamp,datan2,dcos,dsin,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
+import {genWorld} from './worldgen.js';
 function noise(sc){
   const gw=Math.ceil(sim.W/sc)+2,gh=Math.ceil(sim.H/sc)+2,g=new Float32Array(gw*gh).map(()=>rnd());
   return(x,y)=>{const fx=x/sc,fy=y/sc,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1],sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
 }
 export const inb=j=>{const x=j%sim.W,y=(j/sim.W)|0;return x>=2&&x<=sim.W-3&&y>=G+3&&y<=sim.H-3};
 export const adjAir=j=>sim.NB4.some(o=>sim.soil[j+o]===0);
-export function genSurface(){
-  const n1=noise(11),n2=noise(4);
-  for(let y=0;y<sim.H;y++)for(let x=0;x<sim.W;x++){const i=y*sim.W+x;sim.tA[i]=n1(x,y);sim.tB[i]=n2(x,y);sim.tV[i]=.86+rnd()*.24}
-  hooks.paintSurface();
-  for(let k=0,n=Math.round(16*sim.SC*sim.SC);k<n;k++){
-    const cx=2+rnd()*(sim.W-4),cy=2+rnd()*(sim.H-4),r=.8+rnd()*(k%6===0?2.6:1.2);
-    if(Math.hypot(cx-sim.ex,cy-sim.ey)<r+7||Math.hypot(cx-sim.rival.x,cy-sim.rival.y)<r+5)continue;
-    for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++)if(x>0&&y>0&&x<sim.W-1&&y<sim.H-1&&Math.hypot(x-cx,y-cy)<=r)sim.rock[y*sim.W+x]=1;
-  }
-}
+/* v1.4: the surface (ground fields, logs, stones and scenery) comes from worldgen.js, on its own seeded stream.
+   The old scattered rock blobs are gone: stones and logs are the obstacles now, and the Rock tool still adds rocks. */
+export function genSurface(){const r=genWorld();hooks.paintSurface();return r}
 export function carve(x,y,ch=-1){const i=y*sim.W+x;sim.soil[i]=0;if(sim.roots&&sim.roots[i]){if(sim.roots[i]===1&&sim.col)sim.col.roots--;sim.roots[i]=0}if(ch>=0&&sim.cham[i]!==ch){sim.cham[i]=ch;sim.CH[ch].cells.push(i)}sim.dirty=true}
 /* quadratic curve rasterised as a 4-connected path, so ants can always walk it */
 function curve(x0,y0,x1,y1,bend){
