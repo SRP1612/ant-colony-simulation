@@ -8,7 +8,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   await new Promise(r=>srv.listen(0,r));const port=srv.address().port;
   const br=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:'new',args:['--autoplay-policy=no-user-gesture-required','--no-first-run']});
   const out={};
-  const run=async(name,fn)=>{const pg=await br.newPage();await pg.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  br.on('disconnected',()=>console.error('BROWSER DISCONNECTED'));
+  const run=async(name,fn)=>{console.error('start',name,new Date().toLocaleTimeString());let pg;try{pg=await br.newPage()}catch(e){console.error('newPage retry:',e.message);await new Promise(r=>setTimeout(r,1000));pg=await br.newPage()}pg.on('error',e=>console.error('PAGE CRASH',name,e.message));await pg.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
     const errs=[];pg.on('pageerror',e=>errs.push('pageerror: '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
     await pg.goto(`http://localhost:${port}/index.html`,{waitUntil:'load'});await new Promise(r=>setTimeout(r,1500));
     let res;try{res=await fn(pg)}catch(e){res={harnessError:e.message}}
