@@ -2,51 +2,43 @@
 import {CMI,G,S} from '../config.js';
 import {cams,clampCam,dpr,k,ox,oy,P,Q,setCam,updateFit} from './camera.js';
 import {groundPass,rainPass,skyPass} from './overlays.js';
-import {imgS,imgU,octS,octU,offS,offU,terr,uterr} from './paint.js';
+import {foodList,lay,rootList,syncLayers} from './layers.js';
 import {SpriteManager} from './sprites.js';
-import {chT} from '../sim/colony.js';
 import {capOf} from '../sim/fields.js';
 import {sim} from '../sim/state.js';
+import {digProg,temps} from '../bridge.js';
 import {ctx,cv} from '../ui/dom.js';
 import {insp,inspFollow} from '../ui/inspector.js';
 import {clamp,jit,mix,PI,TAU} from '../util/math.js';
 import {page} from '../view.js';
 /* ===================== rendering ===================== */
+/* v1.4: the map is drawn from persistent layers (layers.js), and sprites only where the camera can see them */
+let vx0=0,vy0=0,vx1=0,vy1=0;   // the visible world rectangle, with a margin for sprite size
+function viewWorld(){const m=3;vx0=-ox/k-m;vy0=-oy/k-m;vx1=(cv.width-ox)/k+m;vy1=(cv.height-oy)/k+m}
+const vis=(x,y)=>x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1;
 function drawSurface(c){
-  setCam('S');
-  const d=imgS.data,wet=sim.col.wet,ov=S.overlay,T=SpriteManager.tiles;
-  for(let i=0,p=0;i<sim.N;i++,p+=4){
-    let r=terr[i*3],g=terr[i*3+1],b=terr[i*3+2];
-    if(sim.rock[i]){const v=(r+g+b)/3;r=T.rock[0]+v*.35;g=T.rock[1]+v*.33;b=T.rock[2]+v*.3}
-    else if(sim.mound[i]>0){const m=Math.min(1,sim.mound[i]*.35);r=mix(r,T.mound[0],m);g=mix(g,T.mound[1],m);b=mix(b,T.mound[2],m)}
-    if(wet>.01){r*=1-.28*wet;g*=1-.2*wet;b*=1-.06*wet}
-    if(ov){
-      const h=sim.home[i],f=sim.food[i],al=sim.alarm[i],rf=sim.rFood[i];
-      if(rf>.05){const t=(1-Math.exp(-rf))*.5;r=mix(r,176,t);g=mix(g,124,t);b=mix(b,255,t)}
-      if(h>.01){const t=(1-Math.exp(-h*1.3))*.72;r=mix(r,70,t);g=mix(g,160,t);b=mix(b,255,t)}
-      if(f>.01){const t=(1-Math.exp(-f*1.1))*.8;r=mix(r,255,t);g=mix(g,206,t);b=mix(b,64,t)}
-      if(al>.01){const t=(1-Math.exp(-al*1.5))*.85;r=mix(r,255,t);g=mix(g,64,t);b=mix(b,48,t)}
-    }
-    d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
-  }
-  octS.putImageData(imgS,0,0);c.drawImage(offS,ox,oy,sim.W*k,sim.H*k);
+  setCam('S');viewWorld();
+  c.drawImage(lay.S.c,ox,oy,sim.W*k,sim.H*k);
+  const wet=sim.col.wet;
+  if(wet>.01){c.save();c.globalCompositeOperation='multiply';c.fillStyle=`rgb(${Math.round(255*(1-.28*wet))},${Math.round(255*(1-.2*wet))},${Math.round(255*(1-.06*wet))})`;c.fillRect(ox,oy,sim.W*k,sim.H*k);c.restore()}   // damp ground darkens
+  if(S.overlay)c.drawImage(lay.oS.c,ox,oy,sim.W*k,sim.H*k);
   groundPass(c);   // v1.3: puddles, antlion pits, webs
   SpriteManager.entrance(c,P(sim.ex+.5),Q(sim.ey+.5),k,sim.col.plugged);
   if(sim.rival.defeated){c.globalAlpha=.35;SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);c.globalAlpha=1;for(let j=0;j<7;j++)SpriteManager.pellet(c,'dirt',P(sim.rival.x+.5+jit(j,8)*4),Q(sim.rival.y+.5+jit(j,9)*4),k)}
   else SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);
-  for(let i=0;i<sim.N;i++)if(sim.fAmt[i]>0)SpriteManager.food(c,sim.fQ[i],P(i%sim.W+.5+jit(i,1)),Q(((i/sim.W)|0)+.5+jit(i,2)),k);
-  for(const ap of sim.aphids){SpriteManager.aphid(c,P(ap.x),Q(ap.y),k);if(ap.hd>=2)SpriteManager.pellet(c,'honeydew',P(ap.x+.6),Q(ap.y-.5),k,.6)}
-  for(const s of sim.sdec)SpriteManager.corpse(c,P(s.x),Q(s.y),k);
+  {const L=foodList.a,W=sim.W;for(let n=0;n<foodList.n;n++){const i=L[n],x=i%W,y=(i/W)|0;if(!vis(x,y)||!(sim.fAmt[i]>0))continue;SpriteManager.food(c,sim.fQ[i],P(x+.5+jit(i,1)),Q(y+.5+jit(i,2)),k)}}
+  for(const ap of sim.aphids){if(!vis(ap.x,ap.y))continue;SpriteManager.aphid(c,P(ap.x),Q(ap.y),k);if(ap.hd>=2)SpriteManager.pellet(c,'honeydew',P(ap.x+.6),Q(ap.y-.5),k,.6)}
+  for(const s of sim.sdec)if(vis(s.x,s.y))SpriteManager.corpse(c,P(s.x),Q(s.y),k);
   skyPass(c,'pre');   // v1.3: night / dusk / overcast light on the ground, before the creatures
-  for(const b of sim.beetles)SpriteManager.beetle(c,b,P(b.x),Q(b.y),k);
-  for(const sd of sim.spiders)SpriteManager.spider(c,sd,P(sd.x),Q(sd.y),k);
-  for(const r of sim.rivals)SpriteManager.ant(c,r,P(r.x),Q(r.y),k);
-  for(const a of sim.ants)if(a.L==='S'&&a.st!=='fly')SpriteManager.ant(c,a,P(a.x),Q(a.y),k);
+  for(const b of sim.beetles)if(vis(b.x,b.y))SpriteManager.beetle(c,b,P(b.x),Q(b.y),k);
+  for(const sd of sim.spiders)if(vis(sd.x,sd.y))SpriteManager.spider(c,sd,P(sd.x),Q(sd.y),k);
+  for(const r of sim.rivals)if(vis(r.x,r.y))SpriteManager.ant(c,r,P(r.x),Q(r.y),k);
+  for(const a of sim.ants)if(a.L==='S'&&a.st!=='fly'&&vis(a.x,a.y))SpriteManager.ant(c,a,P(a.x),Q(a.y),k);
   skyPass(c,'post');   // v1.3: lighter light pass over the creatures too, so ants stay readable at night
   if(sim.col.season==='Winter'){c.fillStyle='rgba(205,225,255,.16)';c.fillRect(ox,oy,sim.W*k,sim.H*k)}   // frost
   else if(sim.col.season==='Autumn'){c.fillStyle='rgba(210,120,40,.07)';c.fillRect(ox,oy,sim.W*k,sim.H*k)}
   if(sim.col.temp>34){c.fillStyle=`rgba(255,168,70,${Math.min(.16,(sim.col.temp-34)*.012).toFixed(3)})`;c.fillRect(ox,oy,sim.W*k,sim.H*k)}   // heat haze
-  for(const a of sim.ants)if(a.st==='fly')SpriteManager.ant(c,a,P(a.x),Q(a.y),k);   // alates fly above the night/frost tint
+  for(const a of sim.ants)if(a.st==='fly'&&vis(a.x,a.y))SpriteManager.ant(c,a,P(a.x),Q(a.y),k);   // alates fly above the night/frost tint
   rainPass(c);   // v1.3: slanted streaks and splashes
   drawRing(c,'S');
 }
@@ -68,39 +60,17 @@ function heap(ch){
   return ch._s;
 }
 function drawUnder(c){
-  setCam('U');
-  const d=imgU.data,m=S.moist/100,T=SpriteManager.tiles,dl=clamp((sim.col.light-.4)/.6,0,1),rn=sim.col.rain*.6;
-  const mh=Math.min(G-1.5,Math.sqrt(sim.col.mound)*.45),heat=S.overlay?sim.CH.map((h,j)=>h.cells.length?chT(j):27):null;
-  for(let y=0;y<sim.H;y++)for(let x=0;x<sim.W;x++){
-    const i=y*sim.W+x,p=i*4;let r,g,b;
-    if(y<G){
-      const t=y/G;r=mix(mix(16,30,t),mix(140,190,t),dl);g=mix(mix(22,34,t),mix(186,214,t),dl);b=mix(mix(40,52,t),mix(222,232,t),dl);
-      r=mix(r,118,rn);g=mix(g,126,rn);b=mix(b,138,rn);
-      const dx=Math.abs(x-sim.ex),hh=mh*(1-(dx/(mh*2+1.5))**2);
-      if(G-y<=hh&&dx>0){r=T.mound[0]*(.7+.3*dl);g=T.mound[1]*(.7+.3*dl);b=T.mound[2]*(.7+.3*dl)}
-      else if(y===G-1&&dx>0){r=T.grass[0]*(.6+.4*dl);g=T.grass[1]*(.6+.4*dl);b=T.grass[2]*(.6+.4*dl)}
-    }else if(sim.soil[i]){
-      let v=1-m*.25;
-      if(y>G){ // ambient occlusion: soil touching a cavity is darker
-        if(sim.soil[i-1]===0||sim.soil[i+1]===0||sim.soil[i-sim.W]===0||sim.soil[i+sim.W]===0)v*=.68;
-        else if(sim.soil[i-sim.W-1]===0||sim.soil[i-sim.W+1]===0||sim.soil[i+sim.W-1]===0||sim.soil[i+sim.W+1]===0)v*=.84;
-      }
-      r=uterr[i*3]*v;g=uterr[i*3+1]*v;b=uterr[i*3+2]*v;
-      if(i===sim.digT){const t=.25+sim.dprog[i]*.4;r=mix(r,230,t);g=mix(g,200,t);b=mix(b,150,t)}
-    }else{
-      const t=sim.cham[i]>=0?T.chamber:T.tunnel;r=t[0];g=t[1];b=t[2];
-      if(heat&&sim.cham[i]>=0){const dT=heat[sim.cham[i]]-27,h=clamp(Math.abs(dT)/12,0,.55);if(dT>0){r=mix(r,255,h);g=mix(g,110,h);b=mix(b,50,h)}else{r=mix(r,70,h);g=mix(g,130,h);b=mix(b,255,h)}}
-      const w=Math.min(1,sim.water[i]*1.3);if(w>.02){r=mix(r,T.water[0],w*.85);g=mix(g,T.water[1],w*.85);b=mix(b,T.water[2],w*.85)}
-      if(i===sim.entI&&sim.col.plugged){r=T.plug[0];g=T.plug[1];b=T.plug[2]}
-    }
-    d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
-  }
-  octU.putImageData(imgU,0,0);c.drawImage(offU,ox,oy,sim.W*k,sim.H*k);
+  setCam('U');viewWorld();
+  const heat=S.overlay?temps():null;
+  c.drawImage(lay.U.c,ox,oy,sim.W*k,sim.H*k);
+  c.drawImage(lay.sky.c,ox,oy,sim.W*k,G*k);
+  c.drawImage(lay.oU.c,ox,oy,sim.W*k,sim.H*k);
+  if(sim.digT>=0&&sim.soil[sim.digT]){const t=.25+(digProg()||0)*.4,x=sim.digT%sim.W,y=(sim.digT/sim.W)|0;c.fillStyle=`rgba(230,200,150,${t.toFixed(3)})`;c.fillRect(Math.round(P(x)),Math.round(Q(y)),Math.round(P(x+1))-Math.round(P(x)),Math.round(Q(y+1))-Math.round(Q(y)))}   // the cell being dug
   for(const sp of sim.spots){   // warm / cool spots glow through the soil
     const R=k*7,gx=P(sp.x),gy=Q(sp.y),a=Math.min(1,sp.t/10)*.6,gr2=c.createRadialGradient(gx,gy,0,gx,gy,R);
     gr2.addColorStop(0,sp.k>0?`rgba(255,140,40,${a})`:`rgba(80,160,255,${a})`);gr2.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr2;c.fillRect(gx-R,gy-R,R*2,R*2);
   }
-  for(let i=G*sim.W;i<sim.N;i++)if(sim.roots[i]===1)SpriteManager.root(c,P(i%sim.W+.5),Q(((i/sim.W)|0)+.5),k);
+  {const L=rootList.a,W=sim.W;for(let n=0;n<rootList.n;n++){const i=L[n],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.root(c,P(x+.5),Q(y+.5),k)}}
   const lc=sim.col.species==='leafcutter',gf=Math.min(1,(sim.col.food+sim.col.leaf)/Math.max(1,capOf('granary')*5)),mf=Math.min(1,sim.col.midden/Math.max(1,capOf('midden')*2));
   for(const ch of sim.CH){   // every granary and midden fills to the same level, as heaps
     if(ch.role!=='granary'&&ch.role!=='midden'||!ch.cells.length)continue;
@@ -118,12 +88,12 @@ function drawUnder(c){
   }
   const md=heap(sim.CH[CMI]);
   if(sim.col.disease>.08){const nf=Math.round(sim.col.disease*md.length);for(let j=0;j<nf;j++){const i=md[(j*7)%md.length];SpriteManager.pellet(c,'fungus',P(i%sim.W+.25),Q(((i/sim.W)|0)+.3),k,.6)}}
-  for(const b of sim.brood)if(!b.carried){const i=b.y*sim.W+b.x;SpriteManager.brood(c,b,P(b.x+.5+jit(i,4)),Q(b.y+.5+jit(i,5)*.5),k)}
-  for(const o of sim.corpses)SpriteManager.corpse(c,P(o.x+.5),Q(o.y+.5),k);
-  for(const u of sim.uFood){if(u.k==='meat')SpriteManager.food(c,3,P(u.x+.5),Q(u.y+.5),k);else SpriteManager.pellet(c,'honeydew',P(u.x+.5),Q(u.y+.55),k,.8)}
-  for(const w of sim.worms){c.globalAlpha=w.exposed?1:.5;SpriteManager.worm(c,w,P(w.x),Q(w.y),k);c.globalAlpha=1}
-  for(const a of sim.ants)if(a.L==='U')SpriteManager.ant(c,a,P(a.x),Q(a.y),k);
-  c.fillStyle='#ff4a3a';for(const a of sim.ants)if(a.L==='U'&&a.trapT>0&&(sim.simT*4|0)%2)c.fillRect(Math.round(P(a.x)-k*.2),Math.round(Q(a.y)-k*1.6),Math.max(2,Math.round(k*.4)),Math.max(3,Math.round(k*.8)));
+  for(const b of sim.brood)if(!b.carried&&vis(b.x,b.y)){const i=b.y*sim.W+b.x;SpriteManager.brood(c,b,P(b.x+.5+jit(i,4)),Q(b.y+.5+jit(i,5)*.5),k)}
+  for(const o of sim.corpses)if(vis(o.x,o.y))SpriteManager.corpse(c,P(o.x+.5),Q(o.y+.5),k);
+  for(const u of sim.uFood){if(!vis(u.x,u.y))continue;if(u.k==='meat')SpriteManager.food(c,3,P(u.x+.5),Q(u.y+.5),k);else SpriteManager.pellet(c,'honeydew',P(u.x+.5),Q(u.y+.55),k,.8)}
+  for(const w of sim.worms){if(!vis(w.x,w.y))continue;c.globalAlpha=w.exposed?1:.5;SpriteManager.worm(c,w,P(w.x),Q(w.y),k);c.globalAlpha=1}
+  for(const a of sim.ants)if(a.L==='U'&&vis(a.x,a.y))SpriteManager.ant(c,a,P(a.x),Q(a.y),k);
+  c.fillStyle='#ff4a3a';for(const a of sim.ants)if(a.L==='U'&&a.trapT>0&&vis(a.x,a.y)&&(sim.simT*4|0)%2)c.fillRect(Math.round(P(a.x)-k*.2),Math.round(Q(a.y)-k*1.6),Math.max(2,Math.round(k*.4)),Math.max(3,Math.round(k*.8)));
   c.font=`500 ${Math.round(13*dpr)}px "Pixelify Sans",system-ui,sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.lineWidth=Math.round(3*dpr);c.lineJoin='round';c.strokeStyle='rgba(27,18,12,.85)';
   const placed=[],fs=Math.round(13*dpr);   // labels never overlap: try above the chamber, then below, else skip
   sim.CH.forEach((ch,j)=>{
@@ -146,6 +116,7 @@ export function render(now){
     cm.px+=(insp.x-cm.px)*.15;cm.py+=(insp.y-cm.py)*.15;clampCam(cm)}
   let v=page.view,sy=1;
   if(page.flip){const t=clamp((now-page.flip.t0)/420,0,1);sy=Math.abs(Math.cos(PI*t));v=t<.5?page.flip.from:page.flip.to;if(t>=1)page.flip=null}
+  syncLayers(v,now);
   ctx.save();
   if(sy<1){ctx.translate(0,cv.height/2);ctx.scale(1,Math.max(.02,sy));ctx.translate(0,-cv.height/2)}
   v==='S'?drawSurface(ctx):drawUnder(ctx);

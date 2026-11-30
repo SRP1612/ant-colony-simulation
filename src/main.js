@@ -4,6 +4,8 @@ import {PRED,PRESETS,S} from './config.js';
 import {cams,layout,resetCam,size} from './render/camera.js';
 import {allocPaint,makeOffscreen,paintCell,paintSurface,paintUnder} from './render/paint.js';
 import {render} from './render/render.js';
+import {setSource} from './render/layers.js';
+import {localSource} from './bridge.js';
 import {SpriteManager} from './render/sprites.js';
 import {init,tick} from './sim/colony.js';
 import {blockCell,bypass,collapse,handCarve,stability} from './sim/dig.js';
@@ -52,6 +54,7 @@ Object.assign(hooks,{toast,buzz,audio:AudioManager,paintSurface,paintUnder,paint
   restored(d){makeOffscreen();if(d.cams){Object.assign(cams.S,d.cams.S);Object.assign(cams.U,d.cams.U)}layout();closeInsp();page.camAnim=null;syncSliders();syncMap();syncSeason()},
   cams:()=>JSON.parse(JSON.stringify(cams)),
   goalsReset,goalsSync:syncGoalsBtn,goalsChanged,goalReached,alerts:checkAlerts});
+setSource(localSource);
 init();
 size();
 setOverlay(S.overlay);
