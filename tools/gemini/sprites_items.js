@@ -1,5 +1,85 @@
-// Hand-crafted res-2 item and entrance sprites (19 sprites total).
+// Hand-crafted res-2 item, entrance, and surface hazard sprites (21 sprites total).
 // Every item has a unique silhouette and zero dark shadow pixels underneath.
+
+// Build 4-frame 18x18 antlion sand-pit cone:
+// Concave funnel lit on bottom-right inner wall and shaded on top-left inner wall (inverse of raised mound),
+// with sand grains trickling inward across 4 frames toward the curved jaws waiting at the pit bottom.
+function buildAntlionPitFrames() {
+  const frames = [];
+  const cx = 8.5, cy = 8.5;
+  // Trickle streaks moving radially inward from rim toward apex across the 4 frames
+  const streaks = [
+    { ang: -2.35, phase: 0 }, // upper-left slope
+    { ang: -0.75, phase: 1 }, // upper-right slope
+    { ang: 0.65, phase: 2 },  // lower-right sunlit slope
+    { ang: 2.15, phase: 3 },  // lower-left slope
+    { ang: 1.45, phase: 1 },  // bottom slope
+    { ang: -1.55, phase: 2 }  // top slope
+  ];
+  for (let f = 0; f < 4; f++) {
+    const g = Array.from({ length: 18 }, () => Array(18).fill('.'));
+    for (let y = 0; y < 18; y++) {
+      for (let x = 0; x < 18; x++) {
+        const dx = x - cx, dy = y - cy;
+        const r = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        // Slightly organic scalloped sandy pit rim (unique silhouette vs circular entrance)
+        const rimR = 8.4 + Math.sin(ang * 3 + 0.4) * 0.35 + Math.cos(ang * 5) * 0.2;
+        if (r > rimR) continue;
+        // Concave lighting dot product: top-left inner slope is in shadow, bottom-right inner slope catches sun
+        const light = (dx + dy) / (r * Math.SQRT2 || 1); // -1 at top-left, +1 at bottom-right
+        if (r >= rimR - 1.05) {
+          // Outer lip crest where pit meets ground
+          g[y][x] = light < -0.15 ? 't' : light > 0.35 ? 's' : 'S';
+        } else if (r >= 5.5) {
+          // Upper funnel wall (steep sandy slope)
+          if (light < -0.35) g[y][x] = 'D';
+          else if (light < 0.05) g[y][x] = 's';
+          else if (light < 0.45) g[y][x] = 'S';
+          else if (light < 0.78) g[y][x] = 't';
+          else g[y][x] = 'l';
+        } else if (r >= 3.2) {
+          // Mid funnel wall (deeper shade with subtle stepped concentric ripple)
+          if (light < -0.25) g[y][x] = 'K';
+          else if (light < 0.15) g[y][x] = 'D';
+          else if (light < 0.52) g[y][x] = 's';
+          else g[y][x] = 'S';
+        } else if (r >= 1.8) {
+          // Deep funnel throat right above the jaws
+          g[y][x] = light > 0.35 ? 'D' : 'K';
+        } else {
+          // Pitch-dark pit bottom where the antlion waits
+          g[y][x] = '0';
+        }
+      }
+    }
+    // Animated cascading sand grains trickling inward down the funnel slopes
+    for (const st of streaks) {
+      const step = (f + st.phase) % 4;
+      const rLead = 7.4 - step * 1.45;
+      const rTrail = rLead + 1.1;
+      for (const [rad, bright] of [[rLead, true], [rTrail, false]]) {
+        const px = Math.round(cx + Math.cos(st.ang) * rad);
+        const py = Math.round(cy + Math.sin(st.ang) * rad);
+        if (px >= 1 && px < 17 && py >= 1 && py < 17 && g[py][px] !== '.') {
+          const light = ((px - cx) + (py - cy)) / (rad * Math.SQRT2 || 1);
+          g[py][px] = bright ? (light > 0 ? 'l' : 't') : (light > 0 ? 't' : 'S');
+        }
+      }
+    }
+    // Two curved sickle antlion jaws peeking out from the bottom apex (subtle shift on frame 3)
+    const jawSpread = f === 3 ? 1 : 0;
+    const jaws = [
+      // Left curved pincer jaw
+      [7, 10, 'd'], [6, 9, 'k'], [7, 8 - jawSpread, 'b'], [8, 7 - jawSpread, 'h'],
+      // Right curved pincer jaw
+      [10, 10, 'd'], [11, 9, 'k'], [10, 8 - jawSpread, 'b'], [9, 7 - jawSpread, 'h']
+    ];
+    for (const [jx, jy, ch] of jaws) g[jy][jx] = ch;
+    frames.push(g.map(r => r.join('')));
+  }
+  return frames;
+}
 
 const ITEM_SPRITES = {
   // 6x6 oval wheat grain with a visible dark longitudinal seam
@@ -334,6 +414,37 @@ const ITEM_SPRITES = {
       '...NoooOOOOoooN...',
       '....NNooooooNN....',
       '......NNNNNN......'
+    ]]
+  },
+
+  // 18x18 antlion pit: sunken sand funnel cone with trickling sand grains & waiting jaws at bottom (4 frames)
+  antlion_pit: {
+    w: 18, h: 18,
+    frames: buildAntlionPitFrames()
+  },
+
+  // 18x18 spider web: mostly transparent fine silver silk strands stretched over the ground
+  web: {
+    w: 18, h: 18,
+    frames: [[
+      '........~.........',
+      '.~......_.......~.',
+      '..~.._~_~_~_...~..',
+      '...~....~....~w...',
+      '....~.._~_..~.....',
+      '..~..~..~..~...~..',
+      '.~....~_w_~....~..',
+      '.~....~.~.~.....~.',
+      '~_~~w~~~w~~~_~~_~~',
+      '.....~..~..~......',
+      '.~..~.._~_..~..~..',
+      '.~.~....~....~.~..',
+      '..~.....~.....~...',
+      '..~...~_~_~...~...',
+      '.~......~......~..',
+      '.~.._~_.~._~_...~.',
+      '........~.......~.',
+      '........~.........'
     ]]
   }
 };

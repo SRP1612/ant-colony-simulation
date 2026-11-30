@@ -41,3 +41,56 @@ All 30 sprites share a curated 59-color earthy naturalist palette (minimum RGB/R
 2. **Species-specific soldiers & queens**: Right now `leafcutter` and `fire` share `soldier` and `queen` sprites with `harvester`. Optional keys like `leafcutter_soldier`, `fire_soldier`, `leafcutter_queen`, `fire_queen` would let every species have a matching major caste and queen!
 3. **Directional idle vs walk**: Currently `fr = a.mv || a.L === 'S' ? ... : 0`, so resting ants underground freeze cleanly on frame 0; having frame 1 (neutral stance) as the resting pose — or supporting an optional `idle` frame — would keep resting legs symmetric rather than mid-stride.
 4. **Biome-aware entrance tint or per-biome entrance rim**: Our sunlit light-soil rim reads well on forest, jungle, and desert, and a slight per-biome tint hook (or subtle alpha blending on the outer 1-px crater skirt) would blend the crater base even more seamlessly into desert sand and dark jungle humus.
+
+---
+
+# Art & Sound Pack v4 Notes (v1.3 Features — `feat/art-v4`)
+
+## 1. Palette Extension (64 / 64 colors, zero near-duplicates, zero unused)
+All 59 v3 colors remain untouched. Added 5 curated colors in the remaining slots (minimum RGBA distance >= 16 across all 64 entries):
+- **Wolf Spider Fur (3)**: Deep smoky charcoal-taupe (`g` `#3d3733`), naturalistic taupe-brown midtone (`Q` `#75685c`), and pale dorsal stripe / leg-band highlight (`J` `#aba092`). Combined with `0` (`#060302`) for the forward eye cluster and `k` outline so the spider reads as a distinct arachnid predator rather than a dark ant or metallic beetle.
+- **Translucent Silver Silk (2)**: Primary spiderweb silk (`~` `#e6eef799`, ~60% opacity) and gossamer secondary strand (`_` `#c8d4e055`, ~33% opacity) with crisp `w` dewdrop glints.
+
+## 2. New Sprites (7 Added -> 37 Total, `res: 2`)
+All existing 30 v3 sprites are preserved unchanged (with `idle`/`idle_se` added to the ant sprites).
+- **`spider` (26×26 directional, 4-frame alternating 4+4 gait + 2-frame `idle`/`idle_se`)**: Naturalistic wolf spider with **two body segments** (plump chevron-patterned abdomen + pear-shaped cephalothorax with a rotation-invariant pale median stripe), tight pedicel waist, dark forward eye cluster (`0`/`J`), short sensory pedipalps, and **8 continuous jointed banded legs** (4 pairs per side radiating cleanly from the cephalothorax, alternating Set A = L1/R2/L3/R4 vs Set B = R1/L2/R3/L4 with neutral passing frames). `se / e` body mass parity: **94%** (opaque 90%), clearly readable as an 8-legged spider at default phone scale on moss, desert sand, and dark jungle humus.
+- **`leafcutter_soldier` (22×22 directional + `idle`/`idle_se`)**: Matte mahogany major matching `leafcutter_worker` (`u`/`U`/`v`), featuring a massive bilobed heart-shaped head, protruding curved leaf-cutting mandibles, and two pairs of crisp visible thorax spines (`v`). `se / e` opaque mass: **97%**, zero enclosed holes.
+- **`fire_soldier` (22×22 directional + `idle`/`idle_se`)**: Fire-ant major matching `fire_worker`, pairing a large glossy copper-red head and thorax (`r`/`f`/`F`/`M`) and slender 2-node petiole with a **dark soot-brown gaster** (`K`/`d`/`b`, never orange). `se / e` opaque mass: **96%**, zero enclosed holes.
+- **`leafcutter_queen` (30×30 directional + `idle`/`idle_se`)**: Matte mahogany queen (`q`/`u`/`U`/`v`) with banded mahogany gaster, broad bulky thorax with wing-scar sockets (`k`/`p`/`v`) and pronotal shoulder spines (`v`), and wider royal mahogany head. `se / e` opaque mass: **97%**, zero enclosed holes.
+- **`fire_queen` (30×30 directional + `idle`/`idle_se`)**: Fire-ant queen pairing a vivid glossy copper-red royal head and wing-scar thorax (`r`/`f`/`F`/`M`) with a **huge dark soot-brown banded gaster** (`K`/`d`/`b`/`a`). `se / e` opaque mass: **95%**, zero enclosed holes.
+- **`antlion_pit` (18×18 item, 4 frames)**: Sunken conical sand pit seen from above with **inverse concave lighting** (shaded top-left inner wall, sunlit bottom-right inner wall — visually opposite of the raised `entrance` crater), organic scalloped outer rim (unique silhouette), 4 frames of cascading sand grains trickling radially down the funnel slopes, and curved sickle antlion jaws peeking out of the dark bottom apex with a subtle spread on frame 4.
+- **`web` (18×18 item, 1 frame)**: Delicate stretched ground spiderweb (**70.1% transparent**, 97/324 pixels) built from 8 radial spokes and 2 organic concentric rings in translucent silver silk (`~`/`_`) with subtle white intersection glints (`w`). Reads cleanly over forest moss, desert sand, jungle humus, and dark ground.
+
+## 3. Symmetric Idle Poses (`idle` & `idle_se`)
+Added 2-frame symmetric `idle` and `idle_se` resting poses (100% vertically symmetric in `idle`, 100% diagonally symmetric in `idle_se`, legs locked in neutral resting stance, gentle antenna/palp twitch on frame 2) for all 13 standing directional sprites:
+- `worker`, `callow`, `soldier`, `queen`
+- `leafcutter_worker`, `leafcutter_soldier`, `leafcutter_queen`
+- `fire_worker`, `fire_soldier`, `fire_queen`
+- `rival_worker`, `rival_soldier`
+- `spider` (bonus crouched ambush idle with subtle pedipalp shift)
+
+## 4. New Sound Events (6 Added -> 34 / 34 Total)
+Maintained the warm field-naturalist terrarium style (zero unfiltered square/sawtooth waves across all 34 events):
+- **`fightStart`**: Tight 2-pulse bandpass-noise mandible chitter + soft triangle accent, max vol **0.105** (≤ 0.12), clearly quieter and shorter than `alarm`.
+- **`victory`**: Warm rising wooden two-note fifth flourish (C5 523 Hz -> G5 784 Hz + gentle D6 shimmer, triangle/sine, lowpass 1600–2200 Hz).
+- **`spider`**: Dry creeping 3-tap lowpass arachnid rasp (bandpass noise lowpass 850 Hz + muted 125→82 Hz triangle undercurrent at lowpass 340 Hz).
+- **`antlion`**: Downward granular sand slide (`1750→620 Hz` noise, 0.20 s) snapping into a sharp dry chitinous jaw clamp at `delay: 0.165 s`.
+- **`milestone`**: Gentle warm wind-chime harmonic pair (F5 698 Hz -> C6 1046 Hz pure sine + soft overtone), max vol **0.11** (≤ 0.15).
+- **`warning`**: Soft but unmistakable warm descending two-tone (340 Hz -> 255 Hz muted triangle + low sine body, lowpass 850–950 Hz), max vol **0.13** (≤ 0.15).
+
+## 5. Ambience Beds (6 / 6 Beds: `forest`, `desert`, `jungle`, `underground`, `rain`, `night`)
+Every bed uses 2–3 quiet looping layers (per-layer vol `0.018–0.095`, well below the `0.2` cap) modulated by slow, incommensurate LFO rates (`0.04–0.17 Hz`, i.e., 6–25 s organic breathing swells so nothing loops audibly every second) plus 3–4 panned one-shot chirps on wide natural intervals:
+- **`forest`** (3 layers, sum vol `0.125`; 3 chirps): Slow canopy leaf breeze, sunlit rustle shimmer, forest-floor air + occasional distant two-note songbird, warbler trill, and dry leaf flutter.
+- **`desert`** (3 layers, sum vol `0.104`; 3 chirps): Thin hollow desert wind, fine windblown sand hiss, faint open-air warmth + occasional sun-baked cicada buzz swell, sand skitter gust, and distant desert bird whistle.
+- **`jungle`** (3 layers, sum vol `0.132`; 4 chirps): Dense humid canopy air, distant insect chorus shimmer, mossy foliage warmth + occasional tree frog double-croak, katydid triple-chirp, humid leaf water-drop plip, and distant tropical bird call.
+- **`underground`** (2 layers, sum vol `0.113`; 3 chirps): Low warm earthen resonance (135 Hz lowpass 310 Hz) + faint cavernous warmth (86 Hz) + occasional cascading soil trickle, cave water drip, and soft settling pebble shift.
+- **`rain`** (3 layers, sum vol `0.175`; 3 chirps): Steady warm rain curtain hiss, high rain mist sheen, ground-splash undertone + frequent close leaf raindrop taps, puddle plips, and heavier canopy drips.
+- **`night`** (2 layers, sum vol `0.062`; 3 chirps): Hushed nocturnal air + soft distant meadow cricket shimmer + rhythmic field crickets in two distinct registers and a rare distant soft owl hoot.
+
+## 6. Verification
+- `node tools/gemini/build_pack.js` rebuilt `assets.json` (162.7 KB, 64/64 palette colors, 37 sprites, 34/34 sounds, 6/6 ambience beds, 0 errors).
+- `node validate_pack.js ..\..\assets.json` (from `tools/test`):
+  - `STATUS: Pack loaded: 37 sprites, 34 of 34 sounds, 3 biomes.`
+  - `PROBLEMS: none`
+- Updated `tools/gemini/render_sheet.js` to render both the full 37-sprite + idle sheet (`tools/gemini/sheet_check.png`) and a v4 focus sheet with a 1:1 phone-size readability strip (`tools/gemini/sheet_v4_focus.png`).
+

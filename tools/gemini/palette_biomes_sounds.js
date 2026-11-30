@@ -1,14 +1,21 @@
-// Palette (<= 64 colors), Biome terrain colors, and 28 warm field-naturalist sound recipes
-// for Ant Colony Simulation asset pack v3 (format: "antsim-assets/3", res: 2).
+// Palette (64 / 64 colors), Biome terrain colors, 34 warm field-naturalist sound recipes,
+// and 6 layered ambience beds for Ant Colony Simulation asset pack v4 (format: "antsim-assets/3", res: 2).
 
 const PALETTE = {
   // Outlines & Neutrals (6)
   k: '#170c06', // deep walnut-black crisp outline
   K: '#26140f', // dark soot-brown (fire ant dark gaster, crater inner shaft)
-  '0': '#060302', // pitch burrow pit
+  '0': '#060302', // pitch burrow pit / spider eyes
   N: '#171d2b', // cool charcoal-navy (rival outline / rival shaft wall)
   o: '#565452', // cool slate-grey dark (rival rim shade / refuse)
   O: '#8d8c88', // cool slate-grey mid (rival rim / refuse fleck)
+
+  // Wolf Spider & Silk Web — naturalistic smoky taupe fur + translucent silver silk (5)
+  g: '#3d3733', // deep smoky charcoal-taupe spider fur shadow
+  Q: '#75685c', // naturalistic wolf-spider taupe-brown fur midtone
+  J: '#aba092', // pale dorsal stripe & spider leg band highlight
+  '~': '#e6eef799', // translucent silver spider-web main silk strand
+  '_': '#c8d4e055', // faint gossamer spider-web secondary strand
 
   // Harvester Worker & Queen — warm espresso to glossy honey sheen (5)
   d: '#381e10', // dark espresso chitin
@@ -232,7 +239,215 @@ const SOUNDS = {
   collapse: [
     { wave: 'triangle', freq: 92, freqEnd: 42, dur: 0.38, vol: 0.26, attack: 0.018, lowpass: 320 },
     { wave: 'noise', freq: 390, freqEnd: 140, q: 0.85, dur: 0.36, vol: 0.18, attack: 0.025, delay: 0.035, lowpass: 1050 }
+  ],
+
+  // --- v1.3 / v4 New Sound Events ---
+  // fightStart: short, quieter chitter when a fight begins (vol <= 0.12)
+  fightStart: [
+    { wave: 'noise', freq: 2600, freqEnd: 1850, q: 4.8, dur: 0.036, vol: 0.105, attack: 0.003, lowpass: 3800, repeat: 2, gap: 0.022 },
+    { wave: 'triangle', freq: 980, freqEnd: 1220, dur: 0.042, vol: 0.06, attack: 0.004, delay: 0.012, lowpass: 1900 }
+  ],
+  // victory: warm rising two-note flourish when a predator or rival colony is defeated
+  victory: [
+    { wave: 'triangle', freq: 523, freqEnd: 532, dur: 0.14, vol: 0.13, attack: 0.008, lowpass: 1600 },
+    { wave: 'sine', freq: 784, freqEnd: 792, dur: 0.24, vol: 0.13, attack: 0.01, delay: 0.11, lowpass: 2200 },
+    { wave: 'triangle', freq: 1175, freqEnd: 1160, dur: 0.18, vol: 0.045, attack: 0.012, delay: 0.12, lowpass: 2000 }
+  ],
+  // spider: dry, creeping lowpass rasp when a spider appears or lunges
+  spider: [
+    { wave: 'noise', freq: 680, freqEnd: 420, q: 2.6, dur: 0.07, vol: 0.13, attack: 0.008, lowpass: 850, repeat: 3, gap: 0.028 },
+    { wave: 'triangle', freq: 125, freqEnd: 82, dur: 0.22, vol: 0.11, attack: 0.015, delay: 0.01, lowpass: 340 }
+  ],
+  // antlion: granular sand slide ending in a crisp chitinous jaw snap
+  antlion: [
+    { wave: 'noise', freq: 1750, freqEnd: 620, q: 1.5, dur: 0.20, vol: 0.11, attack: 0.025, lowpass: 2600 },
+    { wave: 'noise', freq: 2400, freqEnd: 950, q: 3.4, dur: 0.032, vol: 0.15, attack: 0.002, delay: 0.165, lowpass: 3200 },
+    { wave: 'triangle', freq: 480, freqEnd: 165, dur: 0.038, vol: 0.13, attack: 0.002, delay: 0.165, lowpass: 1100 }
+  ],
+  // milestone: gentle rewarding chime when a colony goal is reached (vol <= 0.15)
+  milestone: [
+    { wave: 'sine', freq: 698, dur: 0.26, vol: 0.11, attack: 0.014, lowpass: 2400 },
+    { wave: 'sine', freq: 1046, dur: 0.34, vol: 0.10, attack: 0.016, delay: 0.09, lowpass: 2800 },
+    { wave: 'triangle', freq: 1397, dur: 0.22, vol: 0.035, attack: 0.02, delay: 0.11, lowpass: 2200 }
+  ],
+  // warning: soft but noticeable warm descending two-tone for outbreak, flood, starvation (vol <= 0.15)
+  warning: [
+    { wave: 'triangle', freq: 340, freqEnd: 332, dur: 0.14, vol: 0.13, attack: 0.012, lowpass: 950 },
+    { wave: 'triangle', freq: 255, freqEnd: 245, dur: 0.20, vol: 0.13, attack: 0.014, delay: 0.15, lowpass: 850 },
+    { wave: 'sine', freq: 170, freqEnd: 164, dur: 0.18, vol: 0.06, attack: 0.015, delay: 0.15, lowpass: 500 }
   ]
 };
 
-module.exports = { PALETTE, BIOMES, SOUNDS };
+// v1.3 Ambience Beds: 1-4 quiet looping layers (vol <= 0.2, slow organic LFO swells, total quiet)
+// + 0-6 occasional panned one-shot chirps. Nothing harsh, nothing that loops audibly every second.
+const AMBIENCE = {
+  forest: {
+    layers: [
+      { wave: 'noise', freq: 720, q: 0.75, vol: 0.065, lowpass: 1850, lfo: { rate: 0.09, depth: 0.55 } },
+      { wave: 'noise', freq: 2250, q: 1.3, vol: 0.028, lowpass: 3400, lfo: { rate: 0.14, depth: 0.65 } },
+      { wave: 'noise', freq: 240, q: 0.9, vol: 0.032, lowpass: 600, lfo: { rate: 0.05, depth: 0.35 } }
+    ],
+    chirps: [
+      {
+        recipe: [
+          { wave: 'sine', freq: 2450, freqEnd: 2850, dur: 0.09, vol: 0.042, attack: 0.015, lowpass: 3800 },
+          { wave: 'sine', freq: 2750, freqEnd: 2200, dur: 0.13, vol: 0.036, attack: 0.018, delay: 0.11, lowpass: 3600 }
+        ],
+        every: [9, 22],
+        pan: true
+      },
+      {
+        recipe: { wave: 'sine', freq: 3100, freqEnd: 2700, dur: 0.05, vol: 0.03, attack: 0.008, lowpass: 4200, repeat: 3, gap: 0.055 },
+        every: [14, 30],
+        pan: true
+      },
+      {
+        recipe: { wave: 'noise', freq: 1800, freqEnd: 1100, q: 2.2, dur: 0.11, vol: 0.038, attack: 0.02, lowpass: 2800 },
+        every: [6, 15],
+        pan: true
+      }
+    ]
+  },
+
+  desert: {
+    layers: [
+      { wave: 'noise', freq: 1150, q: 1.8, vol: 0.062, lowpass: 2600, lfo: { rate: 0.08, depth: 0.65 } },
+      { wave: 'noise', freq: 3400, q: 1.6, vol: 0.024, lowpass: 4800, lfo: { rate: 0.13, depth: 0.7 } },
+      { wave: 'sine', freq: 168, vol: 0.018, lowpass: 420, lfo: { rate: 0.04, depth: 0.5 } }
+    ],
+    chirps: [
+      {
+        recipe: [
+          { wave: 'noise', freq: 4600, freqEnd: 4200, q: 7.5, dur: 0.65, vol: 0.036, attack: 0.18, lowpass: 5400, repeat: 2, gap: 0.12 },
+          { wave: 'triangle', freq: 3900, freqEnd: 3600, dur: 0.58, vol: 0.016, attack: 0.16, delay: 0.04, lowpass: 4600 }
+        ],
+        every: [11, 26],
+        pan: true
+      },
+      {
+        recipe: { wave: 'noise', freq: 2800, freqEnd: 1600, q: 2.0, dur: 0.24, vol: 0.035, attack: 0.05, lowpass: 3800 },
+        every: [6, 14],
+        pan: true
+      },
+      {
+        recipe: { wave: 'sine', freq: 1950, freqEnd: 1580, dur: 0.32, vol: 0.028, attack: 0.06, lowpass: 2800 },
+        every: [18, 38],
+        pan: true
+      }
+    ]
+  },
+
+  jungle: {
+    layers: [
+      { wave: 'noise', freq: 950, q: 0.65, vol: 0.068, lowpass: 2200, lfo: { rate: 0.07, depth: 0.4 } },
+      { wave: 'noise', freq: 3800, q: 3.6, vol: 0.03, lowpass: 5200, lfo: { rate: 0.16, depth: 0.55 } },
+      { wave: 'noise', freq: 310, q: 0.95, vol: 0.034, lowpass: 720, lfo: { rate: 0.05, depth: 0.3 } }
+    ],
+    chirps: [
+      {
+        recipe: [
+          { wave: 'triangle', freq: 420, freqEnd: 640, dur: 0.095, vol: 0.045, attack: 0.012, lowpass: 1200, repeat: 2, gap: 0.09 },
+          { wave: 'sine', freq: 440, freqEnd: 680, dur: 0.085, vol: 0.032, attack: 0.012, delay: 0.01, lowpass: 1300, repeat: 2, gap: 0.09 }
+        ],
+        every: [6, 16],
+        pan: true
+      },
+      {
+        recipe: { wave: 'noise', freq: 4400, freqEnd: 3900, q: 6.5, dur: 0.055, vol: 0.038, attack: 0.008, lowpass: 5500, repeat: 3, gap: 0.045 },
+        every: [4.5, 11],
+        pan: true
+      },
+      {
+        recipe: { wave: 'sine', freq: 1250, freqEnd: 1850, dur: 0.045, vol: 0.038, attack: 0.004, lowpass: 2800 },
+        every: [5, 13],
+        pan: true
+      },
+      {
+        recipe: [
+          { wave: 'sine', freq: 1650, freqEnd: 2280, dur: 0.12, vol: 0.036, attack: 0.02, lowpass: 3200 },
+          { wave: 'sine', freq: 2180, freqEnd: 1480, dur: 0.16, vol: 0.032, attack: 0.025, delay: 0.15, lowpass: 3000 }
+        ],
+        every: [13, 28],
+        pan: true
+      }
+    ]
+  },
+
+  underground: {
+    layers: [
+      { wave: 'noise', freq: 135, q: 1.1, vol: 0.088, lowpass: 310, lfo: { rate: 0.06, depth: 0.35 } },
+      { wave: 'sine', freq: 86, vol: 0.025, lowpass: 220, lfo: { rate: 0.04, depth: 0.4 } }
+    ],
+    chirps: [
+      {
+        recipe: { wave: 'noise', freq: 1350, freqEnd: 680, q: 1.8, dur: 0.085, vol: 0.042, attack: 0.014, lowpass: 2100, repeat: 3, gap: 0.035 },
+        every: [6, 15],
+        pan: true
+      },
+      {
+        recipe: { wave: 'sine', freq: 1120, freqEnd: 1640, dur: 0.05, vol: 0.045, attack: 0.004, lowpass: 2400 },
+        every: [8, 19],
+        pan: true
+      },
+      {
+        recipe: { wave: 'noise', freq: 420, freqEnd: 210, q: 1.4, dur: 0.14, vol: 0.035, attack: 0.025, lowpass: 850 },
+        every: [12, 26],
+        pan: true
+      }
+    ]
+  },
+
+  rain: {
+    layers: [
+      { wave: 'noise', freq: 1550, q: 0.55, vol: 0.095, lowpass: 3200, lfo: { rate: 0.11, depth: 0.3 } },
+      { wave: 'noise', freq: 3600, q: 0.9, vol: 0.042, lowpass: 5200, lfo: { rate: 0.17, depth: 0.4 } },
+      { wave: 'noise', freq: 460, q: 0.8, vol: 0.038, lowpass: 950, lfo: { rate: 0.07, depth: 0.25 } }
+    ],
+    chirps: [
+      {
+        recipe: { wave: 'noise', freq: 2600, freqEnd: 1400, q: 3.2, dur: 0.032, vol: 0.048, attack: 0.003, lowpass: 3800, repeat: 2, gap: 0.07 },
+        every: [0.9, 2.6],
+        pan: true
+      },
+      {
+        recipe: { wave: 'sine', freq: 1350, freqEnd: 1920, dur: 0.038, vol: 0.038, attack: 0.003, lowpass: 2900 },
+        every: [1.8, 4.8],
+        pan: true
+      },
+      {
+        recipe: { wave: 'triangle', freq: 740, freqEnd: 1080, dur: 0.048, vol: 0.036, attack: 0.004, lowpass: 1800 },
+        every: [3.0, 7.5],
+        pan: true
+      }
+    ]
+  },
+
+  night: {
+    layers: [
+      { wave: 'noise', freq: 540, q: 0.9, vol: 0.04, lowpass: 1300, lfo: { rate: 0.06, depth: 0.4 } },
+      { wave: 'noise', freq: 4150, q: 6.0, vol: 0.022, lowpass: 5400, lfo: { rate: 0.12, depth: 0.55 } }
+    ],
+    chirps: [
+      {
+        recipe: { wave: 'sine', freq: 4250, freqEnd: 4180, dur: 0.034, vol: 0.038, attack: 0.004, lowpass: 5200, repeat: 4, gap: 0.032 },
+        every: [2.8, 6.8],
+        pan: true
+      },
+      {
+        recipe: { wave: 'triangle', freq: 3650, freqEnd: 3580, dur: 0.038, vol: 0.034, attack: 0.005, lowpass: 4500, repeat: 3, gap: 0.038 },
+        every: [4.2, 9.5],
+        pan: true
+      },
+      {
+        recipe: [
+          { wave: 'sine', freq: 460, freqEnd: 430, dur: 0.24, vol: 0.032, attack: 0.05, lowpass: 900 },
+          { wave: 'sine', freq: 430, freqEnd: 395, dur: 0.28, vol: 0.028, attack: 0.05, delay: 0.29, lowpass: 860 }
+        ],
+        every: [18, 40],
+        pan: true
+      }
+    ]
+  }
+};
+
+module.exports = { PALETTE, BIOMES, SOUNDS, AMBIENCE };

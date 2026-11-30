@@ -1,10 +1,11 @@
-// Hand-crafted res-2 directional sprites (11 sprites, each with 4-frame tripod gait in "e" and "se").
+// Hand-crafted res-2 directional sprites (16 sprites: 11 v3 + 5 v4 new species/spider,
+// each with 4-frame gait in "e" and "se", plus 2-frame symmetric "idle" & "idle_se" resting poses).
 // Every sprite has:
 // - Crisp dark outline + glossy/warm center-line highlight stripe (rotation-invariant)
 // - Solid filled bodies with zero enclosed see-through holes
 // - Matched pixel mass and part proportions between "e" and "se" (~95-105%)
-// - 3 clearly bent legs per side + elbowed antennae (where applicable)
-// - True 4-frame tripod gait (f2 = mirror of f0; f1 & f3 = neutral passing poses)
+// - 3 clearly bent legs per side (4 per side for spider) + elbowed antennae (pedipalps for spider)
+// - True 4-frame gait (f2 = mirror of f0; f1 & f3 = neutral passing poses)
 
 function makeGrid(w, h) {
   return Array.from({ length: h }, () => Array(w).fill('.'));
@@ -196,6 +197,135 @@ function buildTripodSE(size, bodyGrid, legs, ant, legCol = 'k', antCol = 'k', ov
   return [f0, f1, f2, f3].map(toStrings);
 }
 
+// Assemble a 2-frame symmetric idle pose for an "e" ant sprite (symmetric mid legs, subtle antenna twitch on frame 2)
+function buildIdleE(w, h, bodyGrid, legs, ant, legCol = 'k', antCol = 'k', overlayFn = null) {
+  const render = (topAnt, botAnt, frameIdx) => {
+    const g = makeGrid(w, h);
+    for (const pts of [legs.back.mid, legs.middle.mid, legs.front.mid]) {
+      plotPts(g, pts, legCol);
+      plotPts(g, mirrorPtsV(pts, h), legCol);
+    }
+    plotPts(g, topAnt, antCol);
+    plotPts(g, mirrorPtsV(botAnt, h), antCol);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (bodyGrid[y][x] !== '.') g[y][x] = bodyGrid[y][x];
+      }
+    }
+    if (overlayFn) overlayFn(g, frameIdx);
+    return g;
+  };
+  return [render(ant.a, ant.a, 0), render(ant.b, ant.b, 0)].map(toStrings);
+}
+
+// Assemble a 2-frame symmetric idle pose for an "se" ant sprite (symmetric mid legs, subtle antenna twitch on frame 2)
+function buildIdleSE(size, bodyGrid, legs, ant, legCol = 'k', antCol = 'k', overlayFn = null) {
+  const render = (leftAnt, rightAnt, frameIdx) => {
+    const g = makeGrid(size, size);
+    for (const pts of [legs.back.mid, legs.middle.mid, legs.front.mid]) {
+      plotPts(g, pts, legCol);
+      plotPts(g, mirrorPtsD(pts), legCol);
+    }
+    plotPts(g, leftAnt, antCol);
+    plotPts(g, mirrorPtsD(rightAnt), antCol);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (bodyGrid[y][x] !== '.') g[y][x] = bodyGrid[y][x];
+      }
+    }
+    if (overlayFn) overlayFn(g, frameIdx);
+    return g;
+  };
+  return [render(ant.a, ant.a, 0), render(ant.b, ant.b, 0)].map(toStrings);
+}
+
+// Assemble a 4-frame alternating 8-leg tetrapod gait + 2-frame idle for an "e" spider sprite
+function buildSpiderE(w, h, bodyGrid, legs, palps) {
+  const render = (topLegs, botLegs, topPalp, botPalp) => {
+    const g = makeGrid(w, h);
+    for (const pts of topLegs) plotPts(g, pts, 'k');
+    for (const pts of botLegs) plotPts(g, mirrorPtsV(pts, h), 'k');
+    plotPts(g, topPalp, 'k');
+    plotPts(g, mirrorPtsV(botPalp, h), 'k');
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (bodyGrid[y][x] !== '.') g[y][x] = bodyGrid[y][x];
+      }
+    }
+    return g;
+  };
+  // Set A: L1, R2, L3, R4 forward; Set B: R1, L2, R3, L4 forward
+  const f0 = render(
+    [legs.l4.bck, legs.l3.fwd, legs.l2.bck, legs.l1.fwd],
+    [legs.l4.fwd, legs.l3.bck, legs.l2.fwd, legs.l1.bck],
+    palps.a, palps.b
+  );
+  const f1 = render(
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    palps.b, palps.a
+  );
+  const f2 = flipV(f0);
+  const f3 = flipV(f1);
+  const idle0 = render(
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    palps.a, palps.a
+  );
+  const idle1 = render(
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    palps.b, palps.b
+  );
+  return {
+    walk: [f0, f1, f2, f3].map(toStrings),
+    idle: [idle0, idle1].map(toStrings)
+  };
+}
+
+// Assemble a 4-frame alternating 8-leg tetrapod gait + 2-frame idle for an "se" spider sprite
+function buildSpiderSE(size, bodyGrid, legs, palps) {
+  const render = (leftLegs, rightLegs, leftPalp, rightPalp) => {
+    const g = makeGrid(size, size);
+    for (const pts of leftLegs) plotPts(g, pts, 'k');
+    for (const pts of rightLegs) plotPts(g, mirrorPtsD(pts), 'k');
+    plotPts(g, leftPalp, 'k');
+    plotPts(g, mirrorPtsD(rightPalp), 'k');
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (bodyGrid[y][x] !== '.') g[y][x] = bodyGrid[y][x];
+      }
+    }
+    return g;
+  };
+  const f0 = render(
+    [legs.l4.bck, legs.l3.fwd, legs.l2.bck, legs.l1.fwd],
+    [legs.l4.fwd, legs.l3.bck, legs.l2.fwd, legs.l1.bck],
+    palps.a, palps.b
+  );
+  const f1 = render(
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    palps.b, palps.a
+  );
+  const f2 = transpose(f0);
+  const f3 = transpose(f1);
+  const idle0 = render(
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    palps.a, palps.a
+  );
+  const idle1 = render(
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    [legs.l4.mid, legs.l3.mid, legs.l2.mid, legs.l1.mid],
+    palps.b, palps.b
+  );
+  return {
+    walk: [f0, f1, f2, f3].map(toStrings),
+    idle: [idle0, idle1].map(toStrings)
+  };
+}
+
 // ============================================================================
 // 1. WORKER (18x18) — Harvester Minor Worker
 // ============================================================================
@@ -274,7 +404,9 @@ const workerAntSE = {
 const workerSprite = {
   w: 18, h: 18,
   e: buildTripodE(18, 18, workerBodyE, workerLegsE, workerAntE, 'k', 'k'),
-  se: buildTripodSE(18, workerBodySE, workerLegsSE, workerAntSE, 'k', 'k')
+  se: buildTripodSE(18, workerBodySE, workerLegsSE, workerAntSE, 'k', 'k'),
+  idle: buildIdleE(18, 18, workerBodyE, workerLegsE, workerAntE, 'k', 'k'),
+  idle_se: buildIdleSE(18, workerBodySE, workerLegsSE, workerAntSE, 'k', 'k')
 };
 
 // ============================================================================
@@ -293,7 +425,9 @@ remapPts(callowAntSE, { k: 'c', d: 'C' });
 const callowSprite = {
   w: 18, h: 18,
   e: buildTripodE(18, 18, remapGrid(workerBodyE, callowMap), callowLegsE, callowAntE, 'c', 'c'),
-  se: buildTripodSE(18, remapGrid(workerBodySE, callowMap), callowLegsSE, callowAntSE, 'c', 'c')
+  se: buildTripodSE(18, remapGrid(workerBodySE, callowMap), callowLegsSE, callowAntSE, 'c', 'c'),
+  idle: buildIdleE(18, 18, remapGrid(workerBodyE, callowMap), callowLegsE, callowAntE, 'c', 'c'),
+  idle_se: buildIdleSE(18, remapGrid(workerBodySE, callowMap), callowLegsSE, callowAntSE, 'c', 'c')
 };
 
 // ============================================================================
@@ -375,7 +509,9 @@ const leafAntSE = {
 const leafcutterSprite = {
   w: 18, h: 18,
   e: buildTripodE(18, 18, leafBodyE, leafLegsE, leafAntE, 'k', 'k'),
-  se: buildTripodSE(18, leafBodySE, leafLegsSE, leafAntSE, 'k', 'k')
+  se: buildTripodSE(18, leafBodySE, leafLegsSE, leafAntSE, 'k', 'k'),
+  idle: buildIdleE(18, 18, leafBodyE, leafLegsE, leafAntE, 'k', 'k'),
+  idle_se: buildIdleSE(18, leafBodySE, leafLegsSE, leafAntSE, 'k', 'k')
 };
 
 // ============================================================================
@@ -454,7 +590,9 @@ const fireAntSE = {
 const fireSprite = {
   w: 18, h: 18,
   e: buildTripodE(18, 18, fireBodyE, fireLegsE, fireAntE, 'k', 'k'),
-  se: buildTripodSE(18, fireBodySE, fireLegsSE, fireAntSE, 'k', 'k')
+  se: buildTripodSE(18, fireBodySE, fireLegsSE, fireAntSE, 'k', 'k'),
+  idle: buildIdleE(18, 18, fireBodyE, fireLegsE, fireAntE, 'k', 'k'),
+  idle_se: buildIdleSE(18, fireBodySE, fireLegsSE, fireAntSE, 'k', 'k')
 };
 
 // ============================================================================
@@ -508,7 +646,9 @@ const rivalWorkerAntSE = {
 const rivalWorkerSprite = {
   w: 18, h: 18,
   e: buildTripodE(18, 18, rivalWorkerBodyE, rivalWorkerLegsE, rivalWorkerAntE, 'N', 'N'),
-  se: buildTripodSE(18, rivalWorkerBodySE, rivalWorkerLegsSE, rivalWorkerAntSE, 'N', 'N')
+  se: buildTripodSE(18, rivalWorkerBodySE, rivalWorkerLegsSE, rivalWorkerAntSE, 'N', 'N'),
+  idle: buildIdleE(18, 18, rivalWorkerBodyE, rivalWorkerLegsE, rivalWorkerAntE, 'N', 'N'),
+  idle_se: buildIdleSE(18, rivalWorkerBodySE, rivalWorkerLegsSE, rivalWorkerAntSE, 'N', 'N')
 };
 
 // ============================================================================
@@ -601,7 +741,9 @@ const soldierAntSE = {
 const soldierSprite = {
   w: 22, h: 22,
   e: buildTripodE(22, 22, soldierBodyE, soldierLegsE, soldierAntE, 'k', 'k'),
-  se: buildTripodSE(22, soldierBodySE, soldierLegsSE, soldierAntSE, 'k', 'k')
+  se: buildTripodSE(22, soldierBodySE, soldierLegsSE, soldierAntSE, 'k', 'k'),
+  idle: buildIdleE(22, 22, soldierBodyE, soldierLegsE, soldierAntE, 'k', 'k'),
+  idle_se: buildIdleSE(22, soldierBodySE, soldierLegsSE, soldierAntSE, 'k', 'k')
 };
 
 // ============================================================================
@@ -666,7 +808,9 @@ const rivalSoldierAntSE = {
 const rivalSoldierSprite = {
   w: 22, h: 22,
   e: buildTripodE(22, 22, rivalSoldierBodyE, rivalSoldierLegsE, rivalSoldierAntE, 'N', 'N'),
-  se: buildTripodSE(22, rivalSoldierBodySE, rivalSoldierLegsSE, rivalSoldierAntSE, 'N', 'N')
+  se: buildTripodSE(22, rivalSoldierBodySE, rivalSoldierLegsSE, rivalSoldierAntSE, 'N', 'N'),
+  idle: buildIdleE(22, 22, rivalSoldierBodyE, rivalSoldierLegsE, rivalSoldierAntE, 'N', 'N'),
+  idle_se: buildIdleSE(22, rivalSoldierBodySE, rivalSoldierLegsSE, rivalSoldierAntSE, 'N', 'N')
 };
 
 // ============================================================================
@@ -779,7 +923,9 @@ const queenAntSE = {
 const queenSprite = {
   w: 30, h: 30,
   e: buildTripodE(30, 30, queenBodyE, queenLegsE, queenAntE, 'k', 'k'),
-  se: buildTripodSE(30, queenBodySE, queenLegsSE, queenAntSE, 'k', 'k')
+  se: buildTripodSE(30, queenBodySE, queenLegsSE, queenAntSE, 'k', 'k'),
+  idle: buildIdleE(30, 30, queenBodyE, queenLegsE, queenAntE, 'k', 'k'),
+  idle_se: buildIdleSE(30, queenBodySE, queenLegsSE, queenAntSE, 'k', 'k')
 };
 
 // ============================================================================
@@ -1097,6 +1243,436 @@ const wormSprite = {
   se: [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].map(buildWormSE)
 };
 
+// ============================================================================
+// 12. SPIDER (26x26) — Naturalistic Wolf Spider: 2 body parts, eye cluster, 8 banded legs (4+4 gait)
+// ============================================================================
+const spiderBodyE = bodyFromTopHalf(26, 26, [
+  '..........................', // 0
+  '..........................', // 1
+  '..........................', // 2
+  '..........................', // 3
+  '..........................', // 4
+  '..........................', // 5
+  '..........................', // 6
+  '..........................', // 7
+  '......kkkkk...............', // 8   plump oval abdomen x=4..12
+  '....kkggQggkk....kkkk.....', // 9   broad pear cephalothorax x=14..21 (NO 3-part ant waist!)
+  '...kgQJgQgJQgk..kggQgkk...', // 10  naturalistic dorsal chevron fur markings
+  '..kgQgJgQgJgQgkkgQggQ00k..', // 11  forward dark wolf-spider eye cluster (0)
+  '.kggQJJJJJJJQggkQJJJ0J00k.'  // 12  pale median stripe (J) + glossy dark 4-eye cluster
+]);
+// Crisp narrow pedicel waist at x=13 and dark fangs/chelicerae at x=22..23
+plot(spiderBodyE, 13, 11, 'k'); plot(spiderBodyE, 13, 14, 'k');
+plot(spiderBodyE, 13, 12, 'g'); plot(spiderBodyE, 13, 13, 'g');
+plot(spiderBodyE, 22, 11, 'k'); plot(spiderBodyE, 22, 14, 'k');
+plot(spiderBodyE, 22, 12, '0'); plot(spiderBodyE, 22, 13, '0');
+plot(spiderBodyE, 23, 12, 'k'); plot(spiderBodyE, 23, 13, 'k');
+
+// 8-connected continuous jointed wolf-spider legs (4 distinct pairs per side, banded g/Q/J/k)
+const spiderLegsE = {
+  l4: { // Rear pair (longest, sweeps far backward past the abdomen)
+    fwd: [[14,9,'g'], [13,8,'Q'], [12,7,'Q'], [11,6,'J'], [10,5,'g'], [9,4,'k'], [8,4,'g'], [7,3,'k'], [6,3,'k'], [5,2,'k'], [4,2,'k'], [3,1,'k'], [2,1,'k']],
+    mid: [[14,9,'g'], [13,8,'Q'], [12,7,'Q'], [11,6,'J'], [10,5,'g'], [9,5,'k'], [8,4,'g'], [7,4,'k'], [6,3,'k'], [5,3,'k'], [4,2,'k'], [3,2,'k'], [2,1,'k'], [1,1,'k']],
+    bck: [[14,9,'g'], [13,8,'Q'], [12,7,'Q'], [11,7,'J'], [10,6,'g'], [9,5,'k'], [8,5,'g'], [7,4,'k'], [6,4,'k'], [5,3,'k'], [4,3,'k'], [3,2,'k'], [2,2,'k'], [1,2,'k']]
+  },
+  l3: { // Mid-rear pair (arches high up-back)
+    fwd: [[16,9,'g'], [16,7,'Q'], [15,6,'Q'], [15,5,'J'], [14,4,'g'], [14,3,'k'], [13,2,'k'], [13,1,'k'], [13,0,'k']],
+    mid: [[16,9,'g'], [15,7,'Q'], [15,6,'Q'], [14,5,'J'], [14,4,'g'], [13,3,'k'], [13,2,'k'], [12,1,'k'], [11,0,'k']],
+    bck: [[16,9,'g'], [15,7,'Q'], [14,6,'Q'], [14,5,'J'], [13,4,'g'], [12,3,'k'], [12,2,'k'], [11,1,'k'], [10,1,'k']]
+  },
+  l2: { // Mid-front pair (arches high up-forward)
+    fwd: [[18,9,'g'], [18,7,'Q'], [19,6,'Q'], [19,5,'J'], [20,4,'g'], [21,3,'k'], [21,2,'k'], [22,1,'k'], [23,1,'k']],
+    mid: [[18,9,'g'], [18,7,'Q'], [18,6,'Q'], [19,5,'J'], [19,4,'g'], [20,3,'k'], [20,2,'k'], [21,1,'k'], [21,0,'k']],
+    bck: [[18,9,'g'], [17,7,'Q'], [18,6,'Q'], [18,5,'J'], [18,4,'g'], [19,3,'k'], [19,2,'k'], [19,1,'k'], [19,0,'k']]
+  },
+  l1: { // Front hunting pair (reaches long forward-outward)
+    fwd: [[20,9,'g'], [20,8,'Q'], [21,7,'Q'], [22,6,'J'], [23,5,'g'], [24,5,'k'], [25,4,'k']],
+    mid: [[20,9,'g'], [21,8,'Q'], [21,7,'Q'], [22,6,'J'], [23,6,'g'], [24,5,'k'], [25,6,'k']],
+    bck: [[20,9,'g'], [21,8,'Q'], [22,7,'Q'], [22,7,'J'], [23,7,'g'], [24,6,'k'], [25,7,'k']]
+  }
+};
+const spiderPalpsE = {
+  a: [[22,10,'g'], [23,10,'Q'], [24,10,'k'], [24,11,'k']],
+  b: [[22,10,'g'], [23,9,'Q'], [24,9,'k'], [25,10,'k']]
+};
+
+const spiderBodySE = buildDiagBody(26, [
+  { name: 'abdomen', u0: -5.3, ru: 5.2, rv: 5.0 },
+  { name: 'link1', u0: -0.1, ru: 1.0, rv: 1.3 },
+  { name: 'ceph', u0: 4.3, ru: 4.5, rv: 4.2 }
+], 'k', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part === 'link1') return 'g';
+  if (it.part === 'abdomen') {
+    if (av < 0.75 && it.u > -8.4 && it.u < -2.0) return 'J';
+    const chev = Math.abs(((it.u + av * 0.72 + 20) % 2.8) - 1.4);
+    if (av < 2.6 && chev < 0.30) return 'J';
+    return av < 2.6 ? 'Q' : 'g';
+  }
+  if (av < 0.85) return 'J';
+  if (av < 2.3) return 'g';
+  return 'Q';
+});
+// Naturalistic dark wolf-spider eye cluster & fangs on SE front face
+for (const [x, y, ch] of [
+  [18, 17, '0'], [19, 17, '0'], [19, 18, 'J'], [20, 18, '0'],
+  [20, 19, '0'], [21, 19, 'k']
+]) {
+  plot(spiderBodySE, x, y, ch);
+  plot(spiderBodySE, y, x, ch);
+}
+plot(spiderBodySE, 19, 19, '0');
+plot(spiderBodySE, 20, 20, '0');
+plot(spiderBodySE, 21, 21, 'k');
+
+// 8-connected continuous jointed SE legs (matched exact visual mass & clear separation!)
+const spiderLegsSE = {
+  l4: {
+    fwd: [[15,10,'g'], [14,9,'Q'], [14,8,'Q'], [13,7,'J'], [12,6,'g'], [11,5,'k'], [10,4,'g'], [9,3,'k'], [8,2,'k'], [7,2,'k'], [6,1,'k'], [5,1,'k'], [4,0,'k']],
+    mid: [[15,10,'g'], [14,9,'Q'], [13,8,'Q'], [13,7,'J'], [12,6,'g'], [11,5,'k'], [10,4,'g'], [9,4,'k'], [8,3,'k'], [7,2,'k'], [6,2,'k'], [5,1,'k'], [4,1,'k'], [3,0,'k']],
+    bck: [[15,10,'g'], [14,9,'Q'], [13,8,'Q'], [12,7,'J'], [11,6,'g'], [10,6,'k'], [9,5,'g'], [8,4,'k'], [7,4,'k'], [6,3,'k'], [5,3,'k'], [4,2,'k'], [3,2,'k'], [2,1,'k']]
+  },
+  l3: {
+    fwd: [[17,11,'g'], [17,10,'Q'], [18,9,'Q'], [19,8,'J'], [19,7,'g'], [20,6,'k'], [20,5,'k'], [21,4,'k'], [22,3,'k']],
+    mid: [[17,11,'g'], [17,10,'Q'], [18,9,'Q'], [18,8,'J'], [19,7,'g'], [19,6,'k'], [20,5,'k'], [20,4,'k'], [21,3,'k']],
+    bck: [[17,11,'g'], [16,10,'Q'], [17,9,'Q'], [17,8,'J'], [18,7,'g'], [18,6,'k'], [19,5,'k'], [19,4,'k'], [19,3,'k']]
+  },
+  l2: {
+    fwd: [[18,13,'g'], [19,13,'Q'], [20,12,'Q'], [21,12,'J'], [22,11,'g'], [23,11,'k'], [24,11,'k'], [25,10,'k']],
+    mid: [[18,13,'g'], [19,12,'Q'], [20,12,'Q'], [21,11,'J'], [22,11,'g'], [23,10,'k'], [24,10,'k'], [25,9,'k']],
+    bck: [[18,13,'g'], [19,12,'Q'], [20,11,'Q'], [21,10,'J'], [22,10,'g'], [23,9,'k'], [24,9,'k'], [25,8,'k']]
+  },
+  l1: {
+    fwd: [[20,15,'g'], [21,15,'Q'], [22,16,'Q'], [23,17,'J'], [24,18,'g'], [24,19,'k'], [25,20,'k'], [25,21,'k']],
+    mid: [[20,15,'g'], [21,15,'Q'], [22,15,'Q'], [23,16,'J'], [24,17,'g'], [24,18,'k'], [25,19,'k'], [25,20,'k']],
+    bck: [[20,15,'g'], [21,14,'Q'], [22,15,'Q'], [23,15,'J'], [24,16,'g'], [24,17,'k'], [25,18,'k'], [25,19,'k']]
+  }
+};
+const spiderPalpsSE = {
+  a: [[21,18,'g'], [22,19,'Q'], [22,20,'k'], [23,21,'k']],
+  b: [[21,18,'g'], [22,18,'Q'], [23,19,'k'], [23,20,'k']]
+};
+
+const spiderBuiltE = buildSpiderE(26, 26, spiderBodyE, spiderLegsE, spiderPalpsE);
+const spiderBuiltSE = buildSpiderSE(26, spiderBodySE, spiderLegsSE, spiderPalpsSE);
+const spiderSprite = {
+  w: 26, h: 26,
+  e: spiderBuiltE.walk,
+  se: spiderBuiltSE.walk,
+  idle: spiderBuiltE.idle,
+  idle_se: spiderBuiltSE.idle
+};
+
+// ============================================================================
+// 13. LEAFCUTTER SOLDIER (22x22) — Matte mahogany major: HUGE notched heart head, THORAX SPINES, curved jaws
+// ============================================================================
+const leafSoldierBodyE = bodyFromTopHalf(22, 22, [
+  '......................', // 0
+  '......................', // 1
+  '......................', // 2
+  '......................', // 3
+  '......................', // 4
+  '.............kkk......', // 5   HUGE bilobed heart-shaped major head lobe!
+  '............kuUUkk....', // 6
+  '........v.v.kuUUvUk...', // 7   CRISP THORAX SPINES (v) sticking out above thorax!
+  '..kkkk.kkkkkkuUvUvkk..', // 8   compact mahogany gaster + solid spiny thorax + huge head
+  '.kuUUukkuUUukuUUvUUvUk', // 9   curved protruding leaf-cutting mandibles
+  'kuUvvUuUuUvvuuUUvvUu..'  // 10  notched heart-head back + open mandible gap at x=20..21
+]);
+plot(leafSoldierBodyE, 20, 8, 'k'); plot(leafSoldierBodyE, 20, 13, 'k');
+plot(leafSoldierBodyE, 21, 9, 'k'); plot(leafSoldierBodyE, 21, 12, 'k');
+
+const leafSoldierLegsE = {
+  back: {
+    fwd: [[8,7,'u'], [7,5,'k'], [6,4,'k'], [4,3,'k'], [3,2,'k'], [2,1,'k']],
+    mid: [[8,7,'u'], [7,5,'k'], [5,4,'k'], [4,3,'k'], [2,2,'k'], [1,1,'k']],
+    bck: [[8,7,'u'], [6,5,'k'], [5,4,'k'], [3,3,'k'], [2,2,'k'], [0,1,'k']]
+  },
+  middle: {
+    fwd: [[10,7,'u'], [10,5,'k'], [11,3,'k'], [11,2,'k'], [12,0,'k']],
+    mid: [[9,7,'u'], [9,5,'k'], [9,3,'k'], [10,2,'k'], [10,0,'k']],
+    bck: [[9,7,'u'], [9,5,'k'], [8,3,'k'], [8,2,'k'], [7,0,'k']]
+  },
+  front: {
+    fwd: [[11,7,'u'], [12,5,'k'], [14,3,'k'], [16,2,'k'], [17,1,'k']],
+    mid: [[11,7,'u'], [12,5,'k'], [13,3,'k'], [15,2,'k'], [16,1,'k']],
+    bck: [[11,7,'u'], [11,5,'k'], [12,3,'k'], [14,2,'k'], [15,1,'k']]
+  }
+};
+const leafSoldierAntE = {
+  a: [[18,7,'u'], [19,6,'k'], [20,5,'k'], [21,6,'k']],
+  b: [[18,7,'u'], [19,6,'k'], [20,4,'k'], [21,5,'k']]
+};
+
+const leafSoldierBodySE = buildDiagBody(22, [
+  { name: 'gaster', u0: -6.7, ru: 3.5, rv: 3.4 },
+  { name: 'link1', u0: -3.1, ru: 1.0, rv: 1.2 },
+  { name: 'thorax', u0: -0.6, ru: 2.9, rv: 3.2 },
+  { name: 'link2', u0: 2.2, ru: 1.0, rv: 1.5 },
+  { name: 'head', u0: 5.4, ru: 4.0, rv: 5.6 } // HUGE heart-shaped leafcutter major head!
+], 'k', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part.startsWith('link')) return 'u';
+  if (it.part === 'gaster') return av < 1.0 ? 'v' : av < 2.1 ? 'U' : 'u';
+  if (it.part === 'thorax') return av < 1.0 ? 'v' : av < 2.2 ? 'U' : 'u';
+  return av < 1.3 && Math.abs(it.u - 5.4) < 2.2 ? 'v' : av < 3.7 ? 'U' : 'u';
+});
+// Deep heart-notch indent at rear centerline of head + CRISP THORAX SPINES ('v') rooted cleanly (zero holes!)
+plot(leafSoldierBodySE, 12, 12, 'k');
+plot(leafSoldierBodySE, 11, 7, 'v'); plot(leafSoldierBodySE, 7, 11, 'v');
+plot(leafSoldierBodySE, 13, 9, 'v'); plot(leafSoldierBodySE, 9, 13, 'v');
+plot(leafSoldierBodySE, 12, 8, 'u'); plot(leafSoldierBodySE, 8, 12, 'u');
+plot(leafSoldierBodySE, 18, 18, '.'); plot(leafSoldierBodySE, 19, 19, '.');
+for (const [x, y, ch] of [
+  [18, 16, 'U'], [19, 16, 'v'], [20, 16, 'k'],
+  [19, 17, 'v'], [20, 17, 'k'], [20, 18, 'k']
+]) {
+  plot(leafSoldierBodySE, x, y, ch);
+  plot(leafSoldierBodySE, y, x, ch);
+}
+
+const leafSoldierLegsSE = {
+  back: {
+    fwd: [[10,7,'u'], [9,4,'k'], [8,2,'k'], [6,1,'k'], [5,0,'k']],
+    mid: [[10,7,'u'], [9,4,'k'], [7,2,'k'], [6,1,'k'], [4,0,'k']],
+    bck: [[10,7,'u'], [8,4,'k'], [6,2,'k'], [5,1,'k'], [3,0,'k']]
+  },
+  middle: {
+    fwd: [[11,7,'u'], [12,5,'k'], [14,4,'k'], [16,3,'k'], [17,2,'k']],
+    mid: [[11,7,'u'], [12,5,'k'], [13,4,'k'], [15,3,'k'], [16,1,'k']],
+    bck: [[11,7,'u'], [12,5,'k'], [13,3,'k'], [14,2,'k'], [15,1,'k']]
+  },
+  front: {
+    fwd: [[12,8,'u'], [15,8,'k'], [17,8,'k'], [19,8,'k'], [20,9,'k']],
+    mid: [[12,8,'u'], [14,7,'k'], [16,7,'k'], [18,7,'k'], [20,8,'k']],
+    bck: [[12,8,'u'], [14,7,'k'], [16,6,'k'], [18,6,'k'], [19,7,'k']]
+  }
+};
+const leafSoldierAntSE = {
+  a: [[18,12,'u'], [19,11,'k'], [20,12,'k'], [21,13,'k'], [21,14,'k']],
+  b: [[18,12,'u'], [19,11,'k'], [20,11,'k'], [21,12,'k'], [21,13,'k']]
+};
+
+const leafcutterSoldierSprite = {
+  w: 22, h: 22,
+  e: buildTripodE(22, 22, leafSoldierBodyE, leafSoldierLegsE, leafSoldierAntE, 'k', 'k'),
+  se: buildTripodSE(22, leafSoldierBodySE, leafSoldierLegsSE, leafSoldierAntSE, 'k', 'k'),
+  idle: buildIdleE(22, 22, leafSoldierBodyE, leafSoldierLegsE, leafSoldierAntE, 'k', 'k'),
+  idle_se: buildIdleSE(22, leafSoldierBodySE, leafSoldierLegsSE, leafSoldierAntSE, 'k', 'k')
+};
+
+// ============================================================================
+// 14. FIRE SOLDIER (22x22) — Copper-red big head & thorax, 2-node waist, DARK soot-brown gaster
+// ============================================================================
+const fireSoldierBodyE = bodyFromTopHalf(22, 22, [
+  '......................', // 0
+  '......................', // 1
+  '......................', // 2
+  '......................', // 3
+  '......................', // 4
+  '......................', // 5
+  '.............kkkkk....', // 6   big glossy copper-red fire-ant major head
+  '............krffFFk...', // 7
+  '..kkkk...kkkkrfFFfkk..', // 8   DARK soot gaster x=1..5 + 2-node waist + copper thorax + big copper head
+  '.kKKKKk.krffkrfFMFfFMk', // 9   strong copper jaws with crisp dark tips
+  'kKdbbdKrfFFfrfFMMFf...'  // 10  DARK gaster (K/d/b, never orange!) + bright copper head/thorax
+]);
+plot(fireSoldierBodyE, 20, 8, 'k'); plot(fireSoldierBodyE, 20, 13, 'k');
+plot(fireSoldierBodyE, 21, 9, 'k'); plot(fireSoldierBodyE, 21, 12, 'k');
+plot(fireSoldierBodyE, 7, 9, 'k'); plot(fireSoldierBodyE, 7, 12, 'k');
+
+const fireSoldierLegsE = JSON.parse(JSON.stringify(soldierLegsE));
+const fireSoldierAntE = JSON.parse(JSON.stringify(soldierAntE));
+
+const fireSoldierBodySE = buildDiagBody(22, [
+  { name: 'gaster', u0: -6.7, ru: 3.6, rv: 3.5 },
+  { name: 'link1', u0: -2.9, ru: 1.2, rv: 1.1 },
+  { name: 'thorax', u0: -0.3, ru: 2.7, rv: 3.0 },
+  { name: 'link2', u0: 2.4, ru: 1.0, rv: 1.5 },
+  { name: 'head', u0: 5.6, ru: 3.7, rv: 5.0 }
+], 'k', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part === 'gaster') return av < 0.85 && Math.abs(it.u + 6.7) < 1.5 ? 'b' : av < 1.6 ? 'd' : 'K';
+  if (it.part.startsWith('link')) return 'r';
+  if (it.part === 'thorax') return av < 1.05 ? 'F' : av < 2.2 ? 'f' : 'r';
+  return av < 1.0 && Math.abs(it.u - 5.6) < 2.0 ? 'M' : av < 2.2 ? 'F' : av < 3.7 ? 'f' : 'r';
+});
+plot(fireSoldierBodySE, 18, 18, '.'); plot(fireSoldierBodySE, 19, 19, '.');
+for (const [x, y, ch] of [
+  [18, 16, 'f'], [19, 16, 'F'], [20, 16, 'k'],
+  [19, 17, 'M'], [20, 17, 'k'], [20, 18, 'k']
+]) {
+  plot(fireSoldierBodySE, x, y, ch);
+  plot(fireSoldierBodySE, y, x, ch);
+}
+
+const fireSoldierLegsSE = JSON.parse(JSON.stringify(soldierLegsSE));
+const fireSoldierAntSE = JSON.parse(JSON.stringify(soldierAntSE));
+
+const fireSoldierSprite = {
+  w: 22, h: 22,
+  e: buildTripodE(22, 22, fireSoldierBodyE, fireSoldierLegsE, fireSoldierAntE, 'k', 'k'),
+  se: buildTripodSE(22, fireSoldierBodySE, fireSoldierLegsSE, fireSoldierAntSE, 'k', 'k'),
+  idle: buildIdleE(22, 22, fireSoldierBodyE, fireSoldierLegsE, fireSoldierAntE, 'k', 'k'),
+  idle_se: buildIdleSE(22, fireSoldierBodySE, fireSoldierLegsSE, fireSoldierAntSE, 'k', 'k')
+};
+
+// ============================================================================
+// 15. LEAFCUTTER QUEEN (30x30) — Matte mahogany queen: banded mahogany gaster, spiny wing-scar thorax, heart head
+// ============================================================================
+const leafQueenBodyE = bodyFromTopHalf(30, 30, [
+  '..............................', // 0
+  '..............................', // 1
+  '..............................', // 2
+  '..............................', // 3
+  '..............................', // 4
+  '..............................', // 5
+  '..............................', // 6
+  '..............................', // 7
+  '..............................', // 8
+  '....kkkkkkkk.....v..v.........', // 9   HUGE mahogany gaster + subtle leafcutter pronotal spine tips (v)!
+  '..kkquuquuqukk...kkkkkk.......', // 10  BROAD BULKY MAHOGANY THORAX
+  '.kquUUuUUuUUquk.kuUUUuuK......', // 11
+  '.kqUUuUUuUUuUUk.kukvpUuk.kkk..', // 12  wing scar (kvp) + slightly wider heart-notched royal leafcutter head
+  'kqUUuUvvUuUvvUukkuUvvUuuKuUuk.', // 13
+  'kqUUvvvUvvvUvvquukUvvvUUuuUvvk'  // 14  matte mahogany centerline sheen
+]);
+plot(leafQueenBodyE, 15, 13, 'k'); plot(leafQueenBodyE, 15, 16, 'k');
+plot(leafQueenBodyE, 15, 14, 'u'); plot(leafQueenBodyE, 15, 15, 'u');
+plot(leafQueenBodyE, 23, 11, 'k'); plot(leafQueenBodyE, 23, 18, 'k');
+plot(leafQueenBodyE, 24, 13, 'k'); plot(leafQueenBodyE, 24, 16, 'k');
+plot(leafQueenBodyE, 24, 14, 'u'); plot(leafQueenBodyE, 24, 15, 'u');
+plot(leafQueenBodyE, 28, 13, 'k'); plot(leafQueenBodyE, 28, 16, 'k');
+plot(leafQueenBodyE, 29, 14, 'k'); plot(leafQueenBodyE, 29, 15, 'k');
+
+const leafQueenLegsE = JSON.parse(JSON.stringify(queenLegsE));
+remapPts(leafQueenLegsE, { d: 'u' });
+const leafQueenAntE = JSON.parse(JSON.stringify(queenAntE));
+remapPts(leafQueenAntE, { d: 'u' });
+
+const leafQueenBodySE = buildDiagBody(30, [
+  { name: 'gaster', u0: -7.4, ru: 7.4, rv: 6.5 },
+  { name: 'link1', u0: 0.4, ru: 1.5, rv: 1.6 },
+  { name: 'thorax', u0: 5.0, ru: 4.5, rv: 5.6 },
+  { name: 'link2', u0: 9.8, ru: 1.3, rv: 1.6 },
+  { name: 'head', u0: 12.2, ru: 2.8, rv: 3.7 }
+], 'k', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part.startsWith('link')) return 'u';
+  if (it.part === 'gaster') {
+    const band = (Math.floor(it.u + 20) % 3) === 0;
+    if (av < 1.1) return band ? 'U' : 'v';
+    if (av < 2.6) return band ? 'u' : 'U';
+    if (av < 4.5) return band ? 'q' : 'u';
+    return 'q';
+  }
+  if (it.part === 'thorax') {
+    if (av < 1.1) return 'v';
+    if (av < 3.6) return 'U';
+    return 'u';
+  }
+  return av < 1.1 ? 'v' : av < 2.2 ? 'U' : 'u';
+});
+// Symmetrical wing-scar sockets + pronotal shoulder spines ('v') on leafcutter queen SE
+for (const [x, y, ch] of [
+  [20, 15, 'k'], [21, 16, 'k'], [20, 16, 'v'], [19, 15, 'p'],
+  [21, 13, 'v'], [23, 15, 'v']
+]) {
+  plot(leafQueenBodySE, x, y, ch);
+  plot(leafQueenBodySE, y, x, ch);
+}
+plot(leafQueenBodySE, 25, 25, 'k'); plot(leafQueenBodySE, 26, 25, 'k'); plot(leafQueenBodySE, 25, 26, 'k');
+
+const leafQueenLegsSE = JSON.parse(JSON.stringify(queenLegsSE));
+remapPts(leafQueenLegsSE, { d: 'u' });
+const leafQueenAntSE = JSON.parse(JSON.stringify(queenAntSE));
+remapPts(leafQueenAntSE, { d: 'u' });
+
+const leafcutterQueenSprite = {
+  w: 30, h: 30,
+  e: buildTripodE(30, 30, leafQueenBodyE, leafQueenLegsE, leafQueenAntE, 'k', 'k'),
+  se: buildTripodSE(30, leafQueenBodySE, leafQueenLegsSE, leafQueenAntSE, 'k', 'k'),
+  idle: buildIdleE(30, 30, leafQueenBodyE, leafQueenLegsE, leafQueenAntE, 'k', 'k'),
+  idle_se: buildIdleSE(30, leafQueenBodySE, leafQueenLegsSE, leafQueenAntSE, 'k', 'k')
+};
+
+// ============================================================================
+// 16. FIRE QUEEN (30x30) — Vivid copper-red head & bulky wing-scar thorax + HUGE DARK soot-brown gaster
+// ============================================================================
+const fireQueenBodyE = bodyFromTopHalf(30, 30, [
+  '..............................', // 0
+  '..............................', // 1
+  '..............................', // 2
+  '..............................', // 3
+  '..............................', // 4
+  '..............................', // 5
+  '..............................', // 6
+  '..............................', // 7
+  '..............................', // 8
+  '....kkkkkkkk..................', // 9   HUGE DARK soot-brown banded gaster (never orange!)
+  '..kkKKdKKdKKkk...kkkkkk.......', // 10  BROAD BULKY VIVID COPPER-RED THORAX
+  '.kKKddKddKddKKk.krrffrrk......', // 11
+  '.kKddKddKddKddk.krkFpfrk.kkk..', // 12  wing scar (kFp) on bright copper thorax + copper royal head
+  'kKddKdbbdKdbbdKkkfrFFfrrkrfk..', // 13
+  'kKddbbaabbbaabKrrkrFFMFrfrfFfk'  // 14  glossy dark gaster sheen + radiant copper thorax/head
+]);
+plot(fireQueenBodyE, 15, 13, 'k'); plot(fireQueenBodyE, 15, 16, 'k');
+plot(fireQueenBodyE, 15, 14, 'r'); plot(fireQueenBodyE, 15, 15, 'r');
+plot(fireQueenBodyE, 24, 13, 'k'); plot(fireQueenBodyE, 24, 16, 'k');
+plot(fireQueenBodyE, 24, 14, 'r'); plot(fireQueenBodyE, 24, 15, 'r');
+plot(fireQueenBodyE, 28, 13, 'k'); plot(fireQueenBodyE, 28, 16, 'k');
+plot(fireQueenBodyE, 29, 14, 'k'); plot(fireQueenBodyE, 29, 15, 'k');
+
+const fireQueenLegsE = JSON.parse(JSON.stringify(queenLegsE));
+remapPts(fireQueenLegsE, { d: 'r' });
+const fireQueenAntE = JSON.parse(JSON.stringify(queenAntE));
+remapPts(fireQueenAntE, { d: 'r' });
+
+const fireQueenBodySE = buildDiagBody(30, [
+  { name: 'gaster', u0: -7.4, ru: 7.4, rv: 6.5 },
+  { name: 'link1', u0: 0.4, ru: 1.5, rv: 1.5 },
+  { name: 'thorax', u0: 5.0, ru: 4.5, rv: 5.6 },
+  { name: 'link2', u0: 9.8, ru: 1.3, rv: 1.6 },
+  { name: 'head', u0: 12.2, ru: 2.7, rv: 3.3 }
+], 'k', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part.startsWith('link')) return 'r';
+  if (it.part === 'gaster') {
+    const band = (Math.floor(it.u + 20) % 3) === 0;
+    if (av < 0.85) return band ? 'b' : 'a';
+    if (av < 2.2) return band ? 'd' : 'b';
+    if (av < 4.2) return band ? 'K' : 'd';
+    return 'K';
+  }
+  if (it.part === 'thorax') {
+    if (av < 0.9) return 'M';
+    if (av < 2.2) return 'F';
+    if (av < 3.9) return 'f';
+    return 'r';
+  }
+  return av < 0.9 ? 'M' : av < 1.8 ? 'F' : 'f';
+});
+for (const [x, y, ch] of [
+  [20, 15, 'k'], [21, 16, 'k'], [20, 16, 'F'], [19, 15, 'p']
+]) {
+  plot(fireQueenBodySE, x, y, ch);
+  plot(fireQueenBodySE, y, x, ch);
+}
+plot(fireQueenBodySE, 25, 25, 'k'); plot(fireQueenBodySE, 26, 25, 'k'); plot(fireQueenBodySE, 25, 26, 'k');
+
+const fireQueenLegsSE = JSON.parse(JSON.stringify(queenLegsSE));
+remapPts(fireQueenLegsSE, { d: 'r' });
+const fireQueenAntSE = JSON.parse(JSON.stringify(queenAntSE));
+remapPts(fireQueenAntSE, { d: 'r' });
+
+const fireQueenSprite = {
+  w: 30, h: 30,
+  e: buildTripodE(30, 30, fireQueenBodyE, fireQueenLegsE, fireQueenAntE, 'k', 'k'),
+  se: buildTripodSE(30, fireQueenBodySE, fireQueenLegsSE, fireQueenAntSE, 'k', 'k'),
+  idle: buildIdleE(30, 30, fireQueenBodyE, fireQueenLegsE, fireQueenAntE, 'k', 'k'),
+  idle_se: buildIdleSE(30, fireQueenBodySE, fireQueenLegsSE, fireQueenAntSE, 'k', 'k')
+};
+
 const ANT_SPRITES = {
   worker: workerSprite,
   callow: callowSprite,
@@ -1108,7 +1684,12 @@ const ANT_SPRITES = {
   alate: alateSprite,
   leafcutter_worker: leafcutterSprite,
   fire_worker: fireSprite,
-  worm: wormSprite
+  worm: wormSprite,
+  spider: spiderSprite,
+  leafcutter_soldier: leafcutterSoldierSprite,
+  fire_soldier: fireSoldierSprite,
+  leafcutter_queen: leafcutterQueenSprite,
+  fire_queen: fireQueenSprite
 };
 
 module.exports = { ANT_SPRITES };
