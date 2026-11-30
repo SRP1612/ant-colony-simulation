@@ -33,7 +33,8 @@ export const PRESETS={
 export const SPECIES={
   harvester:{name:'Harvester ants',short:'Harvester',sub:'Seed gatherers',desc:'Classic seed gatherers with a dry granary.',spd:1,brood:1,sold:.1,dmg:1,burn:1},
   leafcutter:{name:'Leafcutter ants',short:'Leafcutter',sub:'Fungus farmers',desc:'Snip leaves to farm a fungus garden. Keep the soil damp.',spd:1,brood:1,sold:.1,dmg:1,burn:1},
-  fire:{name:'Fire ants',short:'Fire ants',sub:'Raiders',desc:'Fast, fierce raiders. Quick brood, many soldiers, always hungry.',spd:1.2,brood:1.3,sold:.18,dmg:1.5,burn:1.3}};
+  fire:{name:'Fire ants',short:'Fire ants',sub:'Raiders',desc:'Fast, fierce raiders. Quick brood, many soldiers, always hungry.',spd:1.2,brood:1.3,sold:.18,dmg:1.5,burn:1.3},
+  honeypot:{name:'Honeypot ants',short:'Honeypot',sub:'Living larders',desc:'Hang living repletes from deep ceilings to weather long droughts.',spd:1,brood:1,sold:.1,dmg:1,burn:.85}};
 export const BIOMES={
   forest:{name:'Temperate forest',short:'Forest',sub:'Temperate',desc:'Moss, leaf litter and mild seasons.',rain:1,rainI:1,rainL:1,dT:0,amp:1,hot:99,aphid:1,beetle:1,dis:1,leaf:1,berry:1,cactus:0,food:1,moss:.52,wet:1,roots:1,worm:1},
   desert:{name:'Arid desert',short:'Desert',sub:'Arid',desc:'Baking noon heat, rare cactus fruit, dry crumbly sand.',rain:.22,rainI:.9,rainL:.7,dT:11,amp:1.5,hot:48,aphid:.15,beetle:.5,dis:.7,leaf:.2,berry:0,cactus:.25,food:1.25,moss:.68,wet:.4,roots:.45,worm:.3},

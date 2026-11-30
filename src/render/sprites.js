@@ -14,18 +14,22 @@ export const BIOME_TILES={
     strata:[null,[196,152,98],[176,114,72],[148,78,54],[218,186,134]],tunnel:[74,44,28],chamber:[92,56,36],water:[58,128,168],plug:[194,148,96]},
   jungle:{moss:[[42,112,54],[28,88,46]],litter:[[68,52,36],[84,62,42]],rock:[82,88,82],mound:[122,88,56],grass:[44,118,56],
     strata:[null,[58,42,28],[86,62,40],[116,72,48],[142,114,78]],tunnel:[38,26,18],chamber:[50,34,24],water:[48,114,156],plug:[108,78,50]}};
-/* v1.3 contract (handoff/v1.3_contract.md): spider, species soldiers/queens, antlion pit, web */
-export const ANT_KEYS=['worker','callow','soldier','queen','rival_worker','rival_soldier','beetle','alate','leafcutter_worker','fire_worker','worm','spider','leafcutter_soldier','fire_soldier','leafcutter_queen','fire_queen'];
+/* v1.3 contract (handoff/v1.3_contract.md): spider, species soldiers/queens, antlion pit, web; v1.7: honeypot castes */
+export const ANT_KEYS=['worker','callow','soldier','queen','rival_worker','rival_soldier','beetle','alate','leafcutter_worker','fire_worker','worm','spider','leafcutter_soldier','fire_soldier','leafcutter_queen','fire_queen',
+  'honeypot_worker','honeypot_soldier','honeypot_queen'];
 export const ITEM_KEYS=['seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged','rival_entrance','aphid','honeydew','meat','leaf','fungus_garden','cactus_fruit','root','antlion_pit','web',
   /* v1.4 contract: terrain props scattered by world generation on bigger maps */
   'log','stone','pebbles','twig','leaf_litter','mushrooms','grass_tuft',
   /* v1.5 contract: things buried in the soil, placed by underground world generation */
   'buried_stone','boulder','fossil','root_mass','grub','clay',
   /* v1.6: the title screen's banner art (up to 4 frames, cycled at 2 fps) */
-  'title_art'];
+  'title_art',
+  /* v1.7: living honeypot replete, keeper rally flag, granary sprout, nocturnal firefly */
+  'replete','rally_flag','sprout','firefly'];
 /* sizes at res 1, from the brief; a res-N pack multiplies both by N */
 const SPR_SIZE={worker:[9,9],callow:[9,9],soldier:[11,11],queen:[15,15],rival_worker:[9,9],rival_soldier:[11,11],beetle:[11,11],alate:[13,13],leafcutter_worker:[9,9],fire_worker:[9,9],worm:[9,9],
   spider:[13,13],leafcutter_soldier:[11,11],fire_soldier:[11,11],leafcutter_queen:[15,15],fire_queen:[15,15],antlion_pit:[9,9],web:[9,9],
+  honeypot_worker:[9,9],honeypot_soldier:[11,11],honeypot_queen:[15,15],replete:[9,9],rally_flag:[6,9],sprout:[3,4],firefly:[3,3],
   log:[18,9],stone:[9,9],pebbles:[6,6],twig:[12,6],leaf_litter:[9,9],mushrooms:[6,6],grass_tuft:[6,6],
   title_art:[96,48],buried_stone:[9,9],boulder:[18,12],fossil:[9,9],root_mass:[12,12],grub:[6,6],clay:[9,9],
   seed:[3,3],berry:[3,3],dirt:[3,3],egg:[3,3],larva:[3,3],pupa:[3,4],corpse:[4,3],waste:[3,3],fungus:[3,3],entrance:[9,9],entrance_plugged:[9,9],rival_entrance:[9,9],aphid:[4,3],honeydew:[3,3],meat:[4,4],leaf:[4,3],fungus_garden:[4,4],cactus_fruit:[4,4],root:[3,3]};
@@ -33,7 +37,7 @@ export const REQ_KEYS=['worker','soldier','queen','seed','berry','dirt','egg','l
 function same(a,b){if(b===null)return a===null;if(typeof b==='number')return typeof a==='number'&&a>=0&&a<=255;return Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]))}
 export const SpriteManager={
   sheets:{},spr:{},t:0,
-  pal:{ant:'#160c07',callow:'#9b6a3c',major:'#6b2414',queen:'#2c130a',queenHi:'#7a3a1e',seed:'#e7c46a',berry:'#d8403a',dirt:'#b08658',egg:'#fbf6ea',larva:'#f1e7cf',pupa:'#e3c99a',corpse:'#4a3a30',waste:'#6e604f',fungus:'#9fd15a',rim:'#a98454',hole:'#1a0f08',rival:'#1c2433',rivalMajor:'#3a2d52',rivalRim:'#7a7584',honeydew:'#e8c252',meat:'#a8402a',aphid:'#88c954',aphidHi:'#d8f5a0',beetle:'#1f242e',beetleHi:'#73829e',wing:'rgba(236,240,248,.78)',leaf:'#5ea83c',cactus_fruit:'#d2407e',fungus_garden:'#e8dcb0',root:'#6e4a2a',worm:'#d98c86',leafAnt:'#5a2416',fireAnt:'#8e2c12'},
+  pal:{ant:'#160c07',callow:'#9b6a3c',major:'#6b2414',queen:'#2c130a',queenHi:'#7a3a1e',seed:'#e7c46a',berry:'#d8403a',dirt:'#b08658',egg:'#fbf6ea',larva:'#f1e7cf',pupa:'#e3c99a',corpse:'#4a3a30',waste:'#6e604f',fungus:'#9fd15a',rim:'#a98454',hole:'#1a0f08',rival:'#1c2433',rivalMajor:'#3a2d52',rivalRim:'#7a7584',honeydew:'#e8c252',meat:'#a8402a',aphid:'#88c954',aphidHi:'#d8f5a0',beetle:'#1f242e',beetleHi:'#73829e',wing:'rgba(236,240,248,.78)',leaf:'#5ea83c',cactus_fruit:'#d2407e',fungus_garden:'#e8dcb0',root:'#6e4a2a',worm:'#d98c86',leafAnt:'#5a2416',fireAnt:'#8e2c12',honeypotAnt:'#c87d28',sprout:'#9ad65a',firefly:'#ffe878'},
   /* tile colours for the terrain layers (rendered per cell into ImageData) */
   tiles:null,biomes:null,biome:'forest',species:'harvester',
   setBiome(b){this.biome=BIOME_TILES[b]?b:'forest';this.tiles=JSON.parse(JSON.stringify((this.biomes||BIOME_TILES)[this.biome]))},
@@ -112,7 +116,7 @@ export const SpriteManager={
     /* rival species: tint the player's sprites cooler and darker unless the pack supplies its own */
     const tint=(f,c)=>{const d=document.createElement('canvas');d.width=f.width;d.height=f.height;const x=d.getContext('2d');x.drawImage(f,0,0);x.globalCompositeOperation='source-atop';x.fillStyle=c;x.fillRect(0,0,d.width,d.height);return d};
     for(const [rk,bk] of [['rival_worker','worker'],['rival_soldier','soldier']])if(!spr[rk]&&spr[bk])spr[rk]={w:spr[bk].w,h:spr[bk].h,dirs:spr[bk].dirs.map(fs=>fs.map(f=>tint(f,'rgba(24,40,96,.5)'))),gen:true};
-    for(const [sk,c] of [['leafcutter_worker','rgba(122,34,14,.42)'],['fire_worker','rgba(206,72,26,.5)']])if(!spr[sk]&&spr.worker)spr[sk]={w:spr.worker.w,h:spr.worker.h,dirs:spr.worker.dirs.map(fs=>fs.map(f=>tint(f,c))),gen:true};
+    for(const [sk,c] of [['leafcutter_worker','rgba(122,34,14,.42)'],['fire_worker','rgba(206,72,26,.5)'],['honeypot_worker','rgba(214,142,36,.48)']])if(!spr[sk]&&spr.worker)spr[sk]={w:spr.worker.w,h:spr.worker.h,dirs:spr.worker.dirs.map(fs=>fs.map(f=>tint(f,c))),gen:true};
     if(spr.entrance&&!spr.rival_entrance)spr._rival_entrance={w:spr.entrance.w,h:spr.entrance.h,frames:spr.entrance.frames.map(f=>tint(f,'rgba(34,40,80,.45)')),gen:true};
     /* dark ants vanish against dark tunnels, so every directional sprite also gets a 1-pixel pale soil rim (used underground)
        and a soft silhouette (a drop shadow on the surface). Both are built once here, so drawing costs nothing extra to compute. */
@@ -152,7 +156,7 @@ export const SpriteManager={
     }
     if(this.blit(c,'ants',a.role+(a.carry?'_carry':'')+'_'+d,x,y,s))return;
     const p=this.pal,dx=DX8[d],dy=DY8[d],b=s*(al?.75:q?.95:maj?.62:.5),g=q?1.55:1.1;
-    c.fillStyle=a.rival?(maj?p.rivalMajor:p.rival):q?p.queen:maj?p.major:a.age<45?p.callow:this.species==='leafcutter'?p.leafAnt:this.species==='fire'?p.fireAnt:p.ant;
+    c.fillStyle=a.rival?(maj?p.rivalMajor:p.rival):q?p.queen:maj?p.major:a.age<45?p.callow:this.species==='leafcutter'?p.leafAnt:this.species==='fire'?p.fireAnt:this.species==='honeypot'?p.honeypotAnt:p.ant;
     this.sq(c,x-dx*b*g,y-dy*b*g,b*(q?1.75:1.15));
     this.sq(c,x,y,b*.8);
     this.sq(c,x+dx*b*.95,y+dy*b*.95,b*(maj?1.2:.85));

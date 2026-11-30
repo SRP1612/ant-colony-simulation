@@ -9,15 +9,16 @@ import {page} from './view.js';
    or as recorded files via {"url": ...}. Silent until a pack supplies sounds. */
 export const AudioManager={
   EVENTS:['dig','pick','drop','store','enter','exit','eat','lay','hatch','death','alarm','plug','unplug','rain','place','flip','skirmish','speed','carve','cavein','heat','milk','beetle','flight','snip','raid','worm','collapse',
-    /* v1.3 */'fightStart','victory','spider','antlion','milestone','warning'],
+    /* v1.3 */'fightStart','victory','spider','antlion','milestone','warning',
+    /* v1.7 */'beacon','replete','sprout','chime'],
   /* v1.3 ambience beds (played by the soundscape engine): see handoff/v1.3_contract.md */
   AMB_KEYS:['forest','desert','jungle','underground','rain','night'],ambience:{},
   WAVES:['sine','square','triangle','sawtooth','noise'],
   CD:{snip:90,raid:900,worm:600,collapse:800,carve:90,milk:120,beetle:250,heat:150,cavein:300,skirmish:160,dig:110,pick:60,drop:80,store:80,enter:90,exit:90,eat:140,lay:200,hatch:150,death:150,
-    alarm:700,rain:1200,place:60,flip:150,speed:60,plug:400,unplug:400,flight:1500},
+    alarm:700,rain:1200,place:60,flip:150,speed:60,plug:400,unplug:400,flight:1500,beacon:120,replete:250,sprout:400,chime:80},
   /* which half of the farm each event happens in: sounds from the half you aren't looking at are muffled */
-  LAYER:{exit:'S',snip:'S',milk:'S',skirmish:'S',raid:'S',beetle:'S',flight:'S',dig:'U',store:'U',lay:'U',hatch:'U',worm:'U',collapse:'U',carve:'U',cavein:'U',heat:'U'},
-  UI:{place:1,flip:1,speed:1,alarm:1,rain:1,heat:1,carve:1,cavein:1},   // player actions: never muffled, never dropped by the voice cap
+  LAYER:{exit:'S',snip:'S',milk:'S',skirmish:'S',raid:'S',beetle:'S',flight:'S',dig:'U',store:'U',lay:'U',hatch:'U',worm:'U',collapse:'U',carve:'U',cavein:'U',heat:'U',replete:'U',sprout:'U'},
+  UI:{place:1,flip:1,speed:1,alarm:1,rain:1,heat:1,carve:1,cavein:1,beacon:1,chime:1},   // player actions: never muffled, never dropped by the voice cap
   MAXV:24,voices:0,
   ctx:null,master:null,fx:null,bus:null,far:null,noiseBuf:null,buf:{},urls:{},synth:{},vol:.7,muted:false,counts:{},last:{},
   unlock(){
