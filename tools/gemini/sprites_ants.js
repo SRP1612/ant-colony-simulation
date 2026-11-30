@@ -1,4 +1,4 @@
-// Hand-crafted res-2 directional sprites (16 sprites: 11 v3 + 5 v4 new species/spider,
+// Hand-crafted res-2 directional sprites (19 sprites: 11 v3 + 5 v4 + 3 v7 honeypot castes,
 // each with 4-frame gait in "e" and "se", plus 2-frame symmetric "idle" & "idle_se" resting poses).
 // Every sprite has:
 // - Crisp dark outline + glossy/warm center-line highlight stripe (rotation-invariant)
@@ -1660,6 +1660,243 @@ const fireQueenSprite = {
   idle_se: buildIdleSE(30, fireQueenBodySE, fireQueenLegsSE, fireQueenAntSE, 'k', 'k')
 };
 
+// ============================================================================
+// 17. HONEYPOT WORKER (18x18) — Myrmecocystus golden-amber worker:
+// c/h/L/a head & slender thorax, d crisp legs/outline, warm amber-banded gaster with d/b stripes
+// ============================================================================
+const honeypotWorkerBodyE = bodyFromTopHalf(18, 18, [
+  '..................', // 0
+  '..................', // 1
+  '..................', // 2
+  '..................', // 3
+  '..................', // 4
+  '..................', // 5
+  '.ddddd.......dd...', // 6   plump amber gaster x=1..5, oval head x=13..14
+  'ddhdhcd..ddd.dchd.', // 7   dark d/b tergite stripes at x=1,3 + honey sheen; slender thorax x=9..11
+  'dbAbLhaccLLcachLhd'  // 8   glowing A/L honey-gold gaster bands + slender c/L thorax + golden head
+]);
+
+const honeypotWorkerLegsE = {
+  back: {
+    fwd: [[8,6,'c'], [7,5,'d'], [6,4,'d'], [5,3,'d'], [4,2,'d']],
+    mid: [[8,6,'c'], [6,5,'d'], [5,4,'d'], [4,3,'d'], [3,2,'d']],
+    bck: [[8,6,'c'], [6,5,'d'], [4,4,'d'], [3,3,'d'], [2,2,'d']]
+  },
+  middle: {
+    fwd: [[9,6,'c'], [10,5,'d'], [10,4,'d'], [11,3,'d'], [11,1,'d']],
+    mid: [[9,6,'c'], [9,5,'d'], [9,4,'d'], [9,3,'d'], [10,1,'d']],
+    bck: [[9,6,'c'], [8,5,'d'], [8,4,'d'], [8,3,'d'], [7,1,'d']]
+  },
+  front: {
+    fwd: [[10,6,'c'], [11,5,'d'], [12,4,'d'], [14,3,'d'], [15,2,'d']],
+    mid: [[10,6,'c'], [11,5,'d'], [12,4,'d'], [13,3,'d'], [14,2,'d']],
+    bck: [[10,6,'c'], [10,5,'d'], [11,4,'d'], [12,3,'d'], [13,2,'d']]
+  }
+};
+const honeypotWorkerAntE = {
+  a: [[15,6,'c'], [16,5,'d'], [16,4,'d'], [17,5,'d']],
+  b: [[15,6,'c'], [16,5,'d'], [17,4,'d'], [17,5,'d']]
+};
+
+const honeypotWorkerBodySE = buildDiagBody(18, [
+  { name: 'gaster', u0: -5.3, ru: 3.9, rv: 3.5 },
+  { name: 'link1', u0: -1.5, ru: 1.1, rv: 0.9 },
+  { name: 'thorax', u0: 1.0, ru: 2.6, rv: 2.4 },
+  { name: 'link2', u0: 3.5, ru: 0.9, rv: 0.9 },
+  { name: 'head', u0: 6.0, ru: 2.7, rv: 2.9 }
+], 'd', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part.startsWith('link')) return 'a';
+  if (it.part === 'gaster') {
+    const stripe = Math.abs(it.u + 6.1) < 0.68 || Math.abs(it.u + 3.6) < 0.65;
+    if (stripe) return av < 1.15 ? 'b' : 'd';
+    if (it.u > -3.6) return av < 0.95 ? 'L' : av < 2.0 ? 'h' : 'c';
+    return av < 0.95 ? 'A' : av < 2.0 ? 'h' : 'c';
+  }
+  if (it.part === 'thorax') return av < 0.9 ? 'L' : av < 1.6 ? 'h' : 'c';
+  return av < 0.85 ? 'L' : av < 1.8 ? 'h' : 'c';
+});
+plot(honeypotWorkerBodySE, 15, 15, 'd');
+
+const honeypotWorkerLegsSE = {
+  back: {
+    fwd: [[10,7,'c'], [8,4,'d'], [7,3,'d'], [6,2,'d'], [5,1,'d']],
+    mid: [[10,7,'c'], [8,4,'d'], [7,2,'d'], [6,1,'d'], [4,1,'d']],
+    bck: [[10,7,'c'], [7,4,'d'], [6,2,'d'], [5,1,'d'], [3,0,'d']]
+  },
+  middle: {
+    fwd: [[10,7,'c'], [11,5,'d'], [12,4,'d'], [13,4,'d'], [14,3,'d']],
+    mid: [[10,7,'c'], [11,5,'d'], [12,4,'d'], [13,3,'d'], [14,2,'d']],
+    bck: [[10,7,'c'], [10,5,'d'], [11,4,'d'], [12,3,'d'], [13,1,'d']]
+  },
+  front: {
+    fwd: [[11,8,'c'], [13,8,'d'], [14,8,'d'], [15,8,'d'], [16,9,'d']],
+    mid: [[11,8,'c'], [13,7,'d'], [14,7,'d'], [15,7,'d'], [16,8,'d']],
+    bck: [[11,8,'c'], [13,7,'d'], [14,6,'d'], [15,6,'d'], [16,7,'d']]
+  }
+};
+const honeypotWorkerAntSE = {
+  a: [[15,12,'c'], [16,12,'d'], [17,13,'d'], [17,14,'d']],
+  b: [[15,12,'c'], [16,11,'d'], [17,12,'d'], [17,13,'d']]
+};
+
+const honeypotWorkerSprite = {
+  w: 18, h: 18,
+  e: buildTripodE(18, 18, honeypotWorkerBodyE, honeypotWorkerLegsE, honeypotWorkerAntE, 'd', 'd'),
+  se: buildTripodSE(18, honeypotWorkerBodySE, honeypotWorkerLegsSE, honeypotWorkerAntSE, 'd', 'd'),
+  idle: buildIdleE(18, 18, honeypotWorkerBodyE, honeypotWorkerLegsE, honeypotWorkerAntE, 'd', 'd'),
+  idle_se: buildIdleSE(18, honeypotWorkerBodySE, honeypotWorkerLegsSE, honeypotWorkerAntSE, 'd', 'd')
+};
+
+// ============================================================================
+// 18. HONEYPOT SOLDIER (22x22) — Tall golden-russet Myrmecocystus major:
+// R/c/h/L broad head & protruding curved mandibles, solid thorax (zero gaps), golden-banded gaster
+// ============================================================================
+const honeypotSoldierBodyE = bodyFromTopHalf(22, 22, [
+  '......................', // 0
+  '......................', // 1
+  '......................', // 2
+  '......................', // 3
+  '......................', // 4
+  '......................', // 5
+  '.............ddddd....', // 6   tall broad golden-russet major head lobe
+  '............dRccchd...', // 7
+  '..dddd..dddddRchhhdd..', // 8   amber-banded gaster + SOLID thorax + broad R/c/h/L head
+  '.dchbhdcdchcdRchLLcRhd', // 9   solid petiole/thorax (ZERO holes!) + protruding curved mandibles
+  'dcAbALhacLLcadhLLLhd..'  // 10  honey-gold banded gaster + golden centerline + open jaw gap x=20..21
+]);
+plot(honeypotSoldierBodyE, 20, 8, 'd'); plot(honeypotSoldierBodyE, 20, 13, 'd');
+plot(honeypotSoldierBodyE, 21, 9, 'k'); plot(honeypotSoldierBodyE, 21, 12, 'k');
+
+const honeypotSoldierLegsE = JSON.parse(JSON.stringify(soldierLegsE));
+remapPts(honeypotSoldierLegsE, { k: 'd', r: 'c' });
+const honeypotSoldierAntE = JSON.parse(JSON.stringify(soldierAntE));
+remapPts(honeypotSoldierAntE, { k: 'd', r: 'c' });
+
+const honeypotSoldierBodySE = buildDiagBody(22, [
+  { name: 'gaster', u0: -6.7, ru: 3.6, rv: 3.5 },
+  { name: 'link1', u0: -3.0, ru: 1.1, rv: 1.3 },
+  { name: 'thorax', u0: -0.5, ru: 2.8, rv: 3.2 },
+  { name: 'link2', u0: 2.3, ru: 1.1, rv: 1.6 },
+  { name: 'head', u0: 5.5, ru: 3.8, rv: 5.1 }
+], 'd', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part.startsWith('link')) return 'a';
+  if (it.part === 'gaster') {
+    const stripe = Math.abs(it.u + 7.9) < 0.65 || Math.abs(it.u + 5.4) < 0.65;
+    if (stripe) return av < 1.2 ? 'b' : 'd';
+    if (it.u > -5.4) return av < 1.0 ? 'L' : av < 2.2 ? 'h' : 'c';
+    return av < 1.0 ? 'A' : av < 2.2 ? 'h' : 'c';
+  }
+  if (it.part === 'thorax') return av < 1.05 ? 'L' : av < 2.2 ? 'h' : 'c';
+  return av < 1.1 && Math.abs(it.u - 5.5) < 2.1 ? 'L' : av < 2.3 ? 'h' : av < 3.7 ? 'c' : 'R';
+});
+plot(honeypotSoldierBodySE, 18, 18, '.'); plot(honeypotSoldierBodySE, 19, 19, '.');
+for (const [x, y, ch] of [
+  [18, 16, 'R'], [19, 16, 'h'], [20, 16, 'd'],
+  [19, 17, 'h'], [20, 17, 'd'], [20, 18, 'k']
+]) {
+  plot(honeypotSoldierBodySE, x, y, ch);
+  plot(honeypotSoldierBodySE, y, x, ch);
+}
+
+const honeypotSoldierLegsSE = JSON.parse(JSON.stringify(soldierLegsSE));
+remapPts(honeypotSoldierLegsSE, { k: 'd', r: 'c' });
+const honeypotSoldierAntSE = JSON.parse(JSON.stringify(soldierAntSE));
+remapPts(honeypotSoldierAntSE, { k: 'd', r: 'c' });
+
+const honeypotSoldierSprite = {
+  w: 22, h: 22,
+  e: buildTripodE(22, 22, honeypotSoldierBodyE, honeypotSoldierLegsE, honeypotSoldierAntE, 'd', 'd'),
+  se: buildTripodSE(22, honeypotSoldierBodySE, honeypotSoldierLegsSE, honeypotSoldierAntSE, 'd', 'd'),
+  idle: buildIdleE(22, 22, honeypotSoldierBodyE, honeypotSoldierLegsE, honeypotSoldierAntE, 'd', 'd'),
+  idle_se: buildIdleSE(22, honeypotSoldierBodySE, honeypotSoldierLegsSE, honeypotSoldierAntSE, 'd', 'd')
+};
+
+// ============================================================================
+// 19. HONEYPOT QUEEN (30x30) — Royal amber-chestnut queen:
+// q/b/c/h/L, broad thorax with wing-scar sockets, huge golden-amber banded gaster
+// ============================================================================
+const honeypotQueenBodyE = bodyFromTopHalf(30, 30, [
+  '..............................', // 0
+  '..............................', // 1
+  '..............................', // 2
+  '..............................', // 3
+  '..............................', // 4
+  '..............................', // 5
+  '..............................', // 6
+  '..............................', // 7
+  '..............................', // 8
+  '....kkkkkkkk..................', // 9   HUGE golden-amber & royal chestnut banded gaster
+  '..kkqchqbchqkk...kkkkkk.......', // 10  BROAD royal amber-chestnut thorax x=16..23
+  '.kqchhqbcchhhqk.kdbcccbdk.....', // 11
+  '.kqhLLqbcLLhhck.kdkLpbdk.kkk..', // 12  WING SCAR (kLp) in dark socket + royal amber-chestnut head
+  'kqhLLhqbhLLLhhqkkdcLLcbdkdchk.', // 13
+  'kqhLLhbhcLLLLhqddkcLLLcbddchLk'  // 14  luminous honey-gold gaster bands & royal centerline sheen
+]);
+// Keep thorax outer edge aligned to x=16..23 so leg attachments & silhouette match queen proportions cleanly
+plot(honeypotQueenBodyE, 24, 11, '.'); plot(honeypotQueenBodyE, 24, 18, '.');
+plot(honeypotQueenBodyE, 23, 11, 'k'); plot(honeypotQueenBodyE, 23, 18, 'k');
+plot(honeypotQueenBodyE, 22, 11, 'd'); plot(honeypotQueenBodyE, 22, 18, 'd');
+plot(honeypotQueenBodyE, 15, 13, 'k'); plot(honeypotQueenBodyE, 15, 16, 'k');
+plot(honeypotQueenBodyE, 15, 14, 'b'); plot(honeypotQueenBodyE, 15, 15, 'b');
+plot(honeypotQueenBodyE, 24, 13, 'k'); plot(honeypotQueenBodyE, 24, 16, 'k');
+plot(honeypotQueenBodyE, 24, 14, 'b'); plot(honeypotQueenBodyE, 24, 15, 'b');
+plot(honeypotQueenBodyE, 28, 13, 'k'); plot(honeypotQueenBodyE, 28, 16, 'k');
+plot(honeypotQueenBodyE, 29, 14, 'k'); plot(honeypotQueenBodyE, 29, 15, 'k');
+
+const honeypotQueenLegsE = JSON.parse(JSON.stringify(queenLegsE));
+remapPts(honeypotQueenLegsE, { k: 'd', d: 'c' });
+const honeypotQueenAntE = JSON.parse(JSON.stringify(queenAntE));
+remapPts(honeypotQueenAntE, { k: 'd', d: 'c' });
+
+const honeypotQueenBodySE = buildDiagBody(30, [
+  { name: 'gaster', u0: -7.4, ru: 7.5, rv: 6.7 },
+  { name: 'link1', u0: 0.4, ru: 1.5, rv: 1.6 },
+  { name: 'thorax', u0: 5.0, ru: 4.5, rv: 5.7 },
+  { name: 'link2', u0: 9.8, ru: 1.3, rv: 1.6 },
+  { name: 'head', u0: 12.2, ru: 2.7, rv: 3.4 }
+], 'k', (it) => {
+  const av = Math.abs(it.v);
+  if (it.part.startsWith('link')) return 'b';
+  if (it.part === 'gaster') {
+    const band = (Math.floor(it.u + 20) % 4) === 0;
+    if (band) return av < 1.6 ? 'b' : 'q';
+    if (av < 1.2) return 'L';
+    if (av < 2.8) return 'h';
+    if (av < 4.6) return 'c';
+    return 'b';
+  }
+  if (it.part === 'thorax') {
+    if (av < 1.1) return 'L';
+    if (av < 2.4) return 'h';
+    if (av < 4.0) return 'c';
+    return 'b';
+  }
+  return av < 1.0 ? 'L' : av < 1.9 ? 'h' : 'c';
+});
+// Symmetrical pale golden wing-scar sockets on broad thorax shoulders
+for (const [x, y, ch] of [
+  [20, 15, 'k'], [21, 16, 'k'], [20, 16, 'L'], [19, 15, 'p']
+]) {
+  plot(honeypotQueenBodySE, x, y, ch);
+  plot(honeypotQueenBodySE, y, x, ch);
+}
+plot(honeypotQueenBodySE, 25, 25, 'k'); plot(honeypotQueenBodySE, 26, 25, 'k'); plot(honeypotQueenBodySE, 25, 26, 'k');
+
+const honeypotQueenLegsSE = JSON.parse(JSON.stringify(queenLegsSE));
+remapPts(honeypotQueenLegsSE, { k: 'd', d: 'c' });
+const honeypotQueenAntSE = JSON.parse(JSON.stringify(queenAntSE));
+remapPts(honeypotQueenAntSE, { k: 'd', d: 'c' });
+
+const honeypotQueenSprite = {
+  w: 30, h: 30,
+  e: buildTripodE(30, 30, honeypotQueenBodyE, honeypotQueenLegsE, honeypotQueenAntE, 'd', 'd'),
+  se: buildTripodSE(30, honeypotQueenBodySE, honeypotQueenLegsSE, honeypotQueenAntSE, 'd', 'd'),
+  idle: buildIdleE(30, 30, honeypotQueenBodyE, honeypotQueenLegsE, honeypotQueenAntE, 'd', 'd'),
+  idle_se: buildIdleSE(30, honeypotQueenBodySE, honeypotQueenLegsSE, honeypotQueenAntSE, 'd', 'd')
+};
+
 const ANT_SPRITES = {
   worker: workerSprite,
   callow: callowSprite,
@@ -1676,7 +1913,10 @@ const ANT_SPRITES = {
   leafcutter_soldier: leafcutterSoldierSprite,
   fire_soldier: fireSoldierSprite,
   leafcutter_queen: leafcutterQueenSprite,
-  fire_queen: fireQueenSprite
+  fire_queen: fireQueenSprite,
+  honeypot_worker: honeypotWorkerSprite,
+  honeypot_soldier: honeypotSoldierSprite,
+  honeypot_queen: honeypotQueenSprite
 };
 
 module.exports = { ANT_SPRITES };

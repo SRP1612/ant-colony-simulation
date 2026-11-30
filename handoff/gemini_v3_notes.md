@@ -234,3 +234,40 @@ The current strata already read cleanly with all 6 v6 sprites across all 3 biome
 - `node validate_pack.js ..\..\assets.json` (from `tools/test`):
   - `STATUS: Pack loaded: 50 sprites, 34 of 34 sounds, 3 biomes.`
   - `PROBLEMS: none`
+
+---
+
+# Art & Sound Pack v7 Notes (v1.7 Features — `t3/art-sound-pack-v7`)
+
+## 1. Palette Reuse (64 / 64 colors, zero new entries, zero near-duplicates, zero unused)
+All 7 new `res: 2` sprites reuse the existing 64-colour palette cleanly while keeping all 51 existing sprites (30 v3 + 7 v4 + 7 v5 + 6 v6 + 1 `title_art`) untouched:
+- **Honeypot Castes (*Myrmecocystus*)**: Golden-amber ramps (`c`, `h`, `L`, `a`, `A`) paired with crisp dark espresso legs/outlines (`d`, `k`), russet-gold major cheeks/mandibles (`R`), and dark chestnut/mahogany tergite stripes (`b`, `q`).
+- **Ceiling Replete**: Translucent glowing honey-amber sphere (`H` -> `A` -> `y` -> `L` + crisp `w` glass-sphere specular arc), stretched dark tergite straps (`d`, `b`, `k`), and ceiling-clinging legs (`k`, `d`).
+- **Keeper Rally Flag, Granary Sprout & Firefly**: Whittled bark/wood pin (`d`, `D`, `s`, `t`) with brass-gold finial (`y`, `w`), soft `:` base shadow, and berry-crimson & gold pennant (`z`, `Z`, `y`, `w`); split wheat-seed hull (`y`, `Y`, `P`) with fresh green cotyledons (`1`, `2`, `3`, `G`); and nocturnal beetle pronotum (`d`, `k`, `c`) with chartreuse-gold lantern (`3`, `Y`, `y`, `A`, `L`, `w`).
+
+## 2. New `res: 2` Sprites (7 Added -> 58 Sprites Total)
+- **`honeypot_worker` (18×18 directional: 4 `e`, 4 `se`, 2 `idle`, 2 `idle_se`)**: *Myrmecocystus* golden-amber desert worker with slender thorax (`a`/`c`/`L`), oval golden head (`c`/`h`/`L`), crisp `d` legs and outline, and a plump honey-amber gaster crossed by two crisp dark `d`/`b` tergite stripes (clearly distinct from uniform pale `callow`). `se / e` mass parity: **98%** (`113 / 115` px), **zero enclosed holes**, 100% symmetric `idle` & `idle_se`.
+- **`honeypot_soldier` (22×22 directional: 4 `e`, 4 `se`, 2 `idle`, 2 `idle_se`)**: Tall golden-russet major (`R`/`c`/`h`/`L` broad head & protruding curved mandibles, solid filled thorax with zero gaps, golden-banded gaster with `b`/`d` tergite stripes). `se / e` mass parity: **97%** (`173 / 178` px), **zero enclosed holes**, 100% symmetric `idle` & `idle_se`.
+- **`honeypot_queen` (30×30 directional: 4 `e`, 4 `se`, 2 `idle`, 2 `idle_se`)**: Royal amber-chestnut queen (`q`/`b`/`c`/`h`/`L`) with broad wing-scarred thorax (`k`/`L`/`p` shoulder sockets) and huge gaster alternating luminous honey-gold bands with royal mahogany-chestnut tergite rings. `se / e` mass parity: **99%** (`310 / 314` px), **zero enclosed holes**, 100% symmetric `idle` & `idle_se`.
+- **`replete` (18×18 item, `frames`: 4)**: Living honeypot worker seen side-on in cross-section hanging upside-down from a chamber ceiling — clinging dark tarsi at `y = 0..4` gripping the solid roof above, compact downward-hanging head & elbowed antenna (`x = 1..6, y = 3..5`), slender waist, and a massive 14-px-wide glowing translucent amber-gold swollen gaster (`H`/`A`/`y`/`L` + upper-left `w` specular glint + 3 thin stretched `k`/`b`/`d` tergite bands) with a subtle 4-frame glint/breathing shimmer and antenna twitch. Verified at 4× and 1:1 phone scale against Forest (`#442d1f`), Desert (`#5c3824`), and Jungle (`#322218`) chamber ceilings.
+- **`rally_flag` (12×18 item, `frames`: 4)**: Naturalist's whittled wooden twig/pin (`d`/`D`/`s`/`t` with brass-gold finial and soft `:` base contact shadow) flying a 4-frame waving berry-crimson & gold pennant (`z`/`Z`/`y`/`w`).
+- **`sprout` (6×8 item, `frames`: 2)**: Damp-granary germinating seed shoot with cracked golden-ochre seed hull (`y`/`Y`/`P`) at the base and a 2-frame swaying green cotyledon shoot (`1`/`2`/`3`/`G`) above (distinct silhouette from 6×8 `pupa`).
+- **`firefly` (6×6 item, `frames`: 4)**: Tiny nocturnal lantern beetle with dark `d`/`k`/`c` pronotum and warm chartreuse-gold lantern abdomen (`3`/`Y`/`y`/`A`/`L`/`w`) cycling `dim -> bright -> peak -> soft` across 4 frames.
+
+## 3. New Sound Recipes (4 Added -> 38 / 38 Total)
+All 4 new sound events use warm filtered noise, triangle, and sine oscillators with gentle lowpass filters (0 unfiltered square/sawtooth waves across all 38 events and 6 ambience beds):
+- **`beacon`** (`0.250 s < 0.28 s`, peak `vol 0.11 <= 0.12`): Crisp wooden pin tap (`1650->820 Hz` noise + `460->260 Hz` woody triangle) followed by a warm rising two-note call (`587 Hz -> 880 Hz`).
+- **`replete`** (`0.115 s < 0.14 s`, peak `vol 0.09 <= 0.10`): Soft resonant liquid nectar-drop swell (`680->920 Hz` sine + subtle `1360->1840 Hz` harmonic shimmer), sitting cleanly between `lay` (~500 Hz) and `milk` (~1000 Hz).
+- **`sprout`** (`0.078 s < 0.10 s`, peak `vol 0.075 <= 0.09`): Tiny botanical seed-hull pop (`520->790 Hz` sine) + delicate cotyledon leaf rustle (`2350->1550 Hz` bandpass noise).
+- **`chime`** (`0.092 s < 0.12 s`, peak `vol 0.088 <= 0.10`): Soft wooden/terrarium-glass tap (`830->812 Hz` sine + `1660->1240 Hz` mallet transient) for chamber role reassignment and size lock.
+
+## 4. Validator Fixes & Brief v1.7 Update
+- **`tools/artcheck/check.js`**: Updated for `antsim-assets/3` — scales base `res: 1` sprite dimensions by `p.res`, allows 64 palette colours when `R > 1`, expands `{"derive": base, "remap": {...}}` prior to size/frame/alpha-aware-contrast checks so `callow` and `rival_entrance` validate cleanly, checks all 58 sprites (`14 REQ + 44 OPT`) plus `idle`/`idle_se`, and exits non-zero on any error (`errors: none` -> exit 0).
+- **`tools/soundcheck/check.js`**: Fixed CRLF handling, `EVENTS`/`CD`/`AMB_KEYS` extraction from `src/audio.js` (including `Object.assign(AudioManager.CD, ...)`), and sound-table parsing from `handoff/brief_v3.txt` (with fallback to `index.html`), auditing all 38 events + 6 ambience beds with 0 flags.
+- **`handoff/brief_v3.txt`**: Updated to document the complete v1.7 `antsim-assets/3` (`res: 2`) specification (all 58 sprites, `idle`/`idle_se`, `derive`, `biomes`, all 38 sound events, and all 6 `ambience` beds; verified compatible with `tools/splice_brief.js` without touching `index.html`).
+
+## 5. Verification
+- `node tools/gemini/build_pack.js` -> `assets.json` (293.0 KB, 64/64 palette colours, 58 sprites, 38/38 sounds, 6/6 ambience beds, 0 errors).
+- `node tools/artcheck/check.js assets.json` -> `sprites checked: 58 / 58 (2 derived)`, `errors: none` (exit 0).
+- `node tools/soundcheck/check.js .` -> 38/38 sound events + 6/6 ambience beds table, `0 flags` (exit 0).
+- `node tools/test/validate_pack.js assets.json` -> `STATUS: Pack loaded: 58 sprites, 38 of 38 sounds, 3 biomes.` and `PROBLEMS: none`.
