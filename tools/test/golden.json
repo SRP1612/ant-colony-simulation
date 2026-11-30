@@ -19,10 +19,10 @@
    "species": "harvester",
    "biome": "forest",
    "map": "M",
-   "hash": "b5bb6e02507f9c7579915d2709f1d03ce50ee3e157085f898ff94c8a0bfcf526",
-   "ants": 94,
-   "brood": 69,
-   "food": 64,
+   "hash": "74ea5bd044cfb97e74b5abd360b8d1c4c09fa572e9b8a0e5995d8aa4387a9f1d",
+   "ants": 92,
+   "brood": 41,
+   "food": 193,
    "simT": 360
   },
   {
@@ -31,10 +31,10 @@
    "species": "leafcutter",
    "biome": "jungle",
    "map": "M",
-   "hash": "58ccf016c35a340efe142ca182f50f7e482b2e49f1840af584f01ef8e5ca145d",
-   "ants": 102,
-   "brood": 35,
-   "food": 153,
+   "hash": "c19964e9f92bed45ec95f258e5fe5bf5e6f91c42d6fae1fed9b3c7119e06c9ad",
+   "ants": 131,
+   "brood": 68,
+   "food": 136,
    "simT": 360
   },
   {
@@ -43,10 +43,10 @@
    "species": "fire",
    "biome": "desert",
    "map": "M",
-   "hash": "d1e69827246a5d8ff8652b52c295420ae9b72b1d8d586e826c49995c175bbc0a",
-   "ants": 161,
-   "brood": 27,
-   "food": 16,
+   "hash": "2c81d7d4346cd2d88d763d397220be3e93eb868969e0eaa3a0483d6f4ebaa79c",
+   "ants": 114,
+   "brood": 20,
+   "food": 25,
    "simT": 360
   },
   {
@@ -55,10 +55,10 @@
    "species": "harvester",
    "biome": "forest",
    "map": "M",
-   "hash": "6ed6442c36466f460dc56d5083ea19b498e2db13bdc5016c3630862759cf3f25",
-   "ants": 98,
-   "brood": 37,
-   "food": 213,
+   "hash": "86f0bbd3a871ec41ed794178b66a6cea98688ecbc546a4d0bf35d62028933575",
+   "ants": 90,
+   "brood": 47,
+   "food": 108,
    "simT": 360
   },
   {
@@ -67,10 +67,10 @@
    "species": "leafcutter",
    "biome": "jungle",
    "map": "M",
-   "hash": "f2f7a2aac1899a16b237b71c3b7a1599ce7048e930a461c4b9c77489a1a8a7eb",
-   "ants": 86,
-   "brood": 44,
-   "food": 189,
+   "hash": "f248d03d821eefaec3b2d90e8fb9a4a319e284ba037ecebf549679181d34553a",
+   "ants": 110,
+   "brood": 49,
+   "food": 199,
    "simT": 360
   },
   {
@@ -79,10 +79,10 @@
    "species": "fire",
    "biome": "desert",
    "map": "M",
-   "hash": "7d68d1e67dd7c946e4ac8c240e8f03ec671173bde06c6481caa0c628d0b8419b",
-   "ants": 116,
-   "brood": 48,
-   "food": 95,
+   "hash": "99241d4740934840e3b26501ae192532dd7bb9c167e898c9df9481ea29b0b5bc",
+   "ants": 94,
+   "brood": 23,
+   "food": 24,
    "simT": 360
   },
   {
@@ -91,10 +91,10 @@
    "species": "harvester",
    "biome": "forest",
    "map": "M",
-   "hash": "ae21ea5c4833300d95b60e434a0b464f615c4af55dce603ba4d58d6485011709",
-   "ants": 84,
-   "brood": 47,
-   "food": 71,
+   "hash": "9ddc83a1eef2e79cbaab3c997902b411c09585e98ddf2f8bcbc26bb242d396ec",
+   "ants": 112,
+   "brood": 92,
+   "food": 104,
    "simT": 360
   },
   {
@@ -103,10 +103,10 @@
    "species": "leafcutter",
    "biome": "jungle",
    "map": "M",
-   "hash": "319cafd3abc9a79ff78a2b4b5c209f45184522a490574450d4920faca2275f6b",
-   "ants": 108,
-   "brood": 38,
-   "food": 102,
+   "hash": "2f51c168de66523509e0ea93e4fc83b7cbc5b435aaac289dca09286dcac1e866",
+   "ants": 99,
+   "brood": 36,
+   "food": 113,
    "simT": 360
   },
   {
@@ -115,10 +115,10 @@
    "species": "fire",
    "biome": "desert",
    "map": "M",
-   "hash": "75dd68eb62ea8f5d130e52a6a395c0a3126f7b9ce9a425f6b20f12710b13e391",
-   "ants": 119,
-   "brood": 17,
-   "food": 19,
+   "hash": "0d6089e7e7ca37c43c39a9eae978da4e17385bcdcdd041a9744ebf367809f81a",
+   "ants": 100,
+   "brood": 26,
+   "food": 50,
    "simT": 360
   }
  ]
