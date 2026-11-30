@@ -29,7 +29,7 @@
   <div class="hero"><img src="shots/cover.jpg" alt="Harvester ants on a food trail beside their nest">
     <div class="title"><div class="tagline">A living ant farm in your pocket</div>
       <div class="big">Ant</div><div class="big g">Colony</div><div class="sim">SIMULATION</div></div>
-    <div class="burst">3 species!<br>5 map sizes!<br>Spiders!</div>
+    <div class="burst">4 species!<br>5 map sizes!<br>Spiders!</div>
     <div class="sprites"><img class="spr" src="sprites/fire_soldier.png" alt=""><img class="spr" src="sprites/worker.png" alt=""><img class="spr q" src="sprites/queen.png" alt=""><img class="spr" src="sprites/leafcutter_worker.png" alt=""><img class="spr" src="sprites/alate.png" alt=""></div>
   </div>
   <div class="bot"><span>1 PLAYER</span><span>★</span><span>TOUCH CONTROLS</span><span>★</span><span>5 SAVE SLOTS</span></div>
@@ -100,6 +100,7 @@
         <div><h3>Generated worlds</h3><p>Every colony's surface is generated from its seed: logs, stones, pebbles, twigs, leaf litter, toadstools and grass that change with the seasons. <span class="small">p. <span data-ref="world"></span></span></p></div>
         <div><h3>Faster, smaller saves</h3><p>The simulation runs in its own thread, so drawing never waits. Saves are compressed (an XXL colony: 8.5 MB down to about 1.9 MB). <span class="small">p. <span data-ref="save"></span></span></p></div>
         <div><h3>An underground world <span class="small">v1.5</span></h3><p>Buried stones, boulders, clay, root masses, grubs and fossils, generated for every colony and revealed as you dig. <span class="small">p. <span data-ref="deep"></span></span></p></div>
+        <div><h3>Honeypots, split view &amp; sharing <span class="small">v1.7</span></h3><p>Honeypot ants, split-screen glass, beacons, chamber controls &amp; shareable world links. <span class="small">p. <span data-ref="species"></span></span></p></div>
       </div>
     </div>
     <div class="hint"><span class="lab">FIXED IN THIS BOOKLET</span>The v1.2 booklet got a few things wrong. Chambers cap at 4 of each kind <i>in total</i>; heat spots last 60 <i>sim</i> seconds; egg to adult takes about a minute only in ideal conditions; the nuptial flight can happen in autumn; rivals raid only at 25% aggression or more; and the root and collapse rules are spelled out properly on page <span data-ref="soil"></span>.</div>
@@ -133,7 +134,7 @@
         <div><h2>1 Open the game</h2><p>Open the link in your phone's browser. Add it to your home screen for a full-screen game with its own icon that also works offline.</p></div>
         <div><h2>2 The title screen</h2><p>It opens every time. The first time, tap <b>New colony</b> and choose how your colony starts (page <span data-ref="found"></span>). The coach then walks you through three first steps.</p></div>
         <div><h2>3 Coming back</h2><p><b>Continue</b> picks up the colony you were playing, right where you left it. <b>Title screen</b> in the Controls sheet brings this screen back.</p></div>
-        <div><h2>4 The Colonies menu</h2><p>Tap the stacked-cards button at the top right (or Colonies in the Controls sheet). Each card shows species, biome, map, season, ants, food, sim time and when it was saved.</p></div>
+        <div><h2>4 The Colonies menu</h2><p>Tap <b>Saved colonies</b> on the title screen, or <b>Colonies</b> at the top of the Controls sheet. Each card shows species, biome, map, season, ants, food, sim time and when it was saved.</p></div>
       </div>
     </div>
     <table class="tbl">
@@ -155,7 +156,7 @@
     <div class="side">
       <div class="stack"><div class="phone crop"><img src="shots/tsetup.jpg" alt="New colony on the title screen"></div><div class="cap">New colony, from the title screen</div></div>
       <div class="stack">
-        <p>Tap <b>New colony</b> on the title screen, make your choices, then <b>Found the colony</b>. A slot card's New colony asks only name, map, species, biome and scenario.</p>
+        <p>Tap <b>New colony</b> on the title screen (or on a slot card), make your choices, then <b>Found the colony</b>. Or pick <b>Daily terrarium</b> for today's shared challenge.</p>
         <!-- gen:maps -->
     <table class="tbl num"><tr><th>Map</th><th>Width</th><th>Colony scale</th></tr>
       <tr><td>Small · Terrarium</td><td>64 cells</td><td>×1</td></tr>
@@ -169,7 +170,7 @@
     </div>
     <table class="tbl wrap compact">
           <tr><th>Choice</th><th>Options</th></tr>
-          <tr><td>Species</td><td>Harvester · Leafcutter · Fire ants (p. <span data-ref="species"></span>)</td></tr>
+          <tr><td>Species</td><td>Harvester · Leafcutter · Fire ants · Honeypot (p. <span data-ref="species"></span>)</td></tr>
           <tr><td>Biome</td><td>Forest · Desert · Jungle (p. <span data-ref="biomes"></span>)</td></tr>
           <tr><td>Scenario</td><td>Sets the four sliders and the starting season (p. <span data-ref="strategy"></span>)</td></tr>
           <tr><td>Starting season</td><td>The scenario's, or Spring to Winter. Seasons still turn.</td></tr>
@@ -195,8 +196,8 @@
         <ol class="keyed">
           <li><b>Stats</b>: ants and food at a glance. Tap for the panel.</li>
           <li><b>Flip</b>: turn the farm over to the other view.</li>
-          <li><b>Goals</b>: how many of the 16 you've reached.</li>
-          <li><b>Mute</b>.</li>
+          <li><b>Goals</b>: how many of the 17 you've reached.</li>
+          <li><b>Mute</b> &amp; <b>Split view</b> (both views at once).</li>
           <li><b>Legend</b>: the scent colours (Trails on).</li>
           <li><b>Speed</b>: tap for Pause, 0.5×, 1×, 2×, 4×, 8×, 16×.</li>
           <li><b>Controls</b>: tap for the sheet (sound, colony, saves, art).</li>
@@ -235,7 +236,7 @@
   <div class="body">
     <table class="tbl">
       <tr><th>Touch</th><th>What it does</th></tr>
-      <tr><td>Tap</td><td>Inspect an ant, rival, beetle, spider or antlion pit (a worm underground), or a log, stone or toadstool</td></tr>
+      <tr><td>Tap</td><td>Inspect an ant, rival crater (<b>March on rival</b>), chamber (job &amp; size), creature or prop</td></tr>
       <tr><td>Drag</td><td>Pan the camera (with no tool picked)</td></tr>
       <tr><td>Pinch</td><td>Zoom up to 8× (a mouse wheel works too); Fit view zooms out</td></tr>
       <tr><td>Drag + tool</td><td>Paint with the tool. Tap the tool again (or Done on its hint) to put it down</td></tr>
@@ -245,10 +246,10 @@
       <div class="stack">
         <h2>Surface</h2>
         <div class="phone dock"><img src="shots/dock_S.jpg" alt="Surface tools"></div>
-        <p><b>Seeds</b>: tap or drag to scatter seed. Tap the button again for <b>Berries</b> (sugary, worth more). Not right on the entrance.</p>
+        <p><b>Seeds / Leaves</b>: scatter seed (or leaves for leafcutters). Tap again for <b>Berries</b> (worth more). Not right on the entrance.</p>
         <p><b>Rock</b>: 3×3 pebbles that block paths and scent. Start a stroke on a rock to erase. Drop rock on an <b>antlion pit</b> to fill it in. Logs and stones can't be moved.</p>
         <h2>Both views</h2>
-        <p><b>Nudge</b>: startles workers within 6 cells (soldiers stand firm) and, on the surface, lays alarm scent and scatters rivals.</p>
+        <p><b>Nudge / Trail / Rally</b>: startles workers and lays alarm scent. Tap again on the surface for a <b>Trail</b> beacon (draws scouts) or <b>Rally</b> banner (stations soldiers).</p>
         <p><b>Rainburst / Rain</b>: a 20-second storm. Trails wash down to a fifth, about half the aphids are swept away, and the entrance may flood.</p>
       </div>
       <div class="stack">
@@ -287,9 +288,9 @@
           <li><b>Pause</b>, and <b>Reset colony</b> (tap twice): same species, biome and scenario, a new colony.</li>
         </ul>
         <h2>Sound, art &amp; sound pack</h2>
-        <p><b>Sound on</b>, <b>Sound effects</b> and <b>Ambience</b> volumes (p. <span data-ref="sound"></span>). A preview of every sprite; <b>Copy brief for Gemini</b> and <b>Paste asset pack</b> to try new art; a menu to play any of the 34 sound events; <b>Back to placeholders</b>.</p>
+        <p><b>Sound on</b>, <b>Sound effects</b> and <b>Ambience</b> volumes (p. <span data-ref="sound"></span>). A preview of every sprite; <b>Copy brief for Gemini</b> and <b>Paste asset pack</b> to try new art; a menu to play any of the 38 sound events; <b>Back to placeholders</b>.</p>
         <h2>Display &amp; feel</h2>
-        <p><b>Haptics</b>, <b>Photo mode</b>, <b>Snapshot</b> (a PNG of the glass), <b>Auto-slow</b> (p. <span data-ref="alerts"></span>), <b>Show the tips again</b>, and a link to this booklet.</p>
+        <p><b>Haptics</b>, <b>Split view</b>, <b>Photo mode</b>, <b>Snapshot</b> (single view or <b>Postcard</b>), <b>Sandbox lab</b>, <b>Auto-slow</b>, <b>Show the tips again</b>, and this booklet.</p>
       </div>
     </div>
   </div>
@@ -353,7 +354,7 @@
       </div>
     </div>
     <h2>The Stats panel</h2>
-    <p>Six key numbers: <b>Ants</b>, <b>Food</b>, <b>Brood</b>, <b>Disease</b>, <b>Moisture</b>, <b>Season</b>, each red in danger; then <b>Recent events</b>. <b>More details</b> adds sparklines (drag across one to read it), the full table and <b>Copy telemetry snapshot</b>.</p>
+    <p>Six key numbers: <b>Ants</b>, <b>Food</b>, <b>Brood</b>, <b>Disease</b>, <b>Moisture</b>, <b>Season</b>, each red in danger; then <b>Recent events</b>. <b>More details</b> adds sparklines (drag across one to read it), the full table, <b>Share world link</b> and <b>Copy telemetry snapshot</b>.</p>
   </div>
 </section>
 
@@ -378,13 +379,15 @@
 <section class="page" id="species" data-toc="Species Select">
   <header class="band berry"><div class="kick">Choose your ants</div><h1>Species Select</h1><span class="tag">P1</span></header>
   <div class="body">
-    <div class="cols3">
+    <div class="cols">
       <div class="card"><div class="art"><img class="spr" src="sprites/worker.png" alt=""><img class="spr" src="sprites/soldier.png" alt=""><img class="spr" src="sprites/queen.png" alt=""></div><h3>Harvester</h3><div class="sub">Seed gatherers</div>
         <div class="bars" data-bars="harvester"></div><p class="small">The classic. Gathers seeds, berries, cactus fruit, meat and honeydew into a dry granary. Steady and forgiving.</p></div>
       <div class="card"><div class="art"><img class="spr" src="sprites/leafcutter_worker.png" alt=""><img class="spr" src="sprites/leafcutter_soldier.png" alt=""><img class="spr" src="sprites/leafcutter_queen.png" alt=""></div><h3>Leafcutter</h3><div class="sub">Fungus farmers</div>
         <div class="bars" data-bars="leafcutter"></div><p class="small">Snip leaves (<i>snip!</i>) and feed them to a fungus garden, which grows the colony's food. They leave seeds alone. Keep the soil damp.</p></div>
       <div class="card"><div class="art"><img class="spr" src="sprites/fire_worker.png" alt=""><img class="spr" src="sprites/fire_soldier.png" alt=""><img class="spr" src="sprites/fire_queen.png" alt=""></div><h3>Fire ants</h3><div class="sub">Raiders</div>
-        <div class="bars" data-bars="fire"></div><p class="small">20% faster, brood grows 30% quicker, nearly 1 in 5 hatch as soldiers, and they bite 50% harder. They raid often, and they're always hungry (30% more).</p></div>
+        <div class="bars" data-bars="fire"></div><p class="small">20% faster, brood grows 30% quicker, nearly 1 in 5 hatch as soldiers, and they bite 50% harder. Hungry (30% more) and flood-hardy.</p></div>
+      <div class="card"><div class="art"><img class="spr" src="sprites/honeypot_worker.png" alt=""><img class="spr" src="sprites/honeypot_soldier.png" alt=""><img class="spr" src="sprites/honeypot_queen.png" alt=""></div><h3>Honeypot</h3><div class="sub">Living larders</div>
+        <div class="bars" data-bars="honeypot"></div><p class="small">Thrifty desert specialists (15% lighter appetite) that swell workers into ceiling <b>repletes</b> to weather long droughts.</p></div>
     </div>
     <p class="small">Worker, soldier and queen of each species, as drawn by the art pack. Rival colonies are always a cool blue-black species of their own.</p>
     <div class="dark"><b>FUNGUS GARDEN TROUBLE.</b> A leaf fragment is worth 1.3, and the garden turns stored leaves into food at 1.4×. The garden withers when the soil dries below about 6% moisture, the midden overflows, or disease passes 45%. Below 35% health the alert sounds; a withering garden grows less. Fix the cause and it recovers.</div>
@@ -551,7 +554,7 @@
       </div>
     </div>
     <p>Excavators who glimpse a grub or fossil dig a spur (up to 4 cells) to reach it. No chamber starts where a fifth of its room is stone. Damp soil, deep down and beside clay, is darker and steadies ceilings.</p>
-    <p><b>By biome:</b> the desert has the most stone, hard caliche bands that dig slowly and dry sand that digs fast. The forest has the most clay and fossils. The jungle has damp humus, the most root masses and the most grubs.</p>
+    <p><b>By biome:</b> the desert has the most stone and fossils, hard caliche bands that dig slowly and dry sand that digs fast. The forest has a balanced mix of clay, stones, roots and fossils. The jungle has damp humus, the most clay, root masses and grubs.</p>
     <p>Also in v1.5: on XL and XXL the rival keeps a food reserve, raids back and usually lasts into year 2.</p>
     <div class="hint"><span class="lab">KEEPER'S HINT</span>In the desert, dig big rooms beside root masses: those ceilings can't fall. Tap a find to inspect it.</div>
   </div>
@@ -695,7 +698,7 @@
       <tr><td>Mute</td><td>The speaker button on the glass</td></tr>
       <tr><td>Sound effects</td><td>Controls → Sound. The ants, tools and alerts (starts at 70%)</td></tr>
       <tr><td>Ambience</td><td>Same place: just the background beds, on their own volume (starts at 70%)</td></tr>
-      <tr><td>Sound test</td><td>Controls → Art &amp; sound pack: pick any of the 34 sound events and press Play</td></tr>
+      <tr><td>Sound test</td><td>Controls → Art &amp; sound pack: pick any of the 38 sound events and press Play</td></tr>
     </table>
     <div class="cols">
       <div><h2>Listen for</h2><p>A soft chime: a goal. A two-tone warning: an alert. A rising flourish: a beetle, worm or spider beaten, or a rival defeated. A creeping rasp: a spider.</p></div>
@@ -733,7 +736,7 @@
         <li><b>Play at 8×</b> to watch a year go by in just over a minute, if your phone keeps up.</li>
       </ul>
     </div>
-    <div class="hint"><span class="lab">KEEPER'S CHALLENGE</span>All 16 goals on one colony: <i>“Every goal reached. A legendary colony!”</i></div>
+    <div class="hint"><span class="lab">KEEPER'S CHALLENGE</span>All 17 goals on one colony: <i>“Every goal reached. A legendary colony!”</i></div>
   </div>
 </section>
 
@@ -742,15 +745,15 @@
   <header class="band moss"><div class="kick">From the art pack</div><h1>Field Guide</h1></header>
   <div class="body">
     <h3>Your colony</h3>
-    <div class="gal" data-gal="worker:Worker,callow:Callow,soldier:Soldier,queen:Queen,alate:Alate,egg:Egg,larva:Larva,pupa:Pupa,corpse:Corpse,dirt:Dirt,waste:Waste,root:Root"></div>
+    <div class="gal" data-gal="worker:Worker,callow:Callow,soldier:Soldier,queen:Queen,alate:Alate,replete:Replete,egg:Egg,larva:Larva,pupa:Pupa,corpse:Corpse,dirt:Dirt,waste:Waste,root:Root,rally_flag:Beacon"></div>
     <h3>Other species</h3>
-    <div class="gal" data-gal="leafcutter_worker:Leafcutter,leafcutter_soldier:Leaf soldier,leafcutter_queen:Leaf queen,fire_worker:Fire ant,fire_soldier:Fire soldier,fire_queen:Fire queen,rival_worker:Rival,rival_soldier:Rival soldier"></div>
+    <div class="gal" data-gal="leafcutter_worker:Leafcutter,leafcutter_soldier:Leaf soldier,leafcutter_queen:Leaf queen,fire_worker:Fire ant,fire_soldier:Fire soldier,fire_queen:Fire queen,honeypot_worker:Honeypot,honeypot_soldier:Honey soldier,honeypot_queen:Honey queen,rival_worker:Rival,rival_soldier:Rival soldier"></div>
     <h3>Creatures</h3>
-    <div class="gal" data-gal="beetle:Beetle,spider:Wolf spider,worm:Earthworm,aphid:Aphid,antlion_pit:Antlion pit,web:Web"></div>
+    <div class="gal" data-gal="beetle:Beetle,spider:Wolf spider,worm:Earthworm,aphid:Aphid,firefly:Firefly,antlion_pit:Antlion pit,web:Web"></div>
     <h3>Food</h3>
-    <div class="gal" data-gal="seed:Seed,berry:Berry,honeydew:Honeydew,cactus_fruit:Cactus fruit,meat:Meat,leaf:Leaf,fungus_garden:Fungus"></div>
+    <div class="gal" data-gal="seed:Seed,sprout:Sprout,berry:Berry,honeydew:Honeydew,cactus_fruit:Cactus fruit,meat:Meat,leaf:Leaf,fungus_garden:Fungus"></div>
     <h3>Ground</h3>
-    <div class="gal pale" data-gal="entrance:Entrance,entrance_plugged:Plugged,rival_entrance:Rival nest,log:Log,stone:Stone,pebbles:Pebbles,twig:Twig,leaf_litter:Litter,mushrooms:Toadstools,grass_tuft:Grass"></div>
+    <div class="gal pale" data-gal="entrance:Entrance,entrance_plugged:Plugged,rival_entrance:Rival nest,log:Log,stone:Stone,pebbles:Pebbles,twig:Twig,leaf_litter:Litter,mushrooms:Toadstools,grass_tuft:Grass,buried_stone:Buried stone,boulder:Boulder,fossil:Fossil,root_mass:Root mass,grub:Grub,clay:Clay"></div>
   </div>
 </section>
 
@@ -785,7 +788,7 @@
   pages.forEach((p,i)=>{if(i>0){p.dataset.n=i+1}num[p.id]=i+1});
   document.querySelectorAll('[data-ref]').forEach(e=>{e.textContent=num[e.dataset.ref]||'?'});
   document.getElementById('toc').innerHTML=pages.filter(p=>p.dataset.toc).map(p=>`<a href="#${p.id}"><span>${p.dataset.toc}</span><span></span><span>${num[p.id]}</span></a>`).join('');
-  const SP={harvester:[2,2,2,2,2],leafcutter:[2,2,2,2,2],fire:[3,3,4,4,3]},L=['Speed','Brood','Soldiers','Bite','Appetite'];   // from SPECIES in src/config.js: 1 = 2 boxes; fire 1.2, 1.3, 18% soldiers (10% = 2), 1.5, 1.3
+  const SP={harvester:[2,2,2,2,2],leafcutter:[2,2,2,2,2],fire:[3,3,4,4,3],honeypot:[2,2,2,2,1]},L=['Speed','Brood','Soldiers','Bite','Appetite'];   // from SPECIES in src/config.js: 1 = 2 boxes; fire 1.2, 1.3, 18% soldiers (10% = 2), 1.5, 1.3; honeypot burn 0.85
   document.querySelectorAll('[data-bars]').forEach(e=>{const v=SP[e.dataset.bars];e.innerHTML=L.map((l,i)=>`<span>${l}</span><span class="bar">${[0,1,2,3,4].map(k=>`<i class="${k<v[i]?'on':''}"></i>`).join('')}</span>`).join('')});
   document.querySelectorAll('[data-gal]').forEach(e=>{e.innerHTML=e.dataset.gal.split(',').map(s=>{const [k,n]=s.split(':');return`<figure class="${e.classList.contains('pale')?'pale':''}"><img class="spr" src="sprites/${k}.png" alt=""><figcaption>${n}</figcaption></figure>`}).join('')});
 })();

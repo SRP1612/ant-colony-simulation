@@ -96,6 +96,9 @@ ol.keyed li::before{content:counter(k);position:absolute;left:0;top:0;width:20px
 .bar{display:flex;gap:2px;align-items:center}
 .bar i{width:9px;height:9px;border:1.5px solid var(--walnut);background:#fff}
 .bar i.on{background:var(--berry)}
+#new .body{gap:7px}#new .stack{gap:5px}#new h3{font-size:13.5px}#new p{font-size:12.3px;line-height:1.24}#new .hint{padding:6px 9px;font-size:12px;line-height:1.25}
+#species .body{gap:6px}#species .cols{gap:8px 12px}#species .card{padding:6px}#species .card .art{height:48px;margin:-6px -6px 4px}#species .card .art img{height:40px}#species .card .sub{margin-bottom:2px}#species .bars{margin-bottom:3px;gap:1px 6px}#species .card p.small{font-size:11px;line-height:1.22}#species .dark,#species .hint{padding:6px 9px;font-size:12px;line-height:1.25}
+#gallery .body{gap:5px}#gallery .gal{grid-template-columns:repeat(10,1fr);gap:4px}#gallery .gal img{height:28px;width:28px}#gallery .gal figcaption{font-size:7.8px;margin-top:2px}
 /* toc */
 .toc{columns:2;column-gap:22px}
 .toc a{display:flex;gap:6px;color:var(--ink);text-decoration:none;font:600 13px/1.85 var(--px);break-inside:avoid}

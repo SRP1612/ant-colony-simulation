@@ -24,7 +24,7 @@ A living ant farm for the phone browser: a canvas, plain ES modules, no build st
 | `assets.json` | The current art and sound pack (Gemini's), loaded on first run |
 | `manifest.json`, `icon.svg`, `sw.js` | Home-screen install and offline play. Bump `VERSION` in `sw.js` on every release; `tools/build.js` keeps its file list current |
 | `dist/Ant_Colony_Simulation.html` | The whole game in one file that works offline from `file://` (built, see below) |
-| `handoff/` | Briefs and contracts (`v1.4_contract.md`), and `perf_baseline.md` |
+| `handoff/` | Briefs and contracts (`v1.4_contract.md` .. `v1.7_contract.md`), and `perf_baseline.md` |
 | `handoff/brief_v3.txt` | Source of the current brief. After editing it, run `node tools/splice_brief.js .` to copy it into `index.html` |
 | `docs/booklet/` | The instruction booklet: `index.html` (the source and the web version), `booklet.css`, the screenshots in `shots/`, the sprites in `sprites/` and the built PDF |
 | `original/` | The published v1.0 files, untouched, for comparison |
@@ -77,6 +77,9 @@ From `tools/test` (run `npm install` there once; the tests drive the installed C
 | `node worldgen_check.js ..\..` | World generation in plain Node: every generated world (3 biomes × 5 sizes, up to 256 wide, × 4 seeds) has the entrance, rival nest, open ground and food reachable, and underground the founding chambers reachable, the shaft clear, no stone beside the nest and no diggable cell walled off; same seed, same world; saves round-trip; seasonal props come and go; generation time at 256 wide |
 | `node wk_ug.js ..\..` | The underground with the sim in its worker: buried things reach the page, hand-carving to a fossil finds it, a tap inspects it, a save in the worker keeps the find |
 | `node title_check.js ..\..` | The title screen (v1.6) in local and worker mode: first run, founding with every starting option, Continue after a reload, reopening from Controls, temperatures in °F |
+| `node mechanics_check.js ..\..` | v1.7 mechanics in plain Node: honeypot ceiling repletes, flooded granary seed sprouts, fire-ant flood survival, leafcutter leaves & garden tending, Keeper beacons, ordered raids, chamber roles/locks, Sandbox Lab, carried brood stages |
+| `node graphics_check.js ..\..` | v1.7 rendering: single & split-screen views, coordinate round-trips, living underground sky/horizon silhouettes, fireflies, repletes, sprouts, beacon flags, carried brood sprites |
+| `node share_ui_check.js ..\..` | v1.7 UI & URL sharing: `?seed=...` share links (local & worker), Daily terrarium, species-aware food tool, Nudge/Trail/Rally cycle, rival & chamber inspectors, split view, Postcard PNG, Sandbox Lab |
 | `node ug_shots.js ..\.. [--minutes=N] [--map=M] [--carve]` | Phone screenshots of the underground in each biome after N sim-minutes of digging (default 12), fit, nest and a find, into `tools/test/ug_shots/` |
 | `node worldgen_insp.js ..\..` | Tapping a log, stone or toadstool opens the inspector; ants still win taps; placeholder props draw without the pack |
 | `node worldgen_shots.js ..\.. [--night] [--rain] [--season=Autumn]` | Phone screenshots of each biome on M and on a 256-wide map, zoomed out and in, into `tools/test/worldgen_shots/` |

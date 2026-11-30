@@ -2,7 +2,7 @@
    layer, scaled down), the part on screen as a rectangle, the nest, the rival nest, food and creatures; tap or drag on
    it to move the camera there. Drawn at most 15 times a second, from the layers the main view already keeps. */
 import {G} from '../config.js';
-import {cams,clampCam,kfit,updateFit} from '../render/camera.js';
+import {cams,clampCam,kfit,updateFit,viewBounds} from '../render/camera.js';
 import {foodList,lay} from '../render/layers.js';
 import {sim} from '../sim/state.js';
 import {$,cv} from './dom.js';
@@ -39,13 +39,13 @@ export function drawMini(now){
     mark(sim.ex+.5,G,r*1.5,'#9dff5c');
   }
   /* the part on screen */
-  const c=cams[v],kk=kfit*c.z,hw=cv.width/(2*kk),hh=cv.height/(2*kk);
+  const c=cams[v],kk=kfit*c.z,hw=cv.width/(2*kk),hh=viewBounds(v).h/(2*kk);
   const x0=(c.px-hw)*mw/sim.W,y0=(c.py-hh)*mh/sim.H,x1=(c.px+hw)*mw/sim.W,y1=(c.py+hh)*mh/sim.H;
   mc.lineWidth=Math.max(1,Math.round(1.5*d));mc.strokeStyle='#fff3c4';mc.strokeRect(Math.max(0,x0)+.5,Math.max(0,y0)+.5,Math.min(mw,x1)-Math.max(0,x0)-1,Math.min(mh,y1)-Math.max(0,y0)-1);
 }
 function jump(e){
   const b=box.getBoundingClientRect(),c=cams[page.view];
-  c.px=(e.clientX-b.left)/b.width*sim.W;c.py=(e.clientY-b.top)/b.height*sim.H;clampCam(c);updateFit();page.camAnim=null;lastT=0;
+  c.px=(e.clientX-b.left)/b.width*sim.W;c.py=(e.clientY-b.top)/b.height*sim.H;clampCam(c,page.view);updateFit();page.camAnim=null;lastT=0;
 }
 export function setup(){
   let drag=false;

@@ -95,7 +95,7 @@ const fnv=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=
     await pg.evaluate(()=>document.querySelector('#inspClose').click());await wait(150);
     /* 4c. underground, tap a chamber: the Chamber inspector with its job and size buttons */
     await pg.tap('#flip');await wait(700);
-    const ch=await pg.evaluate(()=>{const s=window.antsim.state;let best=-1;s.CH.forEach((h,c)=>{if(c>0&&h.cells.length>=8&&!h.pending&&(best<0||h.cells.length>s.CH[best].cells.length))best=c});const h=s.CH[best];return{c:best,x:h.cx+.5,y:h.cy+.5,name:h.name,role:h.role}});
+    const ch=await pg.evaluate(()=>{const s=window.antsim.state;let best=-1;s.CH.forEach((h,c)=>{if(c>0&&h.cells.length>=8&&!h.pending&&(!['granary','nursery','midden'].includes(h.role)||s.CH.filter(x=>x.role===h.role&&x.cells.length).length>1)&&(best<0||h.cells.length>s.CH[best].cells.length))best=c});const h=s.CH[best];return{c:best,x:h.cx+.5,y:h.cy+.5,name:h.name,role:h.role}});
     await clear('U',ch.x,ch.y);
     {const p=await at('U',ch.x,ch.y);await pg.touchscreen.tap(p.x,p.y);await wait(400)}
     const ci={title:await lbl('#inspTitle'),open:await vis(pg,'#insp'),roles:await pg.$$eval('#inspBody [data-act="role"]',b=>b.map(x=>x.dataset.v)),lock:await pg.$('#inspBody [data-act="lock"]')!==null,

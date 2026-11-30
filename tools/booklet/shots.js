@@ -48,7 +48,7 @@ const HIDE='#coach,#toast,#noteBox,#pinBox{display:none!important}';
   /* ---------- the cover and the two annotated screens ---------- */
   await run('cover',async pg=>{const s=await scene(pg,{map:'M',seed:21,secs:290});await look(pg,'S',3.2,s.ex+.5,s.ey+2);await snap(pg,'cover',true)});
   await run('surface',async pg=>{const s=await scene(pg,{map:'M',seed:7,secs:300});await look(pg,'S',1);await snap(pg,'surface');
-    layout.surface=await rects(pg,{stats:'#statsBtn',flip:'#flip',goals:'#goalsBtn',mute:'#muteBtn',icons:'#hudIcons',legend:'#legend',speed:'#speedBtn',handle:'#handle',dock:'#dock .tools'});
+    layout.surface=await rects(pg,{stats:'#statsBtn',flip:'#flip',goals:'#goalsBtn',mute:'#muteBtn',split:'#splitHud',icons:'#hudIcons',legend:'#legend',speed:'#speedBtn',handle:'#handle',dock:'#dock .tools'});
     layout.surface.nest=[(s.ex+.5)/s.W,null];});
   await run('under',async pg=>{await scene(pg,{map:'M',seed:7,secs:240,view:'U'});await look(pg,'U',1);await snap(pg,'under');
     layout.under=await rects(pg,{jump:'#jump',legendU:'#legendU',flip:'#flip',dock:'#dock .tools',speed:'#speedBtn',stats:'#statsBtn'})});
@@ -74,7 +74,7 @@ const HIDE='#coach,#toast,#noteBox,#pinBox{display:none!important}';
   await run('newcol',async pg=>{await wait(300);await pg.evaluate(()=>document.querySelector('#openSlots').click());await wait(700);
     await snap(pg,'slots');
     await pg.evaluate(()=>{const b=[...document.querySelectorAll('#slotList button')].filter(b=>/New colony/.test(b.textContent)&&b.offsetParent)[1];b.click()});await wait(700);
-    await pg.evaluate(()=>{document.querySelector('#newSpecies [data-v="leafcutter"]')?.click();document.querySelector('#newBiome [data-v="jungle"]')?.click();document.querySelector('#newMap [data-v="M"]')?.click();document.querySelector('#newName').value='Fern Gully'});await snap(pg,'newcol')});
+    await pg.evaluate(()=>{document.querySelector('#tsSpecies [data-v="leafcutter"]')?.click();document.querySelector('#tsBiome [data-v="jungle"]')?.click();document.querySelector('#tsMap [data-v="M"]')?.click();document.querySelector('#tsName').value='Fern Gully'});await snap(pg,'newcol',true)});
   /* ---------- goals, alerts, coach, stats, inspector ---------- */
   await run('coach',async pg=>{await pg.addStyleTag({content:'#coach,#pinBox{display:block!important}'});await scene(pg,{map:'S',seed:3,secs:20});
     await pg.evaluate(()=>window.antsim.goalsUI.coachStart(true));await wait(500);await snap(pg,'coach')});
@@ -118,9 +118,11 @@ const HIDE='#coach,#toast,#noteBox,#pinBox{display:none!important}';
   /* ---------- the pack's sprites, enlarged without smoothing ---------- */
   if(want('sprites')){const pg=await fresh();
     const keys=['worker','callow','soldier','queen','alate','leafcutter_worker','leafcutter_soldier','leafcutter_queen','fire_worker','fire_soldier','fire_queen',
+      'honeypot_worker','honeypot_soldier','honeypot_queen','replete','rally_flag','sprout','firefly',
       'rival_worker','rival_soldier','beetle','spider','worm','aphid','antlion_pit','web',
       'egg','larva','pupa','seed','berry','honeydew','cactus_fruit','meat','leaf','fungus_garden','corpse','waste','root','dirt',
-      'entrance','entrance_plugged','rival_entrance','log','stone','pebbles','twig','leaf_litter','mushrooms','grass_tuft'];
+      'entrance','entrance_plugged','rival_entrance','log','stone','pebbles','twig','leaf_litter','mushrooms','grass_tuft',
+      'buried_stone','boulder','fossil','root_mass','grub','clay'];
     const got=await pg.evaluate(keys=>{const SM=window.SpriteManager,o={};
       for(const k of keys){const s=SM.spr[k];if(!s)continue;const im=s.idle?s.idle[6][0]:s.dirs?s.dirs[6][0]:s.frames[0];const z=6,c=document.createElement('canvas');c.width=im.width*z;c.height=im.height*z;
         const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0,c.width,c.height);o[k]={png:c.toDataURL('image/png'),w:im.width,h:im.height}}

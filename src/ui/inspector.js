@@ -75,8 +75,8 @@ function repleteInsp(o){
 }
 /* ===================== colony inspector ===================== */
 export let insp=null,inspFollow=true;
-let inspGone=0;
-export function openInsp(o){insp=o;inspGone=0;inspectTarget(o);$('#insp').hidden=false;$('#stats').hidden=true;$('#statsBtn').setAttribute('aria-expanded','false');updInsp();syncJump()}
+let inspGone=0,openedAt=0;
+export function openInsp(o){insp=o;inspGone=0;openedAt=performance.now();inspectTarget(o);$('#insp').hidden=false;$('#stats').hidden=true;$('#statsBtn').setAttribute('aria-expanded','false');updInsp();syncJump()}
 export function closeInsp(){insp=null;inspectTarget(null);const el=document.getElementById('insp');if(el)el.hidden=true;if(typeof syncJump==='function'&&document.getElementById('jump'))syncJump()}
 const PAGE_KIND={prop:propInsp,ug:ugInsp,chamber:chamberInsp,rival_nest:rivalInsp,replete:repleteInsp};
 let ctlKey='';
@@ -100,16 +100,17 @@ function inspAct(e){
   const act=b.dataset.act;
   if(insp.kind==='chamber'){
     const c=insp.chId,h=sim.CH[c];if(!h)return;
-    if(act==='role'){const r=b.dataset.v;if(r===h.role)return;cmd('setChamberRole',c,r);if(mode.worker)h.role=r}   // the worker's chamber list catches up a moment later
+    if(act==='role'){const r=b.dataset.v;if(r===h.role)return;const ok=cmd('setChamberRole',c,r);if(mode.worker&&(!['granary','nursery','midden'].includes(h.role)||(sim.CH||[]).filter(x=>x.role===h.role&&x.cells.length).length>1))h.role=r;else if(!mode.worker&&!ok)return}   // the worker's chamber list catches up a moment later
     if(act==='lock'){cmd('toggleChamberLock',c);if(mode.worker)h.locked=!h.locked}
   }
-  if(insp.kind==='rival_nest'&&act==='raid'){const r=cmd('orderRaid');if(r===true)toast('Your soldiers march on the rival nest!')}
+  if(insp.kind==='rival_nest'&&act==='raid')cmd('orderRaid');
   updInsp();
 }
 /* the camera stops following while a picture is taken (hud.js, the postcard) */
 export function setFollow(v){inspFollow=!!v;const b=document.getElementById('inspFollow');if(b)b.setAttribute('aria-pressed',String(inspFollow))}
 /* this module's top-level statements, in their original order; main.js runs every setup() in turn */
 export function setup(){
+$('#insp').addEventListener('click',e=>{if(e.isTrusted&&performance.now()-openedAt<60){e.stopPropagation();e.preventDefault()}},true);
 $('#inspClose').addEventListener('click',closeInsp);
 $('#inspFollow').addEventListener('click',()=>setFollow(!inspFollow));
 $('#inspBody').addEventListener('click',inspAct);
