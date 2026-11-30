@@ -1,6 +1,9 @@
 ﻿// Offline cache for when the app is self-hosted (the claude.ai viewer does not run service workers).
 // Bump VERSION with every release so installed copies pick up the new game instead of keeping the old one forever.
-const VERSION='1.3.1',C='antsim-'+VERSION,F=['./','./index.html','./manifest.json','./icon.svg','./assets.json'];
+const VERSION='1.4.0-dev',C='antsim-'+VERSION;
+// files:begin (written by tools/build.js)
+const F=['./','./index.html','./manifest.json','./icon.svg','./assets.json','./src/audio.js','./src/config.js','./src/main.js','./src/render/camera.js','./src/render/overlays.js','./src/render/paint.js','./src/render/render.js','./src/render/sprites.js','./src/sim/ants.js','./src/sim/colony.js','./src/sim/combat.js','./src/sim/creatures.js','./src/sim/dig.js','./src/sim/fields.js','./src/sim/goals.js','./src/sim/hooks.js','./src/sim/index.js','./src/sim/predators.js','./src/sim/rival.js','./src/sim/save.js','./src/sim/state.js','./src/ui/dom.js','./src/ui/goals.js','./src/ui/hud.js','./src/ui/inspector.js','./src/ui/pack.js','./src/ui/sheet.js','./src/ui/slots.js','./src/ui/stats.js','./src/ui/tools.js','./src/util/math.js','./src/util/rng.js','./src/view.js','./src/world/terrain.js'];
+// files:end
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('antsim-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Network first for the game files (so updates arrive), cache as the offline fallback; everything else (fonts) cache first.

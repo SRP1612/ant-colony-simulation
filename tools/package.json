@@ -1,0 +1,11 @@
+{
+  "name": "antsim-tools",
+  "private": true,
+  "description": "Build tooling only: esbuild bundles src/ into the single-file dist/. The game itself has no dependencies.",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}
