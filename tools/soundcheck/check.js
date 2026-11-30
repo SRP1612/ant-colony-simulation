@@ -1,6 +1,6 @@
 const fs=require('fs');const root=process.argv[2];
 const S=JSON.parse(fs.readFileSync(root+'/assets.json','utf8')).sounds||{};
-const html=fs.readFileSync(root+'/index.html','utf8');
+const html=fs.readFileSync(root+'/index.html','utf8')+(fs.existsSync(root+'/src/audio.js')?fs.readFileSync(root+'/src/audio.js','utf8'):'');   // the brief is in the page, the sound cooldowns (CD) in src/audio.js
 const brief=html.slice(html.indexOf('Events (how often'),html.indexOf('Keep the frequent'));
 const CD=eval('('+html.match(/CD:(\{[^}]*\})/)[1]+')');
 const rows=[];

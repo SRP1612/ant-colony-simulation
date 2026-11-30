@@ -1,7 +1,7 @@
 // Checks res-2 packs and multi-part paste. Usage: node packtest.js <folder>
 const http=require('http'),fs=require('fs'),path=require('path'),puppeteer=require('puppeteer-core');
 const root=path.resolve(process.argv[2]);
-const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]),f=path.join(root,p==='/'?'index.html':p);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200);r.end(b)})});
+const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]),f=path.join(root,p==='/'?'index.html':p);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream'});r.end(b)})});
 const base=JSON.parse(fs.readFileSync(path.join(root,'assets.json'),'utf8'));
 const up=fr=>fr.flatMap(row=>{const r=[...row].map(c=>c+c).join('');return[r,r]});
 const res2=JSON.parse(JSON.stringify(base));res2.format='antsim-assets/3';res2.res=2;
