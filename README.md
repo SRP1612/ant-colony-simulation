@@ -64,7 +64,9 @@ From `tools/test` (run `npm install` there once; the tests drive the installed C
 | `node run.js ..\..` | The full suite, including all 9 golden runs |
 | `node validate_pack.js ..\..\assets.json` | The asset pack loads in the game: `PROBLEMS: none` |
 | `node golden.js ..\..` | Golden runs only: 3 seeds × 3 species/biomes, 10,800 ticks each, the snapshot hashed and compared with `golden.json`. `--record` re-records them (only for a deliberate change to the simulation) |
-| `node node_sim.js ..\..` | The same golden runs in plain Node: proves the sim imports with no page and matches the browser exactly |
+| `node node_sim.js ..\..` | The same golden runs in plain Node: proves the sim imports with no page and matches the browser exactly. Also runs the save/load drift cases (`drift.js`) |
+| `node drift.js ..\..` | v1.5: save → load → continue runs exactly like just continuing (S to XXL; also in `run.js` with the sim on the page and in its worker, and in `wk_check.js`); a save without the resume state still loads |
+| `node rival_balance.js ..\.. [--maps L,XL,XXL] [--seeds 1,2,3] [--aggr 30] [--preset balanced]` | v1.5: long headless games (3 sim-years each) measuring the rival: populations, raids each way, defeats. Behind `handoff/rival_balance.md` (not pass/fail) |
 | `node ui_check.js ..\..` | Phone-size (390×844 @2x) smoke test: both views draw, speed/pause/tool/stats work. `--dist` runs it on the dist file over `file://` with the network off |
 | `node wk_check.js ..\..` | The page with the sim in its worker (`?worker=1`): boot, run, speed, pause, inspector, Stats, Rainburst, save/load, snapshot, an XL grow, the XXL minimap and the size of a compressed XXL save. `--shots <dir>` saves screenshots |
 | `node perf_sim.js ..\..`, `node perf_render.js ..\..`, `node perf_scale.js ..\..` | Performance measurements behind `handoff/perf_baseline.md` (not pass/fail). `perf_scale.js` runs XL/XXL with 1000/3000 ants at 1× and 16× on both views (`--worker 0|1`, `--throttle 4`); `run.js` runs the same cases in the worker, unthrottled and at ×4 throttle (`scale_*`) |

@@ -19,6 +19,7 @@ function setMove(a,j){a.tx=j%sim.W;a.ty=(j/sim.W)|0;a.mv=1}
 function wanderAny(a){const j=a.cy*sim.W+a.cx+sim.NB4[(rnd()*4)|0];if(sim.soil[j]===0)setMove(a,j)}
 function wanderIn(a,c){const j=a.cy*sim.W+a.cx+sim.NB4[(rnd()*4)|0];if(sim.soil[j]===0&&sim.cham[j]===c)setMove(a,j)}
 function stepField(a,f,arrive=0){
+  if(!f){wanderAny(a);return false}   // v1.5 rival-scale: a chamber that just became a nursery has no field until the next rebuild (crashed on XL)
   const i=a.cy*sim.W+a.cx,d=f[i];
   if(d<=arrive)return true;
   if(d>=INF||rnd()<.05){wanderAny(a);return false}
