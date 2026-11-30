@@ -21,10 +21,10 @@ export function assignRole(c){
   setRole(c,neededRole()||'spare');
 }
 export function neededRole(){
-  const nr=r=>sim.CH.filter(h=>h.role===r).length;
+  const nr=r=>{let n=0;for(const h of sim.CH)if(h.role===r)n++;return n};   // v1.4: counted, not filtered (this runs every tick)
   if(sim.col.midden>capOf('midden')*2*.75&&nr('midden')<4)return 'midden';   // waste first: an overflowing midden breeds disease
   if(sim.col.food+sim.col.leaf>capOf('granary')*5*.75&&nr('granary')<4)return 'granary';
-  if(sim.brood.length>capOf('nursery')*.9&&sim.CH.filter(h=>h.role==='nursery').length<4)return 'nursery';
+  if(sim.brood.length>capOf('nursery')*.9&&nr('nursery')<4)return 'nursery';
   return '';
 }
 export function setRole(c,r){

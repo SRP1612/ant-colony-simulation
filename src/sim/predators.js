@@ -2,7 +2,8 @@
 import {PRED,S} from '../config.js';
 import {die,turnTo} from './ants.js';
 import {recordFight} from './combat.js';
-import {burstAlarm} from './fields.js';
+import {burstAlarm,scented} from './fields.js';
+import {buildGrid,GC,grid} from './grid.js';
 import {hooks} from './hooks.js';
 import {BIO,logEvent,sim} from './state.js';
 import {clamp,datan2,dcos,dsin,PI,TAU} from '../util/math.js';
@@ -36,16 +37,26 @@ export function spinWeb(x,y){
   if(sim.webs.length>=2+Math.round(sim.SC)||Math.hypot(x-sim.ex,y-sim.ey)<5||x<2||y<2||x>sim.W-3||y>sim.H-3||sim.rock[(y|0)*sim.W+(x|0)])return;
   sim.webs.push({kind:'web',id:sim.nid++,x,y,t:100+rnd()*60,hp:3});sim.pmDirty=true;
 }
-function preyLone(a){let n=0;for(const b of sim.ants)if(b!==a&&b.L==='S'&&Math.abs(b.x-a.x)<3&&Math.abs(b.y-a.y)<3&&++n>=2)return false;return true}
+/* the grid is built once per tick, the first time a spider looks (no ant moves during the spiders' turn; one caught
+   by a spider is dead and skipped) */
+const gridNow=()=>{if(grid.stamp!==sim.tickN*2)buildGrid(sim.tickN*2)};
+function preyLone(a){
+  gridNow();const g=grid,bx=(a.x/GC)|0,by=(a.y/GC)|0;let n=0;
+  for(let yy=by-1;yy<=by+1;yy++)for(let xx=bx-1;xx<=bx+1;xx++){if(xx<0||yy<0||xx>=g.gw||yy>=g.gh)continue;
+    for(let s=g.head[yy*g.gw+xx];s>=0;s=g.next[s]){const b=g.item[s];if(b!==a&&!b.dead&&b.L==='S'&&Math.abs(b.x-a.x)<3&&Math.abs(b.y-a.y)<3&&++n>=2)return false}}
+  return true;
+}
 function findPrey(s){
-  let best=null,bs=-1e9;
-  for(const a of sim.ants){
-    if(a.L!=='S'||a.caste!=='minor'||a.raid||a.role==='alate')continue;
+  let best=null,bs=-1e9,bk=1e9;gridNow();
+  const g=grid,bx=(s.x/GC)|0,by=(s.y/GC)|0,R=Math.ceil(10/GC);
+  for(let yy=by-R;yy<=by+R;yy++)for(let xx=bx-R;xx<=bx+R;xx++){if(xx<0||yy<0||xx>=g.gw||yy>=g.gh)continue;
+  for(let q=g.head[yy*g.gw+xx];q>=0;q=g.next[q]){const a=g.item[q];
+    if(a.dead||a.L!=='S'||a.caste!=='minor'||a.raid||a.role==='alate')continue;
     const dx=a.x-s.x,dy=a.y-s.y,d2=dx*dx+dy*dy;if(d2>100)continue;
     const webbed=a.held>0&&a.heldK==='web',i=(a.y|0)*sim.W+(a.x|0),trail=sim.food[i]+sim.home[i]*.35;
     if(!webbed&&(trail>.9||Math.hypot(a.x-sim.ex,a.y-sim.ey)<6||!preyLone(a)))continue;   // trail ants are safe in numbers, and so is the crater
-    const sc=(webbed?50:0)-Math.sqrt(d2)-trail*3;if(sc>bs){bs=sc;best=a}
-  }
+    const sc=(webbed?50:0)-Math.sqrt(d2)-trail*3;if(sc>bs||sc===bs&&g.slot[q]<bk){bs=sc;best=a;bk=g.slot[q]}   // ties: the first in sim.ants order, as the full scan did
+  }}
   return best;
 }
 function edgeAngle(s){const d=[s.x,sim.W-s.x,s.y,sim.H-s.y],m=d.indexOf(Math.min(...d));return[PI,0,-PI/2,PI/2][m]}
@@ -132,7 +143,7 @@ export function fillPitAt(x,y){for(const p of sim.pits)if(Math.hypot(p.x-x,p.y-y
 /* an ant (or rival) that reaches a pit's slope: the colony may already know to skirt it, else it slides in */
 function pitCheck(a,riv){
   for(const p of sim.pits){const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);if(d>p.r+1.8)continue;
-    if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,datan2(dy,dx),.6);const i=(a.y|0)*sim.W+(a.x|0);if(sim.alarm[i]<.35)sim.alarm[i]=.35;if(d>p.r*.8)return}   // learned: mark the rim and walk round
+    if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,datan2(dy,dx),.6);const i=(a.y|0)*sim.W+(a.x|0);if(sim.alarm[i]<.35){sim.alarm[i]=.35;scented(i)}if(d>p.r*.8)return}   // learned: mark the rim and walk round
     if(d<p.r&&sim.simT>(a.pitFree||0)){
       const P0=PRED.pit,ch=(a.caste==='major'?P0.soldierP:P0.catchP)*(p.known>0?.5:1)*(sim.col.season==='Winter'?.4:1);
       a.heldK='pit';a.pitId=p.id;a.pitFree=sim.simT+4;hooks.audio.play('antlion',{x:p.x,y:p.y,L:'S'});

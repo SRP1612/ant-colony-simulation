@@ -187,7 +187,7 @@ export function tick(dt){
   colony(dt);
   if(sim.tickN%2===0)encounters();
   rivalTick(dt);
-  sim.nurseIn=new Int16Array(sim.CH.length);let uA=0,aw=0;
+  if(!sim.nurseIn||sim.nurseIn.length!==sim.CH.length)sim.nurseIn=new Int16Array(sim.CH.length);else sim.nurseIn.fill(0);let uA=0,aw=0;   // v1.4: no allocation per tick
   for(let k=sim.ants.length-1;k>=0;k--){
     const a=sim.ants[k];
     if(a.flown){sim.ants.splice(k,1);sim.col.alatesFlown++;continue}

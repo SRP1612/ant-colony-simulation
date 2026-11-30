@@ -2,7 +2,7 @@
 import {CORNER_NAMES,CORNERS,S} from '../config.js';
 import {moveS,sense,steer,tendStep,tryAphid,tryFood,turnTo} from './ants.js';
 import {fight,recordFight} from './combat.js';
-import {burstAlarm} from './fields.js';
+import {burstAlarm,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {logEvent,sim,SPC} from './state.js';
 import {clamp,datan2,dexp,PI,TAU} from '../util/math.js';
@@ -19,7 +19,7 @@ function updR(r,dt){
   if(r.raid){   // a raid column marches on your entrance to steal from the granary
     if(sim.simT-r.raid>70||sim.col.rain>.45)r.raid=0;
     else{
-      const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y,d=Math.hypot(dx,dy);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
+      const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y,d=Math.hypot(dx,dy);scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
       if(d>1.8){turnTo(r,datan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
       if(r.caste!=='major'&&!sim.col.plugged&&sim.col.food>=1.5){sim.col.food-=1.5;sim.col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(sim.ex,sim.ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
@@ -38,10 +38,10 @@ function updR(r,dt){
         else if(ag>.5)turnTo(r,datan2(sim.ey-r.y,sim.ex-r.x),dt*(ag-.5)*1.2);else if(dn>14*sim.SC)turnTo(r,toN,dt*.8);
       }
     }
-  }else if(r.carry===1){goHome=true;sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*4*r.fs*r.cq);r.fs*=dexp(-dt*.04);steer(r,sim.rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/sim.SC));r.ang+=(rnd()-.5)*.12}
+  }else if(r.carry===1){goHome=true;scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*4*r.fs*r.cq);r.fs*=dexp(-dt*.04);steer(r,sim.rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/sim.SC));r.ang+=(rnd()-.5)*.12}
   else if(goHome||r.timer>85*sim.SC){goHome=true;steer(r,sim.rHome,.1);turnTo(r,toN,dt*1.2)}
   else{
-    sim.rHome[i]=Math.min(5,sim.rHome[i]+dt*2.5*r.hs);r.hs*=dexp(-dt*.05/sim.SC);
+    scented(i);sim.rHome[i]=Math.min(5,sim.rHome[i]+dt*2.5*r.hs);r.hs*=dexp(-dt*.05/sim.SC);
     if(sim.rAlarm[i]>.15)steer(r,sim.rAlarm,-.25);
     if(sim.alarm[i]>.3&&ag<.5)steer(r,sim.alarm,-.25);
     steer(r,sim.rFood,.12);r.ang+=(rnd()-.5)*.2;if(!tryFood(r))tryAphid(r);
@@ -107,7 +107,7 @@ export function raidS(a,dt){
   const R=sim.rival;
   if(!sim.col.raid||R.defeated||R.pop<=0||sim.simT-a.raid>75||a.energy<.25||sim.col.rain>.45){a.raid=0;a.st='home';return false}
   const dx=R.x+.5-a.x,dy=R.y+.5-a.y,d=Math.hypot(dx,dy),i=(a.y|0)*sim.W+(a.x|0);
-  sim.home[i]=Math.min(5,sim.home[i]+dt*2);   // the raid trail leads back home
+  scented(i);sim.home[i]=Math.min(5,sim.home[i]+dt*2);   // the raid trail leads back home
   if(d>2.2){turnTo(a,datan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){

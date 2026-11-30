@@ -2,7 +2,7 @@
 import {CGR,CMI,CQ,G,KQ,QKEY} from '../config.js';
 import {fight} from './combat.js';
 import {dig} from './dig.js';
-import {capOf,chooseNursery,needsMove} from './fields.js';
+import {capOf,chooseNursery,needsMove,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {raidS} from './rival.js';
 import {sim,SPC} from './state.js';
@@ -134,7 +134,7 @@ export function tryFood(a){
 export function tryAphid(a){
   const x=a.x|0,y=a.y|0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-    const j=(y+dy)*sim.W+x+dx;if(j<0||j>=sim.N)continue;const ap=sim.aphids[sim.aphidAt[j]];
+    const j=(y+dy)*sim.W+x+dx;if(j<0||j>=sim.N)continue;const q=sim.aphidAt[j];if(q<0)continue;const ap=sim.aphids[q];   // v1.4: aphids[-1] was a slow property lookup
     if(ap&&!ap.dead&&ap.hd>=1&&Math.abs(ap.x-a.x)<2&&Math.abs(ap.y-a.y)<2){a.tend=1.4;a.tendA=ap;return true}
   }
   return false;
@@ -164,10 +164,10 @@ export function updS(a,dt){
   switch(a.role){
     case 'forager':case 'scout':{
       const sc=a.role==='scout';
-      if(a.carry===1){homeward=true;sim.food[i]=Math.min(6,sim.food[i]+dt*4*a.fs*a.cq*(sc?1.5:1));a.fs*=dexp(-dt*.04);steer(a,sim.home,.1);turnTo(a,toN,dt*(.4+a.timer*.03/sim.SC));a.ang+=(rnd()-.5)*.12}
+      if(a.carry===1){homeward=true;scented(i);sim.food[i]=Math.min(6,sim.food[i]+dt*4*a.fs*a.cq*(sc?1.5:1));a.fs*=dexp(-dt*.04);steer(a,sim.home,.1);turnTo(a,toN,dt*(.4+a.timer*.03/sim.SC));a.ang+=(rnd()-.5)*.12}
       else if(a.st==='home'||sim.col.heat||a.energy<.3||a.timer>(sc?120:75)*sim.SC){a.st='home';homeward=true;steer(a,sim.home,.1);turnTo(a,toN,dt*1.2);a.ang+=(rnd()-.5)*.1}
       else{
-        sim.home[i]=Math.min(5,sim.home[i]+dt*2.5*a.hs*(sc?.35:1));a.hs*=dexp(-dt*.05/sim.SC);
+        scented(i);sim.home[i]=Math.min(5,sim.home[i]+dt*2.5*a.hs*(sc?.35:1));a.hs*=dexp(-dt*.05/sim.SC);
         if(sim.alarm[i]>.15)steer(a,sim.alarm,-.25);
         if(!sc)steer(a,sim.food,.12);
         a.ang+=(rnd()-.5)*(sc?.16:.2);

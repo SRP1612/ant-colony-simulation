@@ -41,18 +41,55 @@ export function buildFields(){
   sim.dirty=false;sim.lastBuild=sim.simT;
   if(sim.col.checkBypass){sim.col.checkBypass=false;bypass()}
 }
-function diffuse(a,d,f){
-  for(let y=1;y<sim.H-1;y++){let i=y*sim.W+1;for(let x=1;x<sim.W-1;x++,i++){if(sim.rock[i]){sim.tmp[i]=0;continue}const v=(a[i]*(1-d)+(a[i-1]+a[i+1]+a[i-sim.W]+a[i+sim.W])*d*.25)*f;sim.tmp[i]=v<1e-4?0:v}}
-  for(let x=0;x<sim.W;x++){sim.tmp[x]=0;sim.tmp[sim.N-sim.W+x]=0}for(let y=0;y<sim.H;y++){sim.tmp[y*sim.W]=0;sim.tmp[y*sim.W+sim.W-1]=0}
-  a.set(sim.tmp);
+/* v1.4: scent is only worked on where there is any. The grid is cut into 16x16 blocks. A block is worked on when it held
+   scent after the last pass or was written since (scented(): ants, rivals, fights, alarms mark the block of every cell
+   they add scent to), and so are its 8 neighbours, because scent spreads one cell per pass. Every cell left out holds 0
+   and would come out of the full pass as exactly 0, so the result is bit-identical to diffusing the whole grid. */
+const BS=16,BSH=4;
+let bw=0,bh=0,pw=null,dil=null,blist=null,refs=null;const act={};
+export function scented(i){if(pw)pw[((((i/sim.W)|0)>>BSH)*bw)+((i%sim.W)>>BSH)]=1}
+function pherInit(){
+  bw=Math.ceil(sim.W/BS);bh=Math.ceil(sim.H/BS);const nb=bw*bh;pw=new Uint8Array(nb);dil=new Uint8Array(nb);blist=new Int32Array(nb);
+  refs={};for(const k of ['home','food','alarm','rHome','rFood','rAlarm']){refs[k]=sim[k];act[k]=new Uint8Array(nb).fill(1)}   // a new colony or a load: everything once
 }
-function evap(a,f){for(let i=0;i<sim.N;i++){const v=a[i];if(v)a[i]=v<1e-3?0:v*f}}
+/* the blocks to work on for one grid: active or written, plus their neighbours; returns how many (in blist) */
+function blocks(has){
+  dil.fill(0);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const b=by*bw+bx;if(!has[b]&&!pw[b])continue;
+    for(let y=Math.max(0,by-1);y<=Math.min(bh-1,by+1);y++)for(let x=Math.max(0,bx-1);x<=Math.min(bw-1,bx+1);x++)dil[y*bw+x]=1}
+  let n=0;for(let b=0;b<bw*bh;b++)if(dil[b])blist[n++]=b;return n;
+}
+function diffuse(a,d,f,has){
+  const W=sim.W,H=sim.H,tmp=sim.tmp,rock=sim.rock,n=blocks(has),dd=1-d,d4=d*.25;
+  for(let q=0;q<n;q++){
+    const b=blist[q],bx=b%bw,by=(b/bw)|0,x0=bx*BS,y0=by*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);let nz=0;
+    for(let y=y0;y<y1;y++){let i=y*W+x0;
+      if(y===0||y===H-1){for(let x=x0;x<x1;x++,i++)tmp[i]=0;continue}
+      for(let x=x0;x<x1;x++,i++){
+        if(x===0||x===W-1||rock[i]){tmp[i]=0;continue}
+        const v=(a[i]*(1-d)+(a[i-1]+a[i+1]+a[i-W]+a[i+W])*d*.25)*f;if(v<1e-4)tmp[i]=0;else{tmp[i]=v;nz=1}
+      }}
+    has[b]=nz;
+  }
+  for(let q=0;q<n;q++){const b=blist[q],x0=(b%bw)*BS,y0=((b/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);
+    for(let y=y0;y<y1;y++){const i=y*W;a.set(tmp.subarray(i+x0,i+x1),i+x0)}}
+}
+function evap(a,f,has){
+  const W=sim.W,H=sim.H,n=blocks(has);
+  for(let q=0;q<n;q++){
+    const b=blist[q],x0=(b%bw)*BS,y0=((b/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);let nz=0;
+    for(let y=y0;y<y1;y++)for(let i=y*W+x0,e=y*W+x1;i<e;i++){const v=a[i];if(v){if(v<1e-3)a[i]=0;else{a[i]=v*f;nz=1}}}
+    has[b]=nz;
+  }
+}
 export function pher(dt){
+  if(!refs||bw!==Math.ceil(sim.W/BS)||bh!==Math.ceil(sim.H/BS)||refs.home!==sim.home||refs.food!==sim.food||refs.alarm!==sim.alarm||refs.rHome!==sim.rHome||refs.rFood!==sim.rFood||refs.rAlarm!==sim.rAlarm)pherInit();
   const e=.006+(S.decay/100)**2*.3,w=sim.col.rain*1.2;
-  diffuse(sim.home,.06,dexp(-(e+w)*dt));
-  diffuse(sim.food,.06,dexp(-(e*1.2+w)*dt));
-  diffuse(sim.alarm,.3,dexp(-(1.1+w)*dt));
-  evap(sim.rHome,dexp(-(e+w)*dt));evap(sim.rFood,dexp(-(e*1.2+w)*dt));evap(sim.rAlarm,dexp(-(1.4+w)*dt));
+  diffuse(sim.home,.06,dexp(-(e+w)*dt),act.home);
+  diffuse(sim.food,.06,dexp(-(e*1.2+w)*dt),act.food);
+  diffuse(sim.alarm,.3,dexp(-(1.1+w)*dt),act.alarm);
+  evap(sim.rHome,dexp(-(e+w)*dt),act.rHome);evap(sim.rFood,dexp(-(e*1.2+w)*dt),act.rFood);evap(sim.rAlarm,dexp(-(1.4+w)*dt),act.rAlarm);
+  pw.fill(0);
 }
 export function waterStep(dt){
   const m=1-S.moist/100*.7;let fl=0;
@@ -70,4 +107,4 @@ export function waterStep(dt){
   }
   sim.col.flood=fl;
 }
-export function burstAlarm(x,y,r,amt){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const d=Math.hypot(xx-x,yy-y);if(d<=r)sim.alarm[yy*sim.W+xx]+=amt*(1-d/(r+1))}}
+export function burstAlarm(x,y,r,amt){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<1||yy<1||xx>=sim.W-1||yy>=sim.H-1)continue;const d=Math.hypot(xx-x,yy-y);if(d<=r){sim.alarm[yy*sim.W+xx]+=amt*(1-d/(r+1));scented(yy*sim.W+xx)}}}

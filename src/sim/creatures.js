@@ -21,18 +21,18 @@ export function spawnPasture(){
   return false;
 }
 export function aphidTick(dt){
-  const SP={...SEAS[sim.col.season]},cap=Math.round(70*sim.SC*sim.SC*Math.max(.3,BIO().aphid));SP.aphid*=BIO().aphid;
+  const spA=SEAS[sim.col.season].aphid*BIO().aphid,cap=Math.round(70*sim.SC*sim.SC*Math.max(.3,BIO().aphid));
   for(const p of sim.pastures){p.n=0;p.ready=0}
   for(let k=sim.aphids.length-1;k>=0;k--){
     const ap=sim.aphids[k];
     if((sim.col.rain>.6&&rnd()<dt*.03*sim.col.rain)||(sim.col.season==='Winter'&&rnd()<dt*.012)){ap.dead=true;sim.aphids.splice(k,1);continue}
-    ap.hd=Math.min(3,ap.hd+dt*.07*Math.max(.2,SP.aphid));
+    ap.hd=Math.min(3,ap.hd+dt*.07*Math.max(.2,spA));
     if(rnd()<dt*.05){ap.x=clamp(ap.x+(rnd()-.5)*.6,1,sim.W-2);ap.y=clamp(ap.y+(rnd()-.5)*.6,1,sim.H-2)}
-    if(SP.aphid>0&&sim.aphids.length<cap&&rnd()<dt*.006*SP.aphid)addAphid(ap.p,ap.x+(rnd()-.5)*2,ap.y+(rnd()-.5)*2);
+    if(spA>0&&sim.aphids.length<cap&&rnd()<dt*.006*spA)addAphid(ap.p,ap.x+(rnd()-.5)*2,ap.y+(rnd()-.5)*2);
     ap.p.n++;if(ap.hd>=1)ap.p.ready++;
   }
   for(let k=sim.pastures.length-1;k>=0;k--)if(!sim.pastures[k].n)sim.pastures.splice(k,1);
-  if(SP.aphid>.4&&sim.pastures.length<Math.round(2*sim.SC*sim.SC)+1&&rnd()<dt*.01*SP.aphid)spawnPasture();
+  if(spA>.4&&sim.pastures.length<Math.round(2*sim.SC*sim.SC)+1&&rnd()<dt*.01*spA)spawnPasture();
   if(sim.tickN%5===0){sim.aphidAt.fill(-1);for(let i=0;i<sim.aphids.length;i++){const ap=sim.aphids[i];sim.aphidAt[(ap.y|0)*sim.W+(ap.x|0)]=i}}
 }
 /* ---- wandering forest beetle: too tough for one ant, broken into meat by a swarm ---- */
