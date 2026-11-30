@@ -561,6 +561,11 @@ function setRndState(s){rA=s[0]|0;rB=s[1]|0;rC=s[2]|0;rD=s[3]|0}
 const freshSeed=()=>(Math.random()*4294967296)>>>0;
 const PI=Math.PI,TAU=PI*2,INF=1e9,DT=1/30;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
+/* sim -> page hooks: the simulation calls these instead of touching the page (toasts, sound, haptics, terrain colours,
+   camera, inspector, goal cards, alerts), so it can run with no page at all: in Node for tests, later in a Web Worker.
+   They do nothing until the page installs its own at boot (see "the page's side of the sim hooks"). */
+const hooks={toast(){},buzz(){},audio:{play(){}},look(){},alloc(){},paintSurface(){},paintUnder(){},paintCell(){},aspect:()=>680/390,
+  newColony(){},restored(){},cams:()=>undefined,goalsReset(){},goalsSync(){},goalsChanged(){},goalReached(){},alerts(){}};
 
 /* ===================== AudioManager =====================
    Built-in synthesiser: sounds arrive as short "recipes" in the asset pack (see the brief),
@@ -1098,10 +1103,15 @@ function paintSurface(){
 }
 function paintUnder(){for(let i=G*W;i<N;i++){const s=soil[i];if(s>=1&&s<=4)paintCell(i)}}
 function paintCell(i){const T=SpriteManager.tiles,c=T.strata[soil[i]],v=uV[i];if(roots&&roots[i]===2){const r=T.rock,t=(i/W|0)%2?.55:.42;uterr[i*3]=mix(c[0],r[0],t)*v*.85;uterr[i*3+1]=mix(c[1],r[1],t)*v*.85;uterr[i*3+2]=mix(c[2],r[2],t)*v*.85;return}uterr[i*3]=c[0]*v;uterr[i*3+1]=c[1]*v;uterr[i*3+2]=c[2]*v}   // rubble pillars read as packed grey stone
+function allocPaint(){terr=new Uint8ClampedArray(N*3);uterr=new Uint8ClampedArray(N*3)}
+function makeOffscreen(){
+  offS=document.createElement('canvas');offS.width=W;offS.height=H;octS=offS.getContext('2d');imgS=octS.createImageData(W,H);
+  offU=document.createElement('canvas');offU.width=W;offU.height=H;octU=offU.getContext('2d');imgU=octU.createImageData(W,H);
+}
 function genSurface(){
   const n1=noise(11),n2=noise(4);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;tA[i]=n1(x,y);tB[i]=n2(x,y);tV[i]=.86+rnd()*.24}
-  paintSurface();
+  hooks.paintSurface();
   for(let k=0,n=Math.round(16*SC*SC);k<n;k++){
     const cx=2+rnd()*(W-4),cy=2+rnd()*(H-4),r=.8+rnd()*(k%6===0?2.6:1.2);
     if(Math.hypot(cx-ex,cy-ey)<r+7||Math.hypot(cx-rival.x,cy-rival.y)<r+5)continue;
@@ -1148,7 +1158,7 @@ function genUnder(){
   if(col.species==='leafcutter')CH[CGR].name='Fungus garden';
   col.rootTips=[];for(let k=0,n=Math.round((3+4*SC)*BIO().roots);k<n;k++){const x=3+((rnd()*(W-6))|0);if(Math.abs(x-ex)<4)continue;const i=(G+1)*W+x;if(soil[i]>=1&&soil[i]<=2){roots[i]=1;col.roots++;col.rootTips.push(i)}}
   for(let t=0;t<Math.round(40*SC*BIO().roots);t++)growRoot();
-  paintUnder();
+  hooks.paintUnder();
 }
 function pickCell(c){const cs=CH[c]&&CH[c].cells;if(!cs||!cs.length){for(const h of CH)if(h.cells.length)return h.cells[(rnd()*h.cells.length)|0];const j=nearAir(entI);return j<0?entI:j}return cs[(rnd()*cs.length)|0]}
 function mkAnt(role,caste,cx,cy,age=0){
@@ -1199,14 +1209,15 @@ function init(pk,o={}){
   const PR=PRESETS[pk]||PRESETS.balanced;
   const sp=SPECIES[o.species]?o.species:col&&SPECIES[col.species]?col.species:'harvester',bi=BIOMES[o.biome]?o.biome:col&&BIOMES[col.biome]?col.biome:'forest';
   const seed=Number.isFinite(o.seed)?o.seed>>>0:freshSeed();seedRnd(seed);   // o.seed replays a colony exactly (golden-run test); else a fresh one
-  SpriteManager.species=sp;SpriteManager.setBiome(bi);
-  const r=stage.getBoundingClientRect(),asp=o.aspect>0?o.aspect:(r.height||680)/(r.width||390);   // o.aspect: tests fix the map shape
+  hooks.look(sp,bi);
+  const asp=o.aspect>0?o.aspect:hooks.aspect();   // o.aspect: tests fix the map shape
   W=MAPS[S.map].w;SC=W/64;H=clamp(Math.round(W*asp),Math.round(W*1.25),Math.round(W*2.1));N=W*H;NB4=[1,-1,W,-W];
   ex=W>>1;ey=Math.round(H*.56);entI=G*W+ex;
   home=new Float32Array(N);food=new Float32Array(N);alarm=new Float32Array(N);rHome=new Float32Array(N);rFood=new Float32Array(N);rAlarm=new Float32Array(N);tmp=new Float32Array(N);
-  rock=new Uint8Array(N);fAmt=new Float32Array(N);fQ=new Uint8Array(N);mound=new Float32Array(N);terr=new Uint8ClampedArray(N*3);
-  soil=new Uint8Array(N);cham=new Int16Array(N).fill(-1);water=new Float32Array(N);dprog=new Float32Array(N);uterr=new Uint8ClampedArray(N*3);tA=new Float32Array(N);tB=new Float32Array(N);tV=new Float32Array(N);uV=new Float32Array(N);
+  rock=new Uint8Array(N);fAmt=new Float32Array(N);fQ=new Uint8Array(N);mound=new Float32Array(N);
+  soil=new Uint8Array(N);cham=new Int16Array(N).fill(-1);water=new Float32Array(N);dprog=new Float32Array(N);tA=new Float32Array(N);tB=new Float32Array(N);tV=new Float32Array(N);uV=new Float32Array(N);
   origS=new Uint8Array(N);traffic=new Float32Array(N);aphidAt=new Int32Array(N).fill(-1);roots=new Uint8Array(N);aphids=[];pastures=[];beetles=[];spots=[];hist=[];worms=[];uFood=[];
+  hooks.alloc();   // the page's terrain colour buffers
   CH=[];brood=[];corpses=[];ants=[];rivals=[];fights=[];sdec=[];fields={};digPlan=[];digT=-1;digCh=-1;dirty=true;lastBuild=-9;simT=0;nid=1;allocT=0;tickN=0;
   wormE=null;glAcc=0;   // left over from the previous colony, they made a seeded colony depend on what ran before it
   rival={x:Math.round(W*.84),y:Math.max(5,Math.round(H*.11)),pop:Math.round(22*SC),cap:Math.round(34*SC),food:15,spawnT:2,skirm:0,lostP:0,lostR:0,deadT:0,refounds:0,...rivalDefaults()};
@@ -1229,10 +1240,7 @@ function init(pk,o={}){
   contentInit();   // v1.3: spiders, antlion pits, webs
   events=[];evDirty=true;
   nurseIn=new Int16Array(CH.length);allocate();buildFields();
-  if(typeof closeInsp==='function')closeInsp();
-  offS=document.createElement('canvas');offS.width=W;offS.height=H;octS=offS.getContext('2d');imgS=octS.createImageData(W,H);
-  offU=document.createElement('canvas');offU.width=W;offU.height=H;octU=offU.getContext('2d');imgU=octU.createImageData(W,H);
-  resetCam('S');resetCam('U');layout();
+  hooks.newColony();   // the page: close the inspector, new offscreen canvases, reset both cameras
 }
 
 /* ===================== underground navigation ===================== */
@@ -1297,8 +1305,8 @@ function uMove(a,dt){
   if(d<=sp){a.x=tx;a.y=ty;a.cx=a.tx;a.cy=a.ty;a.mv=0;traffic[a.cy*W+a.cx]+=1;return true}
   a.x+=dx/d*sp;a.y+=dy/d*sp;a.ang=Math.atan2(dy,dx);return false;
 }
-function toSurface(a){a.L='S';a.x=ex+.5+(rnd()-.5);a.y=ey+.5+(rnd()-.5);a.ang=rnd()*TAU;a.hs=1;a.fs=0;a.timer=0;a.st='out';a.dumpR=2.5+rnd()*4;AudioManager.play('exit',{x:a.x,y:a.y,L:'S'})}
-function toUnder(a){a.L='U';a.cx=ex;a.cy=G;a.x=ex+.5;a.y=G+.5;a.mv=0;a.timer=0;a.st='';a.target=null;if(!a.carry&&a.role!=='soldier')a.rest=1+rnd()*2;else if(a.role==='soldier')a.rest=6+rnd()*6;AudioManager.play('enter',{x:a.x,y:a.y,L:'U'})}
+function toSurface(a){a.L='S';a.x=ex+.5+(rnd()-.5);a.y=ey+.5+(rnd()-.5);a.ang=rnd()*TAU;a.hs=1;a.fs=0;a.timer=0;a.st='out';a.dumpR=2.5+rnd()*4;hooks.audio.play('exit',{x:a.x,y:a.y,L:'S'})}
+function toUnder(a){a.L='U';a.cx=ex;a.cy=G;a.x=ex+.5;a.y=G+.5;a.mv=0;a.timer=0;a.st='';a.target=null;if(!a.carry&&a.role!=='soldier')a.rest=1+rnd()*2;else if(a.role==='soldier')a.rest=6+rnd()*6;hooks.audio.play('enter',{x:a.x,y:a.y,L:'U'})}
 
 /* ===================== digging ===================== */
 function nextDig(){
@@ -1324,7 +1332,7 @@ function neededRole(){
 function setRole(c,r){
   const ch=CH[c];ch.role=r;const n=CH.filter(h=>h.role===r).length;
   ch.name=r==='spare'?'Spare chamber':r==='granary'?`${col.species==='leafcutter'?'Fungus garden':'Granary'} ${ROMAN[n]||n}`:r==='midden'?`Midden ${ROMAN[n]||n}`:`Nursery ${ROMAN[n]||n}`;
-  dirty=true;if(r!=='spare'){toast(`New chamber: ${ch.name}`);logEvent(`${ch.name} carved`)}
+  dirty=true;if(r!=='spare'){hooks.toast(`New chamber: ${ch.name}`);logEvent(`${ch.name} carved`)}
 }
 /* traffic-driven widening: the busiest single-file tunnel cell gets a second lane */
 function findWiden(){
@@ -1378,14 +1386,14 @@ function dig(a,dt){
   if(Math.abs(tx-a.cx)+Math.abs(ty-a.cy)!==1)return; // field not rebuilt yet
   a.ang=Math.atan2(ty-a.cy,tx-a.cx);
   dprog[digT]+=dt*.7*(.75+S.moist/100*.5)/HARD[st];
-  if(rnd()<dt*2)AudioManager.play('dig',{x:a.x,y:a.y,L:'U'});
+  if(rnd()<dt*2)hooks.audio.play('dig',{x:a.x,y:a.y,L:'U'});
   if(dprog[digT]>=1){dprog[digT]=0;if(col.blocked)col.blocked.delete(digT);carve(tx,ty,digCh);if(col.digWiden)col.widened++;a.carry=2;nextDig()}
 }
 
 /* ===================== ant brains ===================== */
 function corpseDuty(a){
   const f=fields.corpse;if(!f||f[a.cy*W+a.cx]>=INF)return false;
-  if(stepField(a,f)){const k=corpses.findIndex(c=>c.x===a.cx&&c.y===a.cy);if(k>=0){corpses.splice(k,1);a.carry=4;AudioManager.play('pick',{x:a.x,y:a.y,L:a.L})}dirty=true}
+  if(stepField(a,f)){const k=corpses.findIndex(c=>c.x===a.cx&&c.y===a.cy);if(k>=0){corpses.splice(k,1);a.carry=4;hooks.audio.play('pick',{x:a.x,y:a.y,L:a.L})}dirty=true}
   return true;
 }
 function placeBrood(b,c){
@@ -1399,36 +1407,36 @@ function feedQueen(a,ci){
   if(cham[ci]!==CQ){stepField(a,fields[CQ]);return true}
   if(Math.abs(a.cx-q.cx)+Math.abs(a.cy-q.cy)<=1){
     a.ang=Math.atan2(q.cy-a.cy,q.cx-a.cx);q.energy=Math.min(1,q.energy+.3);col.food-=.2;col.fed++;
-    a.task=0;col.feeder=0;AudioManager.play('eat',{x:a.x,y:a.y,L:a.L});return true;
+    a.task=0;col.feeder=0;hooks.audio.play('eat',{x:a.x,y:a.y,L:a.L});return true;
   }
   stepGreedy(a,q.cx,q.cy);return true;
 }
 function brainU(a,dt){
   const ci=a.cy*W+a.cx;
-  if(a.energy<(a.role==='queen'?.25:.45)&&col.food>.25){col.food-=.25;a.energy=1;AudioManager.play('eat',{x:a.x,y:a.y,L:a.L})} // queen self-feeds only as a fallback
+  if(a.energy<(a.role==='queen'?.25:.45)&&col.food>.25){col.food-=.25;a.energy=1;hooks.audio.play('eat',{x:a.x,y:a.y,L:a.L})} // queen self-feeds only as a fallback
   if(a.panic>0){wanderAny(a);return}
-  if(a.carry===4){if(stepField(a,fields.mid)){col.midden++;a.carry=0;AudioManager.play('drop',{x:a.x,y:a.y,L:a.L})}return}
-  if(a.carry===1){if(stepField(a,fields.gran)){if(a.ck==='leaf'){col.leaf+=a.cq;col.leafIn+=a.cq}else col.food+=a.cq;col.foodIn+=a.cq;if(a.ck==='meat')col.protein+=a.cq;if(a.ck==='honeydew')col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;AudioManager.play('store',{x:a.x,y:a.y,L:a.L})}return}
+  if(a.carry===4){if(stepField(a,fields.mid)){col.midden++;a.carry=0;hooks.audio.play('drop',{x:a.x,y:a.y,L:a.L})}return}
+  if(a.carry===1){if(stepField(a,fields.gran)){if(a.ck==='leaf'){col.leaf+=a.cq;col.leafIn+=a.cq}else col.food+=a.cq;col.foodIn+=a.cq;if(a.ck==='meat')col.protein+=a.cq;if(a.ck==='honeydew')col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;hooks.audio.play('store',{x:a.x,y:a.y,L:a.L})}return}
   if(wormE&&fields.worm&&!a.carry&&a.role!=='nurse'&&a.role!=='queen'&&a.role!=='alate'&&fields.worm[ci]<18*Math.sqrt(SC)){   // swarm the earthworm
-    if(Math.abs(a.cx-(wormE.x|0))<=1&&Math.abs(a.cy-(wormE.y|0))<=1){a.ang=Math.atan2(wormE.y-a.y,wormE.x-a.x);wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)AudioManager.play('worm',{x:wormE.x,y:wormE.y,L:'U'});return}
+    if(Math.abs(a.cx-(wormE.x|0))<=1&&Math.abs(a.cy-(wormE.y|0))<=1){a.ang=Math.atan2(wormE.y-a.y,wormE.x-a.x);wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)hooks.audio.play('worm',{x:wormE.x,y:wormE.y,L:'U'});return}
     stepField(a,fields.worm);return;
   }
   if(a.raid&&(a.role==='soldier'||a.role==='forager')){if(col.plugged||!col.raid)a.raid=0;else{if(stepField(a,fields.ent))toSurface(a);return}}
   if(!a.carry&&fields.corpse&&a.role!=='queen'&&a.role!=='alate'&&fields.corpse[ci]<=3&&corpseDuty(a))return;   // anyone passing a dead nestmate takes it to the midden
   if(uFood.length&&fields.uf&&!a.carry&&(a.role==='forager'||a.role==='scout'||a.role==='excavator'&&digT<0)&&fields.uf[ci]<30*Math.sqrt(SC)){   // root honeydew or worm meat in the tunnels
-    if(stepField(a,fields.uf)){const k2=uFood.findIndex(u=>u.x===a.cx&&u.y===a.cy);if(k2>=0){const u=uFood[k2];u.amt--;a.carry=1;a.cq=u.k==='meat'?2.5:2;a.ck=u.k;AudioManager.play('pick',{x:a.x,y:a.y,L:a.L});if(u.amt<=0){uFood.splice(k2,1);dirty=true}}else dirty=true}
+    if(stepField(a,fields.uf)){const k2=uFood.findIndex(u=>u.x===a.cx&&u.y===a.cy);if(k2>=0){const u=uFood[k2];u.amt--;a.carry=1;a.cq=u.k==='meat'?2.5:2;a.ck=u.k;hooks.audio.play('pick',{x:a.x,y:a.y,L:a.L});if(u.amt<=0){uFood.splice(k2,1);dirty=true}}else dirty=true}
     return;
   }
   switch(a.role){
     case 'queen':if(cham[ci]!==CQ)stepField(a,fields[CQ]);else if(rnd()<.15)wanderIn(a,CQ);break;
     case 'nurse':{
       if(a.carry===3){const b=a.item;if(!b||b.dead){a.item=null;a.carry=0;break}
-        if(stepField(a,fields[a.dest])){placeBrood(b,a.dest);a.item=null;a.carry=0;dirty=true;AudioManager.play('drop',{x:a.x,y:a.y,L:a.L})}break}
+        if(stepField(a,fields[a.dest])){placeBrood(b,a.dest);a.item=null;a.carry=0;dirty=true;hooks.audio.play('drop',{x:a.x,y:a.y,L:a.L})}break}
       if(a.task==='feed'&&feedQueen(a,ci))break;
       if(!col.feeder&&col.queen.energy<.82&&col.food>.3){a.task='feed';col.feeder=a.id;col.feedT=simT;feedQueen(a,ci);break}
       if(a.id%3===0&&corpseDuty(a))break;
       const fi=fields.item;
-      if(fi&&fi[ci]<INF){if(stepField(a,fi)){const b=brood.find(b=>needsMove(b)&&b.x===a.cx&&b.y===a.cy);if(b){b.carried=true;a.item=b;a.carry=3;a.dest=chooseNursery();AudioManager.play('pick',{x:a.x,y:a.y,L:a.L})}dirty=true}break}
+      if(fi&&fi[ci]<INF){if(stepField(a,fi)){const b=brood.find(b=>needsMove(b)&&b.x===a.cx&&b.y===a.cy);if(b){b.carried=true;a.item=b;a.carry=3;a.dest=chooseNursery();hooks.audio.play('pick',{x:a.x,y:a.y,L:a.L})}dirty=true}break}
       if(corpseDuty(a))break;
       idleIn(a,col.pref);break;
     }
@@ -1466,7 +1474,7 @@ function tryFood(a){
     const q=fQ[j],lc=!a.rival&&col.species==='leafcutter';if(q===4&&!lc||q===1&&lc)continue;   // only leafcutters snip leaves, and they leave seeds alone
     fAmt[j]-=1;if(fAmt[j]<=0){fAmt[j]=0;fQ[j]=0;if(q===4)col.leafCells--}
     a.carry=1;a.cq=q===3?2.5:q===5?2.2:q===2?1.6:q===4?1.3:1;a.ck=QKEY[q]||'seed';a.ang+=PI;a.fs=1;a.timer=0;
-    if(q===4){a.snip=.6;AudioManager.play('snip',{x:a.x,y:a.y,L:'S'})}else AudioManager.play('pick',{x:a.x,y:a.y,L:'S'});return true;
+    if(q===4){a.snip=.6;hooks.audio.play('snip',{x:a.x,y:a.y,L:'S'})}else hooks.audio.play('pick',{x:a.x,y:a.y,L:'S'});return true;
   }
   return false;
 }
@@ -1482,7 +1490,7 @@ function tryAphid(a){
 function tendStep(a,dt){
   if(!(a.tend>0))return false;
   a.tend-=dt;
-  if(a.tend<=0){const ap=a.tendA;a.tendA=null;if(ap&&!ap.dead&&ap.hd>=1){ap.hd-=1;a.carry=1;a.cq=2;a.ck='honeydew';a.ang+=PI;a.fs=1.2;a.timer=0;AudioManager.play('milk',{x:a.x,y:a.y,L:'S'})}}
+  if(a.tend<=0){const ap=a.tendA;a.tendA=null;if(ap&&!ap.dead&&ap.hd>=1){ap.hd-=1;a.carry=1;a.cq=2;a.ck='honeydew';a.ang+=PI;a.fs=1.2;a.timer=0;hooks.audio.play('milk',{x:a.x,y:a.y,L:'S'})}}
   return true;
 }
 function moveS(a,sp,dt){
@@ -1505,7 +1513,7 @@ function fight(a,dt){
   const i=(a.y|0)*W+(a.x|0);
   if(a.rival)rAlarm[i]=Math.min(4,rAlarm[i]+dt*3);else alarm[i]=Math.min(4,alarm[i]+dt*3);
   if(rnd()<dt*2)recordFight(a.x,a.y);
-  if(rnd()<dt*4)AudioManager.play('skirmish',{x:a.x,y:a.y,L:'S'});
+  if(rnd()<dt*4)hooks.audio.play('skirmish',{x:a.x,y:a.y,L:'S'});
   const nx=clamp(a.x+(rnd()-.5)*.08,1,W-1.01),ny=clamp(a.y+(rnd()-.5)*.08,1,H-1.01);
   if(!rock[(ny|0)*W+(nx|0)]){a.x=nx;a.y=ny}
   return true;
@@ -1513,7 +1521,7 @@ function fight(a,dt){
 function engage(x,y){
   const fresh=!x.target&&!y.target;x.target=y;
   if(!y.target){if(!y.rival&&y.caste==='minor'&&y.carry===1&&rnd()<.5)y.panic=2;else y.target=x}
-  if(fresh){rival.skirm++;recordFight((x.x+y.x)/2,(x.y+y.y)/2);AudioManager.play('fightStart',{x:(x.x+y.x)/2,y:(x.y+y.y)/2,L:'S',alt:'alarm',gain:.55})}
+  if(fresh){rival.skirm++;recordFight((x.x+y.x)/2,(x.y+y.y)/2);hooks.audio.play('fightStart',{x:(x.x+y.x)/2,y:(x.y+y.y)/2,L:'S',alt:'alarm',gain:.55})}
 }
 function encounters(){
   const ag=S.aggr/100;if((ag<=0||!rivals.length)&&!beetles.length)return;
@@ -1525,7 +1533,7 @@ function encounters(){
       const l=bk.get(xx+yy*bw);if(!l)continue;
       for(const a of l){
         if(a.target||Math.abs(a.x-bt.x)>2||Math.abs(a.y-bt.y)>2)continue;
-        if(a.caste==='major'||(a.carry!==1&&rnd()<.03)){a.target=bt;if(!bt.engaged){bt.engaged=true;col.beetleEnc++;AudioManager.play('beetle',{x:bt.x,y:bt.y,L:'S'})}recordFight(bt.x,bt.y)}
+        if(a.caste==='major'||(a.carry!==1&&rnd()<.03)){a.target=bt;if(!bt.engaged){bt.engaged=true;col.beetleEnc++;hooks.audio.play('beetle',{x:bt.x,y:bt.y,L:'S'})}recordFight(bt.x,bt.y)}
         else if(rnd()<.06){a.panic=1.2;burstAlarm(bt.x,bt.y,2,1);recordFight(bt.x,bt.y)}   // a lone worker can't take it on: raise the alarm (recruits soldiers) and back off
       }
     }
@@ -1585,7 +1593,7 @@ function updS(a,dt){
       if(dn>3.5)turnTo(a,toN,dt*2);else a.ang+=(rnd()-.5)*.5;
       moveS(a,1.4,dt);return;
     case 'excavator':
-      if(a.carry===2){turnTo(a,toN+PI,dt*.8);a.ang+=(rnd()-.5)*.2;if(dn>=a.dumpR){if(!rock[i]){mound[i]+=1;col.mound++}a.carry=0;AudioManager.play('drop',{x:a.x,y:a.y,L:'S'})}}
+      if(a.carry===2){turnTo(a,toN+PI,dt*.8);a.ang+=(rnd()-.5)*.2;if(dn>=a.dumpR){if(!rock[i]){mound[i]+=1;col.mound++}a.carry=0;hooks.audio.play('drop',{x:a.x,y:a.y,L:'S'})}}
       else{homeward=true;turnTo(a,toN,dt*2)}
       break;
     default:homeward=true;turnTo(a,toN,dt*2);
@@ -1606,7 +1614,7 @@ function updR(r,dt){
     else{
       const dx=ex+.5-r.x,dy=ey+.5-r.y,d=Math.hypot(dx,dy);rFood[i]=Math.min(6,rFood[i]+dt*2.5);
       if(d>1.8){turnTo(r,Math.atan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
-      if(r.caste!=='major'&&!col.plugged&&col.food>=1.5){col.food-=1.5;col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;AudioManager.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(ex,ey,3,1.5);return false}
+      if(r.caste!=='major'&&!col.plugged&&col.food>=1.5){col.food-=1.5;col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(ex,ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
     }
   }
@@ -1649,7 +1657,7 @@ function rivalTick(dt){
     /* coordinated rival raid on your nest */
     if(!R.raidOn&&R.pop>=12*SC&&R.morale>.5&&R.food>6&&ag>=.25&&col.season!=='Winter'&&col.rain<.3&&simT-R.lastRaid>Math.max(150,420-ag*300)&&rnd()<dt*.012*ag){
       const n=Math.min(Math.round(R.pop*.35),Math.round(6+6*SC));R.raidQ=n;R.raidOn={n,lost:0,stole:0,t0:simT};R.raids++;R.lastRaid=simT;
-      logEvent(`Rival raid! ${n} rivals are marching on your nest`);AudioManager.play('raid');buzz(35);
+      logEvent(`Rival raid! ${n} rivals are marching on your nest`);hooks.audio.play('raid');hooks.buzz(35);
     }
     if(R.raidQ>0&&(R.raidQT-=dt)<=0){R.raidQT=.35;R.raidQ--;const maj=rnd()<.45;
       rivals.push({raidP:null,raid:simT,id:nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:Math.atan2(ey-R.y,ex-R.x),carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.4:1.1,target:null,panic:0,mv:0})}
@@ -1662,14 +1670,14 @@ function rivalTick(dt){
     logEvent(o.stole>0?`Rival raid over: they stole ${o.stole.toFixed(0)} food and lost ${o.lost}`:`Rival raid repelled: ${o.lost} raiders lost, nothing stolen`)}
   for(let k=rivals.length-1;k>=0;k--){
     const r=rivals[k];if(r.panic>0)r.panic-=dt;
-    if(r.hp<=0){r.dead=true;rivals.splice(k,1);R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-(r.raid?.015:.008));if(r.raid&&R.raidOn)R.raidOn.lost++;if(!R.pop&&!R.defeated)rivalDefeated();sdec.push({x:r.x,y:r.y,t:30});AudioManager.play('death',{x:r.x,y:r.y,L:'S'});continue}
+    if(r.hp<=0){r.dead=true;rivals.splice(k,1);R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-(r.raid?.015:.008));if(r.raid&&R.raidOn)R.raidOn.lost++;if(!R.pop&&!R.defeated)rivalDefeated();sdec.push({x:r.x,y:r.y,t:30});hooks.audio.play('death',{x:r.x,y:r.y,L:'S'});continue}
     if(updR(r,dt))rivals.splice(k,1);
   }
 }
 function rivalDefeated(){
   const R=rival;R.defeated=true;R.pop=0;R.peaceT=300;R.defeats++;R.raidQ=0;
   for(const r of rivals)r.raid=0;for(const a of ants)a.raid=0;
-  logEvent('Rival colony defeated! Their crater collapsed. Peace for a while');toast('The rival colony is defeated: their crater has collapsed');AudioManager.play('collapse',{x:R.x,y:R.y,L:'S'});AudioManager.play('victory',{delay:.35});buzz(40);
+  logEvent('Rival colony defeated! Their crater collapsed. Peace for a while');hooks.toast('The rival colony is defeated: their crater has collapsed');hooks.audio.play('collapse',{x:R.x,y:R.y,L:'S'});hooks.audio.play('victory',{delay:.35});hooks.buzz(40);
 }
 function refoundRival(){
   const R=rival,opts=[0,1,2,3].filter(c=>c!==R.corner),c=opts[(rnd()*opts.length)|0];
@@ -1677,7 +1685,7 @@ function refoundRival(){
   for(let y=R.y-3;y<=R.y+3;y++)for(let x=R.x-3;x<=R.x+3;x++)if(x>0&&y>0&&x<W-1&&y<H-1)rock[y*W+x]=0;
   rHome.fill(0);rFood.fill(0);rAlarm.fill(0);
   R.pop=Math.round(6*SC);R.food=10;R.morale=.6;R.defeated=false;R.refounds++;R.lastRaid=simT;R.spawnT=3;
-  logEvent(`A new rival queen founded a nest on the ${CORNER_NAMES[c]} edge`);toast(`A new rival colony has appeared in the ${CORNER_NAMES[c]}`);
+  logEvent(`A new rival queen founded a nest on the ${CORNER_NAMES[c]} edge`);hooks.toast(`A new rival colony has appeared in the ${CORNER_NAMES[c]}`);
 }
 /* your own raid column: soldiers fight at the rival crater, foragers carry off its stores */
 function launchRaid(){
@@ -1686,7 +1694,7 @@ function launchRaid(){
   const ns=Math.max(4,Math.round(sold.length*.6)),nf=Math.min(Math.round(8*SC),Math.round(fr.length*.2));
   sold.slice(0,ns).forEach(a=>{a.raid=simT;a.rest=0});fr.slice(0,nf).forEach(a=>{a.raid=simT;a.rest=0});
   col.raid={n:Math.min(ns,sold.length)+nf,kills:0,loot:0,t0:simT};col.raidsOut++;col.lastRaid=simT;
-  logEvent(`Your colony marched on the rival nest: ${Math.min(ns,sold.length)} soldiers and ${nf} foragers`);toast('Raid! Your column is marching on the rival nest');AudioManager.play('raid');buzz(35);
+  logEvent(`Your colony marched on the rival nest: ${Math.min(ns,sold.length)} soldiers and ${nf} foragers`);hooks.toast('Raid! Your column is marching on the rival nest');hooks.audio.play('raid');hooks.buzz(35);
 }
 function raidS(a,dt){
   const R=rival;
@@ -1696,14 +1704,14 @@ function raidS(a,dt){
   if(d>2.2){turnTo(a,Math.atan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){
-    if(rnd()<dt*.2*SPC().dmg){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);col.raid.kills++;col.raidKills++;sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});AudioManager.play('skirmish',{x:R.x,y:R.y,L:'S'});if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
+    if(rnd()<dt*.2*SPC().dmg){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);col.raid.kills++;col.raidKills++;sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});hooks.audio.play('skirmish',{x:R.x,y:R.y,L:'S'});if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
     a.hp-=dt*.025*(.5+R.morale);
-  }else if(R.food>=1.5){R.food-=1.5;R.morale=Math.max(.05,R.morale-.01);col.loot+=1.5;col.raid.loot+=1.5;a.carry=1;a.cq=1.5;a.ck='seed';a.fs=1.2;a.timer=0;a.raid=0;a.ang+=PI;AudioManager.play('pick',{x:a.x,y:a.y,L:'S'})}
+  }else if(R.food>=1.5){R.food-=1.5;R.morale=Math.max(.05,R.morale-.01);col.loot+=1.5;col.raid.loot+=1.5;a.carry=1;a.cq=1.5;a.ck='seed';a.fs=1.2;a.timer=0;a.raid=0;a.ang+=PI;hooks.audio.play('pick',{x:a.x,y:a.y,L:'S'})}
   else{a.raid=0;a.st='home'}
   return true;
 }
 function die(k){
-  const a=ants[k];ants.splice(k,1);a.dead=true;col.deaths++;AudioManager.play('death',{x:a.x,y:a.y,L:a.L});
+  const a=ants[k];ants.splice(k,1);a.dead=true;col.deaths++;hooks.audio.play('death',{x:a.x,y:a.y,L:a.L});
   if(col.feeder===a.id)col.feeder=0;
   if(a.item){if(a.carry===3){a.item.carried=false;a.item.x=a.cx;a.item.y=a.cy;a.item.ch=cham[a.cy*W+a.cx]}dirty=true}
   if(a.L==='U'){
@@ -1747,9 +1755,9 @@ function weather(dt){
   if(col.rain>.4)col.lastRainHi=simT;
   if(col.wantPlug&&!col.plugged){
     let n=0;for(const a of ants)if(a.L==='U'&&a.role!=='queen'&&fields.ent[a.cy*W+a.cx]<=2)n++;
-    col.plugP+=dt*Math.min(n,4)*.025;if(col.plugP>=1){col.plugged=true;col.plugP=1;AudioManager.play('plug',{x:ex+.5,y:ey+.5,L:'S'});buzz(18);logEvent('Entrance plugged against rain')}
+    col.plugP+=dt*Math.min(n,4)*.025;if(col.plugP>=1){col.plugged=true;col.plugP=1;hooks.audio.play('plug',{x:ex+.5,y:ey+.5,L:'S'});hooks.buzz(18);logEvent('Entrance plugged against rain')}
   }else if(!col.plugged)col.plugP=Math.max(0,col.plugP-dt*.2);
-  if(col.plugged&&col.rain<.2){col.dryT+=dt;if(col.dryT>6){col.plugged=false;col.plugP=0;col.dryT=0;mound[ey*W+ex+2]+=2;col.mound+=2;AudioManager.play('unplug',{x:ex+.5,y:ey+.5,L:'S'});logEvent('Entrance reopened after the rain')}}else col.dryT=0;
+  if(col.plugged&&col.rain<.2){col.dryT+=dt;if(col.dryT>6){col.plugged=false;col.plugP=0;col.dryT=0;mound[ey*W+ex+2]+=2;col.mound+=2;hooks.audio.play('unplug',{x:ex+.5,y:ey+.5,L:'S'});logEvent('Entrance reopened after the rain')}}else col.dryT=0;
   if(col.rain>.25&&!col.plugged){
     water[entI]+=dt*col.rain*2;
     if(water[entI]>.3&&(col.floodT-=dt)<=0){col.floodT=5;burstAlarm(ex,ey,2.5,2);}
@@ -1822,12 +1830,12 @@ function beetleTick(dt){
     if(b.hp<=0){
       b.dead=true;beetles.splice(k,1);col.beetles++;
       for(let s=0;s<9;s++){const a=rnd()*TAU,d=rnd()*2,j=Math.round(b.y+Math.sin(a)*d)*W+Math.round(b.x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+6);fQ[j]=3}}
-      AudioManager.play('victory',{x:b.x,y:b.y,L:'S',alt:'beetle'});toast('Beetle defeated: meat for the colony');logEvent('Beetle defeated (+meat)');continue;
+      hooks.audio.play('victory',{x:b.x,y:b.y,L:'S',alt:'beetle'});hooks.toast('Beetle defeated: meat for the colony');logEvent('Beetle defeated (+meat)');continue;
     }
     let att=0;for(const a of ants)if(a.target===b)att++;
     b.hp=Math.min(b.maxhp,b.hp+dt*.9);
     if(att){
-      if(rnd()<dt*1.1){const vs=ants.filter(a=>a.target===b);const v=vs[(rnd()*vs.length)|0];if(v)v.hp-=.9;if(rnd()<.4)AudioManager.play('beetle',{x:b.x,y:b.y,L:'S'})}
+      if(rnd()<dt*1.1){const vs=ants.filter(a=>a.target===b);const v=vs[(rnd()*vs.length)|0];if(v)v.hp-=.9;if(rnd()<.4)hooks.audio.play('beetle',{x:b.x,y:b.y,L:'S'})}
       if(rnd()<dt*2){burstAlarm(b.x,b.y,2,1.2);recordFight(b.x,b.y)}
     }else b.engaged=false;
     const leaving=b.timer>150;
@@ -1841,7 +1849,7 @@ function beetleTick(dt){
 function nearAir(i){for(let r=1;r<=5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const j=i+dy*W+dx;if(j>G*W&&j<N&&soil[j]===0)return j}return -1}
 function relocate(a){const j=nearAir(a.cy*W+a.cx);if(j>=0){a.cx=a.tx=j%W;a.cy=a.ty=(j/W)|0;a.x=a.cx+.5;a.y=a.cy+.5;a.mv=0}}
 let lastCarve=null;
-function cv1(x,y){const i=y*W+x;if(soil[i]>=1&&soil[i]<=4){carve(x,y);col.handCarved++;AudioManager.play('carve')}}
+function cv1(x,y){const i=y*W+x;if(soil[i]>=1&&soil[i]<=4){carve(x,y);col.handCarved++;hooks.audio.play('carve')}}
 function handCarve(x,y,first){
   if(y<=G||y>=H-2||x<2||x>W-3)return;
   if(!first&&lastCarve&&Math.abs(lastCarve.x-x)===1&&Math.abs(lastCarve.y-y)===1)cv1(lastCarve.x,y); // keep hand tunnels walkable (4-connected)
@@ -1853,7 +1861,7 @@ function blockCell(x,y){
   if(soil[i]!==0||i===entI||(q.cx===x&&q.cy===y))return;
   soil[i]=origS[i]||2;water[i]=0;dprog[i]=0;traffic[i]=0;
   if(cham[i]>=0){const ch=CH[cham[i]],k2=ch.cells.indexOf(i);if(k2>=0)ch.cells.splice(k2,1);cham[i]=-1}
-  paintCell(i);
+  hooks.paintCell(i);
   for(const a of ants)if(a.L==='U'&&((a.cx===x&&a.cy===y)||(a.mv&&a.tx===x&&a.ty===y)))relocate(a);
   for(const b of brood)if(!b.carried&&b.x===x&&b.y===y){const j=nearAir(i);if(j>=0){b.x=j%W;b.y=(j/W)|0}}
   for(let k2=corpses.length-1;k2>=0;k2--)if(corpses[k2].x===x&&corpses[k2].y===y)corpses.splice(k2,1);
@@ -1877,7 +1885,7 @@ function bypass(){
   path.reverse();
   digPlan.unshift(...path.map(i=>({i,ch:-1,bypass:true})));col.bypasses++;
   if(digT<0)nextDig();
-  toast(`Cave-in! Excavators are digging a ${path.length}-cell bypass`);logEvent(`Cave-in: ${path.length}-cell bypass planned${tc?`, ${tc} ants trapped`:''}`);
+  hooks.toast(`Cave-in! Excavators are digging a ${path.length}-cell bypass`);logEvent(`Cave-in: ${path.length}-cell bypass planned${tc?`, ${tc} ants trapped`:''}`);
 }
 function burstAlarm(x,y,r,amt){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<1||yy<1||xx>=W-1||yy>=H-1)continue;const d=Math.hypot(xx-x,yy-y);if(d<=r)alarm[yy*W+xx]+=amt*(1-d/(r+1))}}
 /* soil stability: wide, unsupported ceilings in dry soil crack and then fall in */
@@ -1901,14 +1909,14 @@ function stability(){
 function collapse(c,bx){
   const ch=CH[c];let top=H;for(const i of ch.cells)if(i%W===bx)top=Math.min(top,(i/W)|0);
   const pil=ch.cells.filter(i=>i%W===bx);
-  for(const i of pil){blockCell(i%W,(i/W)|0);roots[i]=2;paintCell(i)}   // a pillar of packed rubble shores up the span
+  for(const i of pil){blockCell(i%W,(i/W)|0);roots[i]=2;hooks.paintCell(i)}   // a pillar of packed rubble shores up the span
   const rub=[];let bot=0;for(const i of ch.cells)bot=Math.max(bot,(i/W)|0);
   for(let dy=0;dy<(bot-top>=4?2:1);dy++)for(let dx=-3;dx<=3;dx++){if(!dx)continue;const x=bx+dx,y=top+dy,i=y*W+x;if(soil[i]===0&&cham[i]===c){blockCell(x,y);rub.push(i)}}
   rub.sort((p,q)=>((q/W)|0)-((p/W)|0));digPlan.push(...rub.map(i=>({i,ch:c,rubble:true})));
   for(const a of ants)if(a.L==='U'&&Math.abs(a.cx-bx)<6&&Math.abs(a.cy-top)<5)a.panic=Math.max(a.panic,1.5);
   col.collapses++;col.checkBypass=true;dirty=true;if(digT<0)nextDig();
-  AudioManager.play('collapse',{x:bx+.5,y:top+.5,L:'U'});buzz(40);
-  toast(`Collapse in ${ch.name||'a chamber'}! Dry soil gave way`);logEvent(`Ceiling collapsed in ${ch.name||'a chamber'} (dry soil): excavators are clearing ${rub.length} cells of rubble`);
+  hooks.audio.play('collapse',{x:bx+.5,y:top+.5,L:'U'});hooks.buzz(40);
+  hooks.toast(`Collapse in ${ch.name||'a chamber'}! Dry soil gave way`);logEvent(`Ceiling collapsed in ${ch.name||'a chamber'} (dry soil): excavators are clearing ${rub.length} cells of rubble`);
 }
 /* earthworms tunnel through deep loam; if one breaks into the nest, the workers swarm it */
 let wormE=null;
@@ -1919,7 +1927,7 @@ function wormTick(dt){
   for(let k=worms.length-1;k>=0;k--){
     const w=worms[k];w.t+=dt;
     if(w.hp<=0){const j=nearAir((w.y|0)*W+(w.x|0));if(j>=0)uFood.push({x:j%W,y:(j/W)|0,k:'meat',amt:8});col.worms++;worms.splice(k,1);w.dead=true;dirty=true;
-      AudioManager.play('victory',{x:w.x,y:w.y,L:'U',alt:'worm'});toast('Earthworm overpowered: meat for the colony');logEvent('Earthworm overpowered: meat for the colony');continue}
+      hooks.audio.play('victory',{x:w.x,y:w.y,L:'U',alt:'worm'});hooks.toast('Earthworm overpowered: meat for the colony');logEvent('Earthworm overpowered: meat for the colony');continue}
     if(w.exposed){
       w.expT+=dt;w.hp=Math.min(w.maxhp,w.hp+dt*.04);
       if(w.expT>70){w.exposed=false;w.flee=14;w.ang=PI/2+(rnd()-.5);dirty=true;logEvent('The earthworm wriggled back into the soil')}
@@ -1932,7 +1940,7 @@ function wormTick(dt){
     if(soil[j]===0&&w.flee>0){w.ang+=PI*.5;continue}
     w.x=nx;w.y=ny;
     if(!(w.flee>0)&&(soil[j]===0||adjAir(j))){w.exposed=true;w.expT=0;wormE=wormE||w;dirty=true;
-      AudioManager.play('worm',{x:w.x,y:w.y,L:'U'});buzz(25);toast('An earthworm broke into the tunnels!');logEvent('An earthworm broke into the tunnels: workers are swarming it');continue}
+      hooks.audio.play('worm',{x:w.x,y:w.y,L:'U'});hooks.buzz(25);hooks.toast('An earthworm broke into the tunnels!');logEvent('An earthworm broke into the tunnels: workers are swarming it');continue}
     if(w.t>420){worms.splice(k,1)}
   }
 }
@@ -1969,7 +1977,7 @@ function spawnSpider(x,y){
   const P0=PRED.spider,s={kind:'spider',role:'spider',caste:'spider',id:nid++,x,y,ang:Math.atan2(H/2-y,W/2-x)+(rnd()-.5),hp:P0.hp,maxhp:P0.hp,L:'S',
     timer:0,age:0,st:'prowl',preyId:0,_p:null,lungeT:0,eatT:0,cool:2,look:0,meals:0,swarmT:0,engaged:false,dead:false,energy:1,carry:0,mv:1};
   spiders.push(s);col.spidersSeen++;
-  AudioManager.play('spider',{x,y,L:'S'});toast('A wolf spider is hunting near your foragers');
+  hooks.audio.play('spider',{x,y,L:'S'});hooks.toast('A wolf spider is hunting near your foragers');
   logEvent(isNight()?'A wolf spider crept in under cover of night':'A wolf spider crept onto the ground');
   return s;
 }
@@ -1996,7 +2004,7 @@ function catchAnt(s,a){
   s.meals++;col.spiderKills++;s.st='eat';s.eatT=5+rnd()*3;
   burstAlarm(x,y,3,2.5);recordFight(x,y);
   for(const b of ants)if(b.L==='S'&&b.caste==='minor'&&Math.abs(b.x-x)<4&&Math.abs(b.y-y)<4)b.panic=1.6;
-  AudioManager.play('spider',{x,y,L:'S'});logEvent(`A wolf spider caught a ${a.role==='scout'?'scout':'forager'}`);
+  hooks.audio.play('spider',{x,y,L:'S'});logEvent(`A wolf spider caught a ${a.role==='scout'?'scout':'forager'}`);
   if(rnd()<.55)spinWeb(x,y);
 }
 function spMove(s,sp,dt){
@@ -2010,20 +2018,20 @@ function spiderStep(s,dt,night){
   const PS=PRED.spider;s.timer+=dt;s.age+=dt;if(s.cool>0)s.cool-=dt;
   if(s.hp<=0){
     for(let q=0;q<6;q++){const a=rnd()*TAU,d=rnd()*1.6,j=Math.round(s.y+Math.sin(a)*d)*W+Math.round(s.x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+5);fQ[j]=3}}
-    col.spiders++;s.gone='Killed by your ants';AudioManager.play('victory',{x:s.x,y:s.y,L:'S'});toast('Wolf spider killed: meat for the colony');logEvent('Wolf spider killed by the colony (+meat)');return true;
+    col.spiders++;s.gone='Killed by your ants';hooks.audio.play('victory',{x:s.x,y:s.y,L:'S'});hooks.toast('Wolf spider killed: meat for the colony');logEvent('Wolf spider killed by the colony (+meat)');return true;
   }
   if(!s._p&&s.preyId){s._p=ants.find(a=>a.id===s.preyId)||null;if(!s._p)s.preyId=0}   // after a load
   let att=0;const near=[];
   for(const a of ants){if(a.L!=='S')continue;if(a.target===s){att++;continue}const dx=a.x-s.x,dy=a.y-s.y;if(dx*dx+dy*dy<4.4)near.push(a)}
   if(near.length){const grp=near.length+att;   // soldiers and groups fight; a lone worker backs off and raises the alarm
     for(const a of near){if(a.target||a.held>0||a.role==='alate'||a.st==='fly')continue;
-      if(a.caste==='major'||(grp>=3&&a.carry!==1&&rnd()<.15)){a.target=s;if(!s.engaged){s.engaged=true;AudioManager.play('fightStart',{x:s.x,y:s.y,L:'S'})}recordFight(s.x,s.y)}
+      if(a.caste==='major'||(grp>=3&&a.carry!==1&&rnd()<.15)){a.target=s;if(!s.engaged){s.engaged=true;hooks.audio.play('fightStart',{x:s.x,y:s.y,L:'S'})}recordFight(s.x,s.y)}
       else if(rnd()<.2){a.panic=1.4;a.ang=Math.atan2(a.y-s.y,a.x-s.x);burstAlarm(s.x,s.y,2,1)}}}
   if(att){
     s.swarmT+=dt;
-    if(rnd()<dt*PS.bite){const vs=ants.filter(a=>a.target===s),v=vs[(rnd()*vs.length)|0];if(v){v.hp-=.8;AudioManager.play('spider',{x:s.x,y:s.y,L:'S'})}}
+    if(rnd()<dt*PS.bite){const vs=ants.filter(a=>a.target===s),v=vs[(rnd()*vs.length)|0];if(v){v.hp-=.8;hooks.audio.play('spider',{x:s.x,y:s.y,L:'S'})}}
     if(rnd()<dt*2){burstAlarm(s.x,s.y,2,1.2);recordFight(s.x,s.y)}
-    if(s.st!=='flee'&&(s.swarmT>3&&att>=2||s.hp<s.maxhp*.2)){s.st='flee';s._p=null;s.preyId=0;col.spidersDriven++;logEvent('Your ants drove the wolf spider off');toast('Wolf spider driven off')}
+    if(s.st!=='flee'&&(s.swarmT>3&&att>=2||s.hp<s.maxhp*.2)){s.st='flee';s._p=null;s.preyId=0;col.spidersDriven++;logEvent('Your ants drove the wolf spider off');hooks.toast('Wolf spider driven off')}
   }else{s.engaged=false;s.swarmT=Math.max(0,s.swarmT-dt)}
   s.hp=Math.min(s.maxhp,s.hp+dt*.15);
   let sp=PS.prowl;const pr=s._p&&!s._p.dead&&s._p.L==='S'?s._p:null;
@@ -2040,7 +2048,7 @@ function spiderStep(s,dt,night){
       const d=Math.hypot(pr.x-s.x,pr.y-s.y);
       if(d>14||(rnd()<dt*.5&&!(pr.held>0)&&!preyLone(pr))){s.st='prowl';s._p=null;s.preyId=0;s.cool=3;break}   // it joined others: too risky
       turnTo(s,Math.atan2(pr.y-s.y,pr.x-s.x),dt*3);sp=pr.held>0?PS.stalk*1.6:PS.stalk;
-      if(d<PS.reach){s.st='lunge';s.lungeT=.55;AudioManager.play('spider',{x:s.x,y:s.y,L:'S'})}
+      if(d<PS.reach){s.st='lunge';s.lungeT=.55;hooks.audio.play('spider',{x:s.x,y:s.y,L:'S'})}
       break}
     case 'lunge':{
       if(!pr){s.st='prowl';s._p=null;s.preyId=0;break}
@@ -2069,14 +2077,14 @@ function fillPit(p,msg){
   for(const a of rivals)if(a.pitId===p.id&&a.heldK==='pit'){a.held=0;a.heldK='';a.pitCaught=0}
   logEvent(msg);
 }
-function fillPitAt(x,y){for(const p of pits)if(Math.hypot(p.x-x,p.y-y)<p.r+1){fillPit(p,'You filled in an antlion pit');AudioManager.play('place');buzz(8);return true}return false}
+function fillPitAt(x,y){for(const p of pits)if(Math.hypot(p.x-x,p.y-y)<p.r+1){fillPit(p,'You filled in an antlion pit');hooks.audio.play('place');hooks.buzz(8);return true}return false}
 /* an ant (or rival) that reaches a pit's slope: the colony may already know to skirt it, else it slides in */
 function pitCheck(a,riv){
   for(const p of pits){const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);if(d>p.r+1.8)continue;
     if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,Math.atan2(dy,dx),.6);const i=(a.y|0)*W+(a.x|0);if(alarm[i]<.35)alarm[i]=.35;if(d>p.r*.8)return}   // learned: mark the rim and walk round
     if(d<p.r&&simT>(a.pitFree||0)){
       const P0=PRED.pit,ch=(a.caste==='major'?P0.soldierP:P0.catchP)*(p.known>0?.5:1)*(col.season==='Winter'?.4:1);
-      a.heldK='pit';a.pitId=p.id;a.pitFree=simT+4;AudioManager.play('antlion',{x:p.x,y:p.y,L:'S'});
+      a.heldK='pit';a.pitId=p.id;a.pitFree=simT+4;hooks.audio.play('antlion',{x:p.x,y:p.y,L:'S'});
       if(rnd()<ch){a.held=P0.hold;a.pitCaught=1;a.panic=0}
       else{a.held=.7;a.pitCaught=0;a.ang=Math.atan2(dy,dx);p.missed++;if(!riv){col.pitEscapes++;burstAlarm(p.x,p.y,p.r+1,1.6)}}
       p.known=P0.known;   // either way, the colony learns where it is
@@ -2098,7 +2106,7 @@ function pitHeld(a,k,riv){
 function predContact(dt){
   for(const a of ants)if(a.fillPit&&a.L==='S'){const p=pitById(a.fillPit);if(!p)continue;   // excavators carry soil to a known pit
     turnTo(a,Math.atan2(p.y-a.y,p.x-a.x),.8);
-    if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+.4){a.carry=0;a.fillPit=0;a.dumpR=2.5+rnd()*4;a.ang+=PI;p.fill+=.25;AudioManager.play('drop',{x:p.x,y:p.y,L:'S'});if(p.fill>=1)fillPit(p,'Excavators filled in an antlion pit with soil')}}
+    if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+.4){a.carry=0;a.fillPit=0;a.dumpR=2.5+rnd()*4;a.ang+=PI;p.fill+=.25;hooks.audio.play('drop',{x:p.x,y:p.y,L:'S'});if(p.fill>=1)fillPit(p,'Excavators filled in an antlion pit with soil')}}
   if(!pits.length&&!webs.length)return;
   if(pmDirty||!pmask||pmask.length!==N)buildPMask();
   for(let k=ants.length-1;k>=0;k--){const a=ants[k];if(a.L!=='S'||a.st==='fly')continue;
@@ -2152,7 +2160,7 @@ function colony(dt){
     if(col.lay<=0){
       col.lay=4.5/Math.pow(SC,.6);if(col.food>=.4)col.food-=.4;else q.energy-=.03;
       const al=(col.season==='Summer'||col.season==='Spring')&&ants.length>=90&&col.food>=100&&col.alatesMade<Math.round(6*SC)&&rnd()<.3;if(al)col.alatesMade++;
-      brood.push({x:q.cx,y:q.cy,stage:0,t:0,ch:CQ,carried:false,wet:0,starve:0,alate:al});dirty=true;AudioManager.play('lay',{x:q.cx+.5,y:q.cy+.5,L:'U'});
+      brood.push({x:q.cx,y:q.cy,stage:0,t:0,ch:CQ,carried:false,wet:0,starve:0,alate:al});dirty=true;hooks.audio.play('lay',{x:q.cx+.5,y:q.cy+.5,L:'U'});
     }
   }
   for(let k=brood.length-1;k>=0;k--){
@@ -2163,7 +2171,7 @@ function colony(dt){
     b.t+=dt*g*SPC().brood;
     if(b.stage===0&&b.t>16){b.stage=1;b.t=0}
     else if(b.stage===1&&b.t>24){b.stage=2;b.t=0}
-    else if(b.stage===2&&b.t>16&&!b.carried){b.dead=true;brood.splice(k,1);if(b.alate){const a=mkAnt('alate','alate',b.x,b.y,0);a.life=1e9;a.energy=1}else{const maj=rnd()<SPC().sold;mkAnt(maj?'soldier':'nurse',maj?'major':'minor',b.x,b.y,0)}col.born++;dirty=true;AudioManager.play('hatch',{x:b.x+.5,y:b.y+.5,L:'U'})}
+    else if(b.stage===2&&b.t>16&&!b.carried){b.dead=true;brood.splice(k,1);if(b.alate){const a=mkAnt('alate','alate',b.x,b.y,0);a.life=1e9;a.energy=1}else{const maj=rnd()<SPC().sold;mkAnt(maj?'soldier':'nurse',maj?'major':'minor',b.x,b.y,0)}col.born++;dirty=true;hooks.audio.play('hatch',{x:b.x+.5,y:b.y+.5,L:'U'})}
   }
   let neglected=0;for(const c of corpses)if(simT-c.t>25)neglected++;
   const capM=capOf('midden')*2;
@@ -2184,7 +2192,7 @@ function colony(dt){
   /* nuptial flight: winged queens and males leave together just after rain */
   if(col.alatesWait&&col.rain<.15&&simT-col.lastRainHi<25&&simT-col.lastFlightT>30&&!winter){
     let n=0;for(const a of ants)if(a.role==='alate'&&a.L==='S'&&a.st!=='fly'){a.st='fly';a.ang=-PI/2+(rnd()-.5)*2;a.fz=0;n++}
-    if(n){col.lastFlightT=simT;AudioManager.play('flight',{x:ex+.5,y:ey+.5,L:'S'});toast(`Nuptial flight! ${n} alates took off`);logEvent(`${col.season} nuptial flight: ${n} alates departed`)}
+    if(n){col.lastFlightT=simT;hooks.audio.play('flight',{x:ex+.5,y:ey+.5,L:'S'});hooks.toast(`Nuptial flight! ${n} alates took off`);logEvent(`${col.season} nuptial flight: ${n} alates departed`)}
   }
   /* leafcutters: leaves feed the fungus garden, the garden feeds the colony */
   if(col.species==='leafcutter'){
@@ -2208,7 +2216,7 @@ function tick(dt){
   simT+=dt;tickN++;
   if(S.season==='auto')col.yearT+=dt;
   const sn=S.season==='auto'?SEASONS[Math.floor(col.yearT/YEAR*4)%4]:S.season,SP=SEAS[sn];
-  if(sn!==col.season){const first=!col.season;col.season=sn;if(sn==='Spring')col.alatesMade=0;if(!first){toast(`${sn} has arrived`);logEvent(`${sn} arrived`)}}
+  if(sn!==col.season){const first=!col.season;col.season=sn;if(sn==='Spring')col.alatesMade=0;if(!first){hooks.toast(`${sn} has arrived`);logEvent(`${sn} arrived`)}}
   const mean=S.season==='auto'?17+10*Math.cos(TAU*(col.yearT/YEAR-.375)):SP.t,ph=simT/240;
   const B=BIO();col.temp=Math.min(B.hot,mean+B.dT+SP.a*B.amp*Math.sin(TAU*ph));col.light=clamp(.6+.55*Math.sin(TAU*ph+.3),.4,1);
   if(tickN%10===0){   // brood goes to whichever nursery sits closest to 27°C
@@ -2894,7 +2902,7 @@ function snapshot(){
     spiders:spiders.map(o=>({...o,_p:null,engaged:false})),pits,webs,   // v1.3
     col:{...col,queen:ai.get(col.queen),blocked:[]},
     settings:{foodRate:S.foodRate,decay:S.decay,moist:S.moist,aggr:S.aggr,map:S.map,season:S.season},
-    cams:JSON.parse(JSON.stringify(cams))};
+    cams:hooks.cams()};
 }
 /* checks a save before any of it is applied, so a damaged or hand-edited file can never leave the farm half-replaced */
 function checkSave(d){
@@ -2918,7 +2926,7 @@ function restore(d){
   checkSave(d);
   W=d.W;H=d.H;N=W*H;SC=d.SC;NB4=[1,-1,W,-W];ex=d.ex;ey=d.ey;entI=d.entI;
   ({home,food,alarm,rHome,rFood,rAlarm,rock,fAmt,fQ,mound,soil,cham,water,dprog,tA,tB,tV,uV,origS,traffic}=d.a);roots=d.a.roots||new Uint8Array(N);worms=d.worms||[];uFood=d.uFood||[];wormE=null;
-  tmp=new Float32Array(N);terr=new Uint8ClampedArray(N*3);uterr=new Uint8ClampedArray(N*3);aphidAt=new Int32Array(N).fill(-1);
+  tmp=new Float32Array(N);hooks.alloc();aphidAt=new Int32Array(N).fill(-1);
   simT=d.simT;nid=d.nid;allocT=d.allocT;tickN=d.tickN;digT=d.digT;digCh=d.digCh;
   CH=d.CH;brood=d.brood;corpses=d.corpses;sdec=d.sdec||[];fights=d.fights||[];spots=d.spots||[];hist=d.hist||[];events=d.events||[];digPlan=d.digPlan||[];
   pastures=d.pastures;aphids=d.aphids.filter(ap=>ap.p>=0).map(ap=>({...ap,p:pastures[ap.p]}));
@@ -2930,15 +2938,11 @@ function restore(d){
   /* v1.4: the save carries the RNG state, so a loaded colony carries on with the same random sequence; older (or damaged) ones get a fresh seed */
   if(!Number.isFinite(col.seed))col.seed=freshSeed();
   if(Array.isArray(d.rng)&&d.rng.length===4&&d.rng.every(Number.isFinite))setRndState(d.rng);else seedRnd(col.seed);
-  SpriteManager.species=col.species;SpriteManager.setBiome(col.biome);
+  hooks.look(col.species,col.biome);
   Object.assign(S,d.settings);saveS();
   fields={};dirty=true;lastBuild=-9;nurseIn=new Int16Array(CH.length);evDirty=true;
-  offS=document.createElement('canvas');offS.width=W;offS.height=H;octS=offS.getContext('2d');imgS=octS.createImageData(W,H);
-  offU=document.createElement('canvas');offU.width=W;offU.height=H;octU=offU.getContext('2d');imgU=octU.createImageData(W,H);
-  paintSurface();paintUnder();buildFields();
-  if(d.cams){Object.assign(cams.S,d.cams.S);Object.assign(cams.U,d.cams.U)}
-  layout();closeInsp();camAnim=null;
-  syncSliders();syncMap();syncSeason();
+  hooks.paintSurface();hooks.paintUnder();buildFields();
+  hooks.restored(d);   // the page: offscreen canvases, saved cameras, inspector, sliders
 }
 function metaNow(){return{map:S.map,species:col.species,biome:col.biome,season:col.season,pop:ants.length,food:Math.round(col.food),simT:Math.round(simT),scenario:col.scenario,saved:Date.now()}}
 let saveQ=Promise.resolve();
@@ -3180,8 +3184,8 @@ const glAl={};   // per alert: {on, t: sim time last shown, r: real time last sh
 function goalsTick(dt){
   if((glAcc+=dt)<1)return;glAcc=0;
   try{
-    if(glCol!==col){glCol=col;glEggT=simT;for(const k in glAl)delete glAl[k];checkGoals(true);syncGoalsBtn();return}   // new or loaded colony: goals already met are filed quietly
-    checkGoals(false);if(!headless)checkAlerts();
+    if(glCol!==col){glCol=col;hooks.goalsReset();checkGoals(true);hooks.goalsSync();return}   // new or loaded colony: goals already met are filed quietly
+    checkGoals(false);if(!headless)hooks.alerts();
   }catch(e){console.error(e)}
 }
 function checkGoals(quiet){
@@ -3190,9 +3194,15 @@ function checkGoals(quiet){
   if(c.plugged||c.flood>=4)m.storm=true;
   for(const x of GOALS){if(g.done[x.id]!=null)continue;let ok=false;try{ok=!!x.test(c,m)}catch(e){}if(ok){g.done[x.id]=Math.round(simT);hit.push(x)}}
   if(!hit.length)return;
-  syncGoalsBtn();if(!$('#goalsDlg').hidden)renderGoals();
+  hooks.goalsChanged();
   if(quiet){for(const x of hit)logEvent(`Goal reached: ${x.title}`);return}
   for(const x of hit)logEvent(`Goal reached: ${x.title}`);
+  hooks.goalReached(hit);
+}
+/* the page's side of the goals: the HUD badge, the panel, the card for a goal just reached, and the alerts' memory */
+function goalsReset(){glEggT=simT;for(const k in glAl)delete glAl[k]}
+function goalsChanged(){syncGoalsBtn();if(!$('#goalsDlg').hidden)renderGoals()}
+function goalReached(hit){
   const nx=goalsNext(1)[0];   // several goals in one check (common at 16x) share one card
   noteCard({kind:'goal',icon:'★',small:`${hit.length>1?hit.length+' goals':'Goal'} reached · ${goalsDone()}/${GOALS.length}`,title:hit.map(x=>x.title).join(' · '),sub:nx?`Next: ${nx.title}`:'Every goal reached. A legendary colony!',ms:5200,tap:openGoals});
   AudioManager.play('milestone',{force:true});buzz(30);
@@ -3337,6 +3347,14 @@ Object.defineProperty(window.antsim,'headless',{get:()=>headless,set:v=>{headles
 window.antsim.goalsUI={openGoals,raiseAlert:id=>raiseAlert(ALERTS.find(a=>a.id===id)),coachStart,checkGoals,alerts:glAl};
 
 /* ===================== loop ===================== */
+/* the page's side of the sim hooks (see hooks) */
+Object.assign(hooks,{toast,buzz,audio:AudioManager,paintSurface,paintUnder,paintCell,alloc:allocPaint,
+  look(sp,bi){SpriteManager.species=sp;SpriteManager.setBiome(bi)},
+  aspect(){const r=stage.getBoundingClientRect();return(r.height||680)/(r.width||390)},
+  newColony(){closeInsp();makeOffscreen();resetCam('S');resetCam('U');layout()},
+  restored(d){makeOffscreen();if(d.cams){Object.assign(cams.S,d.cams.S);Object.assign(cams.U,d.cams.U)}layout();closeInsp();camAnim=null;syncSliders();syncMap();syncSeason()},
+  cams:()=>JSON.parse(JSON.stringify(cams)),
+  goalsReset,goalsSync:syncGoalsBtn,goalsChanged,goalReached,alerts:checkAlerts});
 init();size();setOverlay(S.overlay);syncSpeed();syncMap();syncSeason();syncDock();syncMute();syncHaptic();syncJump();updateSlotUI();bootSlots();
 {let saved=null;try{saved=JSON.parse(localStorage.getItem('antsim-pack')||'null')}catch(e){}
  if(saved)applyPack(saved);else{updatePackStatus();drawPreview();fetch('assets.json').then(r=>r.ok?r.json():null).then(p=>{if(p)applyPack(p)}).catch(()=>{})}}
