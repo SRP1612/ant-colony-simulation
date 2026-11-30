@@ -52,6 +52,9 @@ window.antsim={get statsText(){return statsText},fieldsDbg:()=>sim.fields,get pe
   async grow(o){if(!mode.worker){const r=growColony(o);return{...r,worker:false}}const r=await query('grow',o);await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));return{...r,worker:true}}};
 Object.defineProperty(window.antsim,'ioText',{get:()=>ioText});
 Object.defineProperty(window.antsim,'pred',{get(){return{spiders:sim.spiders,pits:sim.pits,webs:sim.webs,PRED}}});
+/* v1.7 keeper tools and the split view (share_ui_check.js) */
+Object.assign(window.antsim,{beacon:C('beacon'),orderRaid:C('orderRaid'),setChamberRole:C('setChamberRole'),toggleChamberLock:C('toggleChamberLock'),sandbox:C('sandbox'),page,
+  get extra7(){return{repletes:sim.repletes,sprouts:sim.sprouts,beacon:sim.beacon}}});
 Object.assign(window.antsim,{spawnSpider:C('spawnSpider'),placePit:C('placePit'),setPredators:C('setPredators'),fillPitAt:C('fillPitAt'),spinWeb:C('spinWeb')});
 Object.defineProperty(window.antsim,'goals',{get:()=>({total:GOALS.length,done:{...goalsState().done},m:{...goalsState().m}})});
 Object.defineProperty(window.antsim,'headless',{get:()=>sim.headless,set:v=>{sim.headless=!!v}});
@@ -61,8 +64,8 @@ window.antsim.goalsUI={openGoals,raiseAlert:id=>raiseAlert(ALERTS.find(a=>a.id==
 Object.assign(hooks,{toast,buzz,audio:AudioManager,paintSurface,paintUnder,paintCell,alloc:allocPaint,
   look(sp,bi){SpriteManager.species=sp;SpriteManager.setBiome(bi)},
   aspect(){const r=stage.getBoundingClientRect();return(r.height||680)/(r.width||390)},
-  newColony(){closeInsp();makeOffscreen();resetCam('S');resetCam('U');layout()},
-  restored(d){makeOffscreen();if(d.cams){Object.assign(cams.S,d.cams.S);Object.assign(cams.U,d.cams.U)}layout();closeInsp();page.camAnim=null;syncSliders();syncMap();syncSeason()},
+  newColony(){closeInsp();makeOffscreen();resetCam('S');resetCam('U');layout();syncDock();syncJump()},   // v1.7: the food tool follows the species (leaves for leafcutters)
+  restored(d){makeOffscreen();if(d.cams){Object.assign(cams.S,d.cams.S);Object.assign(cams.U,d.cams.U)}layout();closeInsp();page.camAnim=null;syncSliders();syncMap();syncSeason();syncDock();syncJump()},
   cams:()=>JSON.parse(JSON.stringify(cams)),
   goalsReset,goalsSync:syncGoalsBtn,goalsChanged,goalReached,alerts:checkAlerts});
 /* which mode: ?worker=1 or ?worker=0 decides; otherwise the worker when the browser has module workers, except under

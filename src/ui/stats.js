@@ -22,7 +22,7 @@ export function stats(fps){
   const sm=summary();if(!sm)return;const c=sm.role,bs=sm.brood,capG=sm.capG,capM=sm.capM,surf=sm.surf,rc=r=>sm.ch[r]||0;
   const lag=!page.paused&&page.simRate<S.speed*.85?` (running at about ${page.simRate.toFixed(1)}×)`:'';
   const rows=[
-    ['Colony',activeSlot&&slotMeta[activeSlot]?`${slotMeta[activeSlot].name} · ${sim.col.scenario}`:`unsaved · ${sim.col.scenario}`],
+    ['Colony',(activeSlot&&slotMeta[activeSlot]?`${slotMeta[activeSlot].name} · ${sim.col.scenario}`:`unsaved · ${sim.col.scenario}`)+(sim.col.sandbox?' (Sandbox)':'')],
     ['Species',SPC().name],['Biome',BIO().name+(sim.col.heat?' · noon heat, foragers sheltering':'')],
     ['Map',`${MAPS[S.map].name} · ${sim.W}×${sim.H}`],
     ['Season',`${sim.col.season}${S.season==='auto'?` · year ${Math.floor(sim.col.yearT/YEAR)+1}`:' (fixed)'}`],
@@ -31,6 +31,7 @@ export function stats(fps){
     ['Nurses',c.nurse],['Excavators',c.excavator],['Foragers',c.forager],['Scouts',c.scout],['Soldiers',c.soldier],
     ['Food stored',`${sim.col.food.toFixed(1)} / ${capG}`+(sim.col.species==='leafcutter'?` · ${sim.col.leaf.toFixed(1)} leaves`:'')],
     ...(sim.col.species==='leafcutter'?[['Fungus garden',`health ${Math.round(sim.col.garden*100)}%${sim.col.wither?' (withering)':''} · grew ${sim.col.gardenMade.toFixed(0)} food from ${sim.col.leafIn.toFixed(0)} leaves`]]:[]),['Food brought in',sim.col.foodIn.toFixed(0)],
+    ...(sim.col.species==='honeypot'?[['Repletes',(()=>{const r=sim.repletes||[];return `${r.length} hanging · ${r.reduce((s,x)=>s+(x.amt||0),0).toFixed(0)} nectar stored`})()]]:[]),   // v1.7
     ['Brood',`${bs[0]} eggs · ${bs[1]} larvae · ${bs[2]} pupae`],
     ['Brood chamber',sim.CH[sim.col.pref].name],
     ['Tunnels',`${sim.col.tunnels} · ${sm.big} chambers (${rc('granary')} granary, ${rc('nursery')} nursery, ${rc('midden')} midden${rc('spare')?`, ${rc('spare')} spare`:''})`],

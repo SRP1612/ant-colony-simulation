@@ -34,10 +34,10 @@ function drawKey(c,kk,x,y,s){
   if(kk==='spider')SM.spider(c,{ang:0,id:0,st:'prowl'},x,y,s);   // v1.3
   else if(kk==='antlion_pit')SM.pit(c,{id:0,fill:0},x,y,s);
   else if(kk==='web')SM.web(c,{id:0,t:99,hp:3},x,y,s);
-  else if(/^(leafcutter|fire)_(soldier|queen)$/.test(kk)){const o=SM.species,[sp2,ca]=kk.split('_');SM.species=sp2;SM.ant(c,{role:ca==='queen'?'queen':'soldier',caste:ca==='queen'?'queen':'major',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);SM.species=o}
+  else if(/^(leafcutter|fire|honeypot)_(soldier|queen)$/.test(kk)){const o=SM.species,[sp2,ca]=kk.split('_');SM.species=sp2;SM.ant(c,{role:ca==='queen'?'queen':'soldier',caste:ca==='queen'?'queen':'major',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);SM.species=o}
   else if(kk==='beetle')SM.beetle(c,{ang:0,id:0},x,y,s);
   else if(kk==='worm')SM.worm(c,{ang:0,id:0},x,y,s);
-  else if(kk==='leafcutter_worker'||kk==='fire_worker'){const o=SM.species;SM.species=kk.split('_')[0];SM.ant(c,{role:'forager',caste:'minor',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);SM.species=o}
+  else if(kk==='leafcutter_worker'||kk==='fire_worker'||kk==='honeypot_worker'){const o=SM.species;SM.species=kk.split('_')[0];SM.ant(c,{role:'forager',caste:'minor',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);SM.species=o}
   else if(kk==='leaf'||kk==='cactus_fruit')SM.food(c,KQ[kk],x,y,s);
   else if(kk==='root')SM.root(c,x,y,s);
   else if(kk==='alate')SM.ant(c,{role:'alate',caste:'alate',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);
@@ -49,11 +49,13 @@ function drawKey(c,kk,x,y,s){
   else if(kk==='corpse')SM.corpse(c,x,y,s);
   else if(kk==='rival_entrance')SM.entrance(c,x,y,s,false,true);
   else if(kk.startsWith('entrance'))SM.entrance(c,x,y,s,kk==='entrance_plugged');
+  else if(kk==='replete'||kk==='rally_flag'||kk==='sprout'||kk==='firefly')SM.pellet(c,kk,x,y,s,{replete:1.3,rally_flag:1.2,sprout:.7,firefly:.5}[kk]);   // v1.7
   else SM.pellet(c,kk,x,y,s,kk==='fungus'?.6:1);
 }
 export function drawPreview(){
   const pc=$('#preview'),d=Math.min(3,window.devicePixelRatio||1),Wd=(pc.clientWidth||320)*d,s=Math.round(9*d),pad=6*d;
-  const base={queen:5,soldier:3.7,rival_soldier:3.7,worker:3,callow:3,rival_worker:3,entrance:3.2,entrance_plugged:3.2,rival_entrance:3.2,beetle:3.7,alate:4.4,aphid:1.4,meat:1.4,leafcutter_worker:3,fire_worker:3,worm:3,leaf:1.3,fungus_garden:1.4,cactus_fruit:1.4,root:1,spider:4.4,antlion_pit:3,web:3,leafcutter_soldier:3.7,fire_soldier:3.7,leafcutter_queen:5,fire_queen:5};
+  const base={queen:5,soldier:3.7,rival_soldier:3.7,worker:3,callow:3,rival_worker:3,entrance:3.2,entrance_plugged:3.2,rival_entrance:3.2,beetle:3.7,alate:4.4,aphid:1.4,meat:1.4,leafcutter_worker:3,fire_worker:3,worm:3,leaf:1.3,fungus_garden:1.4,cactus_fruit:1.4,root:1,spider:4.4,antlion_pit:3,web:3,leafcutter_soldier:3.7,fire_soldier:3.7,leafcutter_queen:5,fire_queen:5,
+    honeypot_worker:3,honeypot_soldier:3.7,honeypot_queen:5,replete:3,rally_flag:3,sprout:1.3,firefly:1};
   let x=pad,y=pad,rowH=0;const pos=[];
   for(const kk of [...ANT_KEYS,...ITEM_KEYS]){if(kk==='title_art')continue;   // the title banner is too big for the strip
     const sp=SpriteManager.spr[kk],sz=(sp?Math.max(sp.w,sp.h)/3:(base[kk]||1))*s,cw=Math.max(sz,s*1.4)+pad*2;

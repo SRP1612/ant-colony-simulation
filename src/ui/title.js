@@ -1,6 +1,8 @@
 /* The title screen (v1.6): Continue, New colony (map size and starting conditions), Saved colonies, the booklet.
    It shows at launch over the paused farm. Under automation (navigator.webdriver) it is skipped unless the page is
-   opened with ?title=1, so the tests drive the game as before; ?title=0 skips it anywhere. */
+   opened with ?title=1, so the tests drive the game as before; ?title=0 skips it anywhere.
+   v1.7: a shared world link (?seed=…) opens it straight into New colony, filled in; Daily terrarium fills it with
+   today's world; a save slot's "New colony" opens the same setup for that slot. */
 import {AudioManager} from '../audio.js';
 import {BIOMES,MAPS,PRESETS,S,SPECIES,VERSION} from '../config.js';
 import {SpriteManager} from '../render/sprites.js';
@@ -9,11 +11,13 @@ import {page} from '../view.js';
 import {$,esc} from './dom.js';
 import {syncSpeed} from './hud.js';
 import {activeSlot,firstRun,foundColony,NAMES,saveSlot,SLOTS,slotMeta} from './slots.js';
+import {cleanShareUrl,dailyNote,dailyWorld,readShared,shareLink,worldUrl} from './share.js';
 
 const q=new URLSearchParams(location.search).get('title');
-export const titleWanted=q==='1'||(q!=='0'&&!navigator.webdriver);
+let shared=readShared();   // a shared world link, used once: the first time the title opens
+export const titleWanted=q==='1'||(q!=='0'&&(!navigator.webdriver||!!shared));
 
-const T={map:'M',species:'harvester',biome:'forest',preset:'balanced',season:'auto',aggr:30,pred:true,slot:1,fresh:false};
+const T={map:'M',species:'harvester',biome:'forest',preset:'balanced',season:'auto',aggr:30,pred:true,slot:1,fresh:false,share:false};
 let wasPaused=false,onClose=null,raf=0;
 const scr=$('#titleScr'),mainEl=$('#tsMain'),setupEl=$('#tsSetup');
 
@@ -48,15 +52,41 @@ function seedOf(txt){
 function renderSlotRow(){
   $('#tsSlot').innerHTML=SLOTS.map(k=>{const m=slotMeta[k],fresh=T.fresh&&k===activeSlot;return `<button data-v="${k}">${k}<small>${esc(m&&!fresh?m.name:'empty')}</small></button>`}).join('');
 }
-function openSetup(){
-  /* where to save: on a first run the automatic starter colony; else the first empty slot; else the oldest save */
+/* opens New colony. pre (optional): a world to fill in {seed, species, biome, map, preset, season, aggr, pred, name, note,
+   slot}: a shared link, the Daily terrarium, or a save slot's New colony. Without one the seed box starts blank. */
+function openSetup(pre){
+  pre=pre&&!(pre instanceof Event)?pre:null;
+  /* where to save: the slot asked for; on a first run the automatic starter colony; else the first empty slot; else the oldest save */
   const empty=SLOTS.find(k=>!slotMeta[k]);
-  T.slot=T.fresh&&activeSlot?activeSlot:empty||SLOTS.slice().sort((a,b)=>(slotMeta[a].saved||0)-(slotMeta[b].saved||0))[0];
+  T.slot=pre&&SLOTS.includes(pre.slot)?pre.slot:T.fresh&&activeSlot?activeSlot:empty||SLOTS.slice().sort((a,b)=>(slotMeta[a].saved||0)-(slotMeta[b].saved||0))[0];
   const used=new Set(SLOTS.filter(k=>slotMeta[k]&&!(T.fresh&&k===activeSlot)).map(k=>slotMeta[k].name));
-  $('#tsName').value=NAMES.find(n=>!used.has(n))||`Colony ${T.slot}`;
+  $('#tsName').value=pre&&pre.name||NAMES.find(n=>!used.has(n))||`Colony ${T.slot}`;
+  $('#tsSeed').value=pre&&pre.seed!=null?String(pre.seed):'';
+  if(pre){
+    for(const [k,v] of [['map','map'],['species','species'],['biome','biome'],['season','season']])if(pre[k]!=null)T[v]=pre[k];
+    if(PRESETS[pre.preset]){T.preset=pre.preset;T.aggr=PRESETS[pre.preset].s.aggr}
+    if(Number.isFinite(pre.aggr))T.aggr=pre.aggr;
+    if(typeof pre.pred==='boolean')T.pred=pre.pred;
+  }
+  T.share=!!(pre&&pre.share);
+  $('#tsSetupNote').textContent=pre&&pre.note||'';
   renderSlotRow();
   syncMap();syncSp();syncBi();syncPreset();syncRival();syncSeason();syncPred();syncSlot();
-  mainEl.hidden=true;setupEl.hidden=false;scr.classList.add('setup');$('#tsName').focus({preventScroll:true});
+  mainEl.hidden=true;setupEl.hidden=false;scr.classList.add('setup');
+  $('#tsSetup .scroll1').scrollTop=0;if(!pre)$('#tsName').focus({preventScroll:true});
+}
+/* the setup screen's world, as a link (a blank seed box gets a random seed first, so the link is one exact world) */
+function setupWorld(){
+  const box=$('#tsSeed');if(!box.value.trim())box.value=String((Math.random()*4294967296)>>>0);
+  return{seed:box.value.trim(),species:T.species,biome:T.biome,map:T.map,preset:T.preset,season:T.season,aggr:T.aggr,pred:T.pred};
+}
+/* the Daily terrarium button: today's date (UTC) and what it brings */
+function syncDaily(){const w=dailyWorld(),SP=SPECIES[w.species],BI=BIOMES[w.biome];$('#tsDailyMeta').textContent=`${w.label} · ${SP?SP.short:''} · ${BI?BI.short:''} · ${PRESETS[w.preset].name.split(' ').pop()}`}
+function openDaily(){const w=dailyWorld();openSetup({...w,note:dailyNote(w)})}
+/* a save slot's New colony (the Colonies dialog): the title screen's full setup, saving into that slot */
+export function openSetupForSlot(k){
+  if(scr.hidden)openTitle();
+  openSetup({slot:k,seed:'',species:sim.col?sim.col.species:T.species,biome:sim.col?sim.col.biome:T.biome});
 }
 function showMain(){
   const m=activeSlot&&slotMeta[activeSlot],cont=$('#tsContinue');
@@ -81,8 +111,10 @@ function drawArt(now){
 export function openTitle(cb){
   onClose=cb||null;T.fresh=!!firstRun;
   wasPaused=page.paused;page.paused=true;syncSpeed();AudioManager.ambHold=true;   // no ambience until the game starts
-  $('#tsVer').textContent=`v${VERSION}`;
+  $('#tsVer').textContent=`v${VERSION}`;syncDaily();
   showMain();scr.hidden=false;if(!raf)raf=requestAnimationFrame(drawArt);
+  if(shared){const w=shared;shared=null;   // a shared world link: straight into New colony, filled in
+    openSetup({...w,share:true,note:'Shared world ready — pick a save slot and Found the colony!'})}
 }
 /* the ambience waits until the farm is actually running: ten drawn frames and the sim's clock moving on twice (the worker
    sends colony state 4 times a second), or paused; so a new colony's world generation and first paint pass in silence.
@@ -102,7 +134,9 @@ function closeTitle(){scr.hidden=true;releaseAmb();page.paused=wasPaused;syncSpe
 export function setup(){
   $('#tsContinue').addEventListener('click',closeTitle);
   $('#toTitle').addEventListener('click',async()=>{if(activeSlot)await saveSlot(activeSlot,true);openTitle()});
-  $('#tsNew').addEventListener('click',openSetup);
+  $('#tsNew').addEventListener('click',()=>openSetup());
+  $('#tsDaily').addEventListener('click',openDaily);
+  $('#tsShare').addEventListener('click',()=>{const w=setupWorld();shareLink(worldUrl(w),`An ant colony world to found: ${SPECIES[w.species].name}, ${BIOMES[w.biome].name.toLowerCase()}`)});
   $('#tsBack').addEventListener('click',showMain);
   /* Saved colonies: the title closes once the dialog is up, so the ambience never gets a gap to start in */
   $('#tsSlots').addEventListener('click',async()=>{$('#openSlots').click();const t0=performance.now();
@@ -113,7 +147,8 @@ export function setup(){
     try{
       await foundColony({slot:T.slot,name:$('#tsName').value,map:T.map,preset:T.preset,species:T.species,biome:T.biome,
         season:T.season,aggr:T.aggr,predators:T.pred,seed:seedOf($('#tsSeed').value)});
-      T.fresh=false;wasPaused=false;closeTitle();
+      cleanShareUrl();   // the shared world is founded: a reload offers Continue as usual
+      T.fresh=false;T.share=false;wasPaused=false;closeTitle();
     }finally{b.disabled=false}
   });
   /* defaults: the settings the player used last */

@@ -10,7 +10,8 @@ import {$,cv,esc} from './dom.js';
 import {buzz,setSpeed,toast} from './hud.js';
 import {insp} from './inspector.js';
 import {fmtT,statsKey} from './stats.js';
-import {foodType,tempMode,toolBtns} from './tools.js';
+import {foodType,nudgeNow,tempMode,toolBtns} from './tools.js';
+const leafy=()=>!!(sim.col&&sim.col.species==='leafcutter');
 import {page} from '../view.js';
 let glEggT=0,glSeeded=false;
 export const glAl={};   // per alert: {on, t: sim time last shown, r: real time last shown}
@@ -56,7 +57,7 @@ export const ALERTS=[
   {id:'flood',sev:2,cd:180,log:1,on:c=>c.flood>=6||(!c.plugged&&wEnt()>.5),off:c=>c.flood<2&&wEnt()<.1,title:'The nest is flooding',
     sub:()=>'Rain is pouring down the entrance shaft. Brood left lying in water drowns.'},
   {id:'starve',sev:2,cd:180,log:1,on:c=>c.food<1&&hungryAnts()>=3,off:c=>c.food>5,title:'The colony is starving',
-    sub:()=>'The granary is empty and workers are weakening. Drop seeds or berries near the nest.'},
+    sub:()=>`The ${leafy()?'fungus garden':'granary'} is empty and workers are weakening. Drop ${leafy()?'leaves':'seeds'} or berries near the nest.`},
   {id:'queen',sev:2,cd:300,log:1,on:c=>c.season!=='Winter'&&antsN()>=10&&sim.simT-glEggT>60&&sim.brood.length<63*sim.SC*popB()**2,off:()=>!!(summary()||{}).eggs,title:'The queen has stopped laying',
     sub:()=>{const q=sim.col.queen;return q.energy<=.15?'She is exhausted: nurses need food in the granary to feed her.':sim.col.food<=2?'The food stores are empty, so she can’t lay.':sim.col.disease>.5?'Disease is sapping her strength.':sim.cham[q.cy*sim.W+q.cx]!==CQ?'She has been driven out of the Queen chamber.':'The colony can’t support more brood right now.'}},
   {id:'crack',sev:2,cd:240,log:1,on:()=>!!crackCh(),off:()=>!sim.CH.some(h=>h.stress>.15),title:'A ceiling is cracking',
@@ -94,9 +95,11 @@ const autoSlowBtn=$('#autoSlowBtn');
 const syncAutoSlow=()=>{autoSlowBtn.textContent=S.autoSlow?'Auto-slow on':'Auto-slow off';autoSlowBtn.setAttribute('aria-pressed',String(S.autoSlow))};
 /* ---- tool hint pinned above the dock while a tool is active ---- */
 const TOOL_HINT={
-  food:()=>foodType===1?'Seeds: tap or drag on the surface. Tap Seeds again for berries.':'Berries (sugar, worth more): tap or drag on the surface. Tap again for seeds.',
+  food:()=>foodType===1?'Seeds: tap or drag on the surface. Tap Seeds again for berries.':foodType===4?'Leaves: tap or drag on the surface; leafcutters carry them home to feed the fungus garden. Tap Leaves again for berries.':`Berries (sugar, worth more): tap or drag on the surface. Tap again for ${leafy()?'leaves':'seeds'}.`,
   rock:()=>'Rock: drag to place rocks. Start a stroke on a rock to erase.',
-  nudge:()=>'Nudge: tap near ants to release alarm pheromone.',
+  nudge:()=>page.view!=='S'?'Nudge: tap near ants to release alarm pheromone.':['Nudge: tap near ants to release alarm pheromone. Tap Nudge again for a Trail beacon.',
+    'Trail: tap the ground to plant a gold beacon; scouts and foragers head there for 45 s. Tap the beacon to pull it up. Tap Trail again for Rally.',
+    'Rally: tap to plant a red banner; soldiers gather to guard that spot for 45 s. Tap the banner to pull it up. Tap Rally again for Nudge.'][nudgeNow()],
   carve:()=>'Carve: drag through soil to dig tunnels by hand.',
   block:()=>'Block: drag across tunnels to cave them in.',
   temp:()=>tempMode>0?'Warm: tap a chamber to warm it. Tap Warm again for cool.':'Cool: tap a chamber to cool it. Tap Cool again for warm.'
@@ -106,7 +109,7 @@ function syncToolHint(){coachSync();const h=$('#toolHint');if(!page.tool||!TOOL_
 const COACH=[
   {t:'Flip to Underground',d:'Tap the green Underground button to see the nest in cross-section.',el:()=>'#flip',done:()=>page.view==='U'},
   {t:'Tap an ant',d:'Tap any ant to see what it’s doing. Pinch to zoom in first if they’re small.',el:()=>null,done:()=>!!insp},
-  {t:'Drop some seeds',d:'Flip back to the Surface, pick Seeds, then tap the ground near the nest.',el:()=>page.view==='U'?'#flip':page.tool!=='food'?'[data-tool="food"]':null,done:()=>glSeeded}
+  {get t(){return leafy()?'Drop some leaves':'Drop some seeds'},get d(){return `Flip back to the Surface, pick ${leafy()?'Leaves':'Seeds'}, then tap the ground near the nest.`},el:()=>page.view==='U'?'#flip':page.tool!=='food'?'[data-tool="food"]':null,done:()=>glSeeded}
 ];
 let coachI=-1,coachEl=null;
 const coachSeen=()=>{try{return localStorage.getItem('antsim-coach')==='done'}catch(e){return false}};
@@ -137,6 +140,7 @@ $('#flip').addEventListener('click',syncToolHint);   // flipping can switch the 
 $('#toolDone').addEventListener('click',()=>{page.tool=null;toolBtns.forEach(x=>x.setAttribute('aria-pressed','false'));syncToolHint()});
 /* the toast sits above whatever is pinned at the bottom */
 new ResizeObserver(()=>{const h=$('#pinBox').offsetHeight;$('#toast').style.bottom=h?`${62+h+8}px`:''}).observe($('#pinBox'));
+cv.addEventListener('pointerdown',()=>{if(page.split&&page.tool)setTimeout(syncToolHint,0)});   // v1.7 split view: touching the other half changes the tools
 cv.addEventListener('pointerdown',()=>{if(coachI===2&&page.tool==='food'&&page.view==='S'){glSeeded=true;setTimeout(coachSync,50)}});
 setInterval(()=>{if(coachI>=0)coachSync()},300);
 $('#coachSkip').addEventListener('click',()=>coachEnd(true));
