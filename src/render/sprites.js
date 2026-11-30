@@ -81,9 +81,9 @@ export const SpriteManager={
     }
     for(const [key,def] of Object.entries(sprites)){
       if(!ANT_KEYS.includes(key)&&!ITEM_KEYS.includes(key)){errs.push(`sprites.${key}: unknown sprite name, ignored`);continue}
-      const w=def?def.w|0:0,h=def?def.h|0:0;
-      if(!(w>=1&&w<=MAXS&&h>=1&&h<=MAXS)){errs.push(`sprites.${key}: w and h must be whole numbers from 1 to ${MAXS}`);continue}
-      const want=SPR_SIZE[key];if(want&&(w!==want[0]*R||h!==want[1]*R))errs.push(`sprites.${key}: is ${w}x${h}, the brief asks for ${want[0]*R}x${want[1]*R}${R>1?` at res ${R}`:''} (drawn anyway)`);
+      const want=SPR_SIZE[key],w=def?def.w|0:0,h=def?def.h|0:0,mw=want?Math.max(MAXS,want[0]*R):MAXS,mh=want?Math.max(MAXS,want[1]*R):MAXS;
+      if(!(w>=1&&w<=mw&&h>=1&&h<=mh)){errs.push(`sprites.${key}: w and h must be whole numbers from 1 to ${Math.max(mw,mh)}`);continue}
+      if(want&&(w!==want[0]*R||h!==want[1]*R))errs.push(`sprites.${key}: is ${w}x${h}, the brief asks for ${want[0]*R}x${want[1]*R}${R>1?` at res ${R}`:''} (drawn anyway)`);
       if(ANT_KEYS.includes(key)){
         const e=(Array.isArray(def.e)?def.e:[]).slice(0,4).map((f,i)=>mk(f,w,h,`${key}.e frame ${i+1}`)).filter(Boolean);
         if(!e.length){errs.push(`sprites.${key}: needs an "e" list with at least one frame`);continue}
