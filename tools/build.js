@@ -43,6 +43,7 @@ async function main(){
   h=rep(h,'<link rel="manifest" href="manifest.json">\n','','index.html');
   h=rep(h,'<link rel="icon" href="icon.svg" type="image/svg+xml">',`<link rel="icon" href="${icon}" type="image/svg+xml">`,'index.html');
   h=rep(h,'<link rel="apple-touch-icon" href="icon.svg">',`<link rel="apple-touch-icon" href="${icon}">`,'index.html');
+  h=rep(h,'href="docs/booklet/"','href="https://srp1612.github.io/ant-colony-simulation/docs/booklet/"','index.html');   // file:// has no docs/ beside it
   h=rep(h,'<script type="module" src="src/main.js"></script>',
     `<script>window.__ANTSIM_ASSETS=${pack};window.__ANTSIM_WORKER=${wjs};</script>\n<script>\n${js}</script>`,'index.html');
   fs.mkdirSync(path.join(root,'dist'),{recursive:true});

@@ -82,6 +82,7 @@ ol.keyed li::before{content:counter(k);position:absolute;left:0;top:0;width:20px
 .gal figcaption{font:600 8.5px/1.1 var(--px);color:#f4e9d8;margin-top:3px}
 .gal figure.pale figcaption{color:var(--walnut)}
 .tbl.compact{font-size:12px;line-height:1.24}.tbl.compact td{padding:3px 6px}
+#goals .tbl.compact td{padding:2px 6px}   /* 17 goals: one row more than v1.4 */
 .phone.dock{max-width:250px;border-width:3px;border-radius:8px}
 .narrow .side{grid-template-columns:150px 1fr}
 .roomy .body{font-size:14.4px;line-height:1.4}.roomy .small{font-size:12.8px}.roomy .lead{font-size:15px}

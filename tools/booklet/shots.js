@@ -52,6 +52,16 @@ const HIDE='#coach,#toast,#noteBox,#pinBox{display:none!important}';
     layout.surface.nest=[(s.ex+.5)/s.W,null];});
   await run('under',async pg=>{await scene(pg,{map:'M',seed:7,secs:240,view:'U'});await look(pg,'U',1);await snap(pg,'under');
     layout.under=await rects(pg,{jump:'#jump',legendU:'#legendU',flip:'#flip',dock:'#dock .tools',speed:'#speedBtn',stats:'#statsBtn'})});
+  /* the v1.5 underground: hand-carved tunnels reveal what is buried; zoom on a find */
+  await run('deep',async pg=>{await scene(pg,{map:'M',seed:11,secs:1});
+    const f=await pg.evaluate(async()=>{const A=window.antsim,sim=(await import('/src/sim/state.js')).sim,W=sim.W,H=sim.H;
+      const line=(x0,y0,x1,y1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let s=0;s<=n;s++)A.handCarve(Math.round(x0+(x1-x0)*s/n),Math.round(y0+(y1-y0)*s/n),s===0)};
+      line(sim.ex,20,6,Math.round(H*.55));line(6,Math.round(H*.55),W-7,Math.round(H*.62));line(W-7,Math.round(H*.62),Math.round(W*.6),H-6);line(sim.ex+3,14,W-6,Math.round(H*.3));
+      for(let i=0;i<30*250;i++)A.tick(1/30);
+      const L=sim.ug.filter(it=>(it.st&1)&&!(it.st&4)),score=it=>({fossil:5,grub:4,root_mass:3,boulder:2,clay:2,buried_stone:1}[it.k]||0);
+      let best=null,bs=-1;for(const it of L){let s=0;for(const o of L)if(Math.abs(o.x-it.x)<14&&Math.abs(o.y-it.y)<10)s+=score(o);if(s>bs){bs=s;best=it}}
+      A.setView('U');return best?[best.x+2,best.y+2]:[W/2,H/2]});
+    await look(pg,'U',3.4,f[0],f[1]);await snap(pg,'deep',true)});
   /* ---------- dock tools, sheet, dialogs ---------- */
   await run('dock',async pg=>{await scene(pg,{map:'M',seed:7,secs:20});const d=await pg.$('#dock');await wait(500);await d.screenshot({path:path.join(OUT,'dock_S.jpg'),type:'jpeg',quality:90});
     await pg.evaluate(()=>window.antsim.setView('U'));await wait(800);await d.screenshot({path:path.join(OUT,'dock_U.jpg'),type:'jpeg',quality:90});console.error('shot dock')});

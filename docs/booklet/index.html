@@ -21,11 +21,11 @@
   the game code (sw.js VERSION, src/config.js, src/sim/goals.js, src/ui/goals.js). Marker positions (data-at) come
   from shots/layout.json. Edit text outside those blocks only.
 -->
-<div class="screenbar"><span>Ant Colony Simulation · booklet for v<span class="ver">1.4.0</span></span><span><a href="Ant_Colony_Simulation_Booklet.pdf" download>Download PDF</a> <a class="alt" href="../../">Play</a></span></div>
+<div class="screenbar"><span>Ant Colony Simulation · booklet for v<span class="ver">1.5.0</span></span><span><a href="Ant_Colony_Simulation_Booklet.pdf" download>Download PDF</a> <a class="alt" href="../../">Play</a></span></div>
 
 <!-- ============ COVER ============ -->
 <section class="page cover" id="cover">
-  <div class="top"><span>INSTRUCTION BOOKLET</span><span>VER <span class="ver">1.4.0</span></span></div>
+  <div class="top"><span>INSTRUCTION BOOKLET</span><span>VER <span class="ver">1.5.0</span></span></div>
   <div class="hero"><img src="shots/cover.jpg" alt="Harvester ants on a food trail beside their nest">
     <div class="title"><div class="tagline">A living ant farm in your pocket</div>
       <div class="big">Ant</div><div class="big g">Colony</div><div class="sim">SIMULATION</div></div>
@@ -84,11 +84,11 @@
 
 <!-- ============ WHAT'S NEW ============ -->
 <section class="page" id="new" data-toc="What's New Since v1.2">
-  <header class="band berry"><div class="kick">For returning keepers</div><h1>What's New</h1><span class="tag">v1.2 → v<span class="ver">1.4.0</span></span></header>
+  <header class="band berry"><div class="kick">For returning keepers</div><h1>What's New</h1><span class="tag">v1.2 → v<span class="ver">1.5.0</span></span></header>
   <div class="body">
     <div class="cols">
       <div class="stack">
-        <div><h3>Goals, alerts &amp; a coach</h3><p>16 goals per colony behind a trophy button, alert banners for real trouble, and a three-step coach on first run. <span class="small">p. <span data-ref="goals"></span></span></p></div>
+        <div><h3>Goals, alerts &amp; a coach</h3><p>17 goals per colony behind a trophy button, alert banners for real trouble, and a three-step coach on first run. <span class="small">p. <span data-ref="goals"></span></span></p></div>
         <div><h3>A soundscape</h3><p>Living ambience for each biome, underground, rain and night. Sounds pan left and right. New Volume and Ambience sliders. <span class="small">p. <span data-ref="sound"></span></span></p></div>
         <div><h3>Predators</h3><p>Wolf spiders hunt lone foragers, antlion pits wait in the sand, webs snag the careless. A Predators switch turns them off. <span class="small">p. <span data-ref="pred"></span></span></p></div>
         <div><h3>Day, night &amp; weather</h3><p>The light follows the 4-minute day: dusk, dark nights, grey overcast and slanting rain. <span class="small">p. <span data-ref="year"></span></span></p></div>
@@ -99,7 +99,7 @@
         <div><h3>XL &amp; XXL maps</h3><p>Two new sizes, 192 and 256 cells wide, with colonies of 1,000 to 3,000 ants and a minimap. <span class="small">p. <span data-ref="big"></span></span></p></div>
         <div><h3>Generated worlds</h3><p>Every colony's surface is generated from its seed: logs, stones, pebbles, twigs, leaf litter, toadstools and grass that change with the seasons. <span class="small">p. <span data-ref="world"></span></span></p></div>
         <div><h3>Faster, smaller saves</h3><p>The simulation runs in its own thread, so drawing never waits. Saves are compressed (an XXL colony: 8.5 MB down to about 1.9 MB). <span class="small">p. <span data-ref="save"></span></span></p></div>
-        <div><h3>A speed pill</h3><p>Pause and every speed are one tap away at the bottom right of the glass.</p></div>
+        <div><h3>An underground world <span class="small">v1.5</span></h3><p>Buried stones, boulders, clay, root masses, grubs and fossils, generated for every colony and revealed as you dig. <span class="small">p. <span data-ref="deep"></span></span></p></div>
       </div>
     </div>
     <div class="hint"><span class="lab">FIXED IN THIS BOOKLET</span>The v1.2 booklet got a few things wrong. Chambers cap at 4 of each kind <i>in total</i>; heat spots last 60 <i>sim</i> seconds; egg to adult takes about a minute only in ideal conditions; the nuptial flight can happen in autumn; rivals raid only at 25% aggression or more; and the root and collapse rules are spelled out properly on page <span data-ref="soil"></span>.</div>
@@ -296,12 +296,12 @@
 
 <!-- ============ GOALS ============ -->
 <section class="page" id="goals" data-toc="Goals">
-  <header class="band gold"><div class="kick">Milestones</div><h1>Goals</h1><span class="tag">16 per colony</span></header>
+  <header class="band gold"><div class="kick">Milestones</div><h1>Goals</h1><span class="tag">17 per colony</span></header>
   <div class="body">
     <div class="side r" style="grid-template-columns:1fr 128px">
       <div class="stack">
-        <p>Every colony has the same 16 goals. They are reached on their own as the colony grows: you can only help. Each pops a gold card with a chime; tap it or the trophy for the list, with three to aim for <b>Up next</b>.</p>
-        <p class="small">Goals belong to the colony and save with it. Loading an old colony files what it already did, quietly.</p>
+        <p>Every colony has the same 17 goals, reached on their own as it grows: you can only help. Each pops a gold card with a chime; tap it or the trophy for the list, with three to aim for <b>Up next</b>.</p>
+        <p class="small">Goals belong to the colony and save with it.</p>
       </div>
       <div class="phone"><img src="shots/goals.jpg" alt="The Goals panel" style="aspect-ratio:390/300;object-fit:cover;object-position:50% 40%"></div>
     </div>
@@ -311,6 +311,7 @@
       <tr><td>Dig a new chamber</td><td>A crowded nest digs: as the colony grows, excavators carve a new room.</td></tr>
       <tr><td>Milk the aphids</td><td>Ants stroke aphids in the green pastures for honeydew.</td></tr>
       <tr><td>Carve a tunnel by hand</td><td>Underground, pick Carve and drag through 20 cells of soil.</td></tr>
+      <tr><td>Unearth a fossil</td><td>Fossils lie deep in the soil. Excavators dig towards one they glimpse; carve down to help.</td></tr>
       <tr><td>Fill the granary</td><td>Store food up to the granary’s limit. A bigger colony digs more granaries.</td></tr>
       <tr><td>Grow to 100 ants</td><td>A stocked granary keeps the queen laying.</td></tr>
       <tr><td>Swarm a beetle</td><td>Beetles wander in from the edges. Too tough for one ant, but not for a crowd.</td></tr>
@@ -528,28 +529,30 @@
   </div>
 </section>
 
-<!-- ============ UNDERGROUND WORLD (v1.5 placeholder) ============ -->
-<!-- UNDERGROUND WORLD: update this page when feat/underground (v1.5) merges.
-     Source of truth until then: handoff/v1.5_contract.md. Swap the "arriving" stamp for real rules and numbers
-     from src/world/ and src/sim/dig.js, and retake shots (tools/booklet/shots.js) to add an underground screenshot. -->
-<section class="page roomy" id="deep" data-toc="The Underground World">
-  <header class="band sky"><div class="kick">Coming up from below</div><h1>Underground World</h1><span class="tag">v1.5</span></header>
+<!-- ============ UNDERGROUND WORLD (v1.5) ============ -->
+<!-- Numbers from src/world/underground.js (UG, UGEN, UGS) and src/sim/dig.js. Picture: shots/deep.jpg (tools/booklet/shots.js) -->
+<section class="page" id="deep" data-toc="The Underground World">
+  <header class="band sky"><div class="kick">What lies beneath</div><h1>Underground World</h1><span class="tag">v1.5</span></header>
   <div class="body">
-    <div><span class="stamp">ARRIVING IN v1.5</span></div>
-    <p>The soil is getting deeper. The next release fills it with things your diggers will run into. Here is what's planned; this page will be updated with the details once it lands.</p>
-    <div class="wip">
-      <table class="tbl wrap">
-        <tr><th>Find</th><th>What it means for the colony</th></tr>
-        <tr><td>Buried stone</td><td>Can't be dug: tunnels route round it</td></tr>
-        <tr><td>Boulder</td><td>A big buried rock deeper down, also undiggable</td></tr>
-        <tr><td>Fossil</td><td>An ammonite, bones or a fossil leaf. Scenery, and a find when the ants dig next to it (with a goal and an inspector card)</td></tr>
-        <tr><td>Root mass</td><td>A tangle of thick roots: slow to dig, and it holds the ceiling up (no cave-ins nearby)</td></tr>
-        <tr><td>Grub</td><td>A beetle grub curled in the soil: meat for the diggers who reach it</td></tr>
-        <tr><td>Clay lens</td><td>Slow to dig, and it holds water, so puddles pool above it</td></tr>
-      </table>
+    <div class="side">
+      <div class="stack"><div class="phone crop2"><img src="shots/deep.jpg" alt="Tunnels winding past root masses, a buried stone and clay lenses"></div><div class="cap">Root masses (top), a buried stone and clay lenses</div></div>
+      <div class="stack">
+        <p>Every colony's soil is generated from its seed: wavy layers, stones, clay, roots under the surface trees, grubs and the odd fossil. Most of it stays hidden until a tunnel comes within <b>2 cells</b>. Before that, stones, clay and roots show only as a faint speckle; grubs and fossils give no hint.</p>
+        <table class="tbl wrap compact">
+          <tr><th>Find</th><th>What it does</th></tr>
+          <tr><td>Buried stone</td><td>Can't be dug: tunnels turn round it</td></tr>
+          <tr><td>Boulder</td><td>A big rock deep down, also undiggable</td></tr>
+          <tr><td>Root mass</td><td>Digs 2.6× slower; no cave-ins within 4 cells</td></tr>
+          <tr><td>Clay lens</td><td>Digs 2.2× slower; holds water, so puddles pool above it</td></tr>
+          <tr><td>Grub</td><td>Becomes 3 meat for the granary</td></tr>
+          <tr><td>Fossil</td><td>A find: a log entry, a card and the goal <i>Unearth a fossil</i></td></tr>
+        </table>
+      </div>
     </div>
-    <p>Also in v1.5: rival colonies rebalanced for the big XL and XXL maps.</p>
-    <div class="hint"><span class="lab">KEEPER'S HINT</span>Root masses will be a desert keeper's best friend: dig the big rooms next to them.</div>
+    <p>Excavators who glimpse a grub or fossil dig a spur (up to 4 cells) to reach it. No chamber starts where a fifth of its room is stone. Damp soil, deep down and beside clay, is darker and steadies ceilings.</p>
+    <p><b>By biome:</b> the desert has the most stone, hard caliche bands that dig slowly and dry sand that digs fast. The forest has the most clay and fossils. The jungle has damp humus, the most root masses and the most grubs.</p>
+    <p>Also in v1.5: on XL and XXL the rival keeps a food reserve, raids back and usually lasts into year 2.</p>
+    <div class="hint"><span class="lab">KEEPER'S HINT</span>In the desert, dig big rooms beside root masses: those ceilings can't fall. Tap a find to inspect it.</div>
   </div>
 </section>
 
@@ -620,7 +623,7 @@
         <h2>Strength &amp; morale</h2>
         <p>The rival colony has its own food, population and morale. Its <b>strength</b> (in Stats) is its population boosted by morale. Hungry, battered rivals lose heart and stop growing.</p>
         <h2>They raid you</h2>
-        <p>Only when <b>Rival aggression is 25% or more</b>, never in winter or rain, and only from a strong, confident rival. A raid column (up to a third of their colony) marches on your entrance (raid call + alert). Raiders try to carry off food from your granary. A plugged entrance keeps thieves out, and your soldiers rush to defend.</p>
+        <p>Only when <b>Rival aggression is 25% or more</b>, never in winter or rain, and only from a strong, confident rival. A raid column (up to a third of their colony) marches on your entrance (raid call + alert). Raiders try to carry off food from your granary. A plugged entrance keeps thieves out, and your soldiers rush to defend. On XL and XXL a column is at most a fifth of your colony, and likes to strike while your raiders are away.</p>
       </div>
       <div class="stack"><div class="phone crop2"><img src="shots/raid.jpg" alt="A fire ant raid column at the rival crater"></div><div class="cap">Fire ants at the rival's door</div></div>
     </div>
@@ -763,7 +766,7 @@
     <div class="role">Special Thanks</div><div class="who">Every forager who never came home</div>
     <div class="line"><img class="spr" src="sprites/fire_worker.png" alt=""><img class="spr" src="sprites/soldier.png" alt=""><img class="spr" src="sprites/queen.png" alt="" style="height:64px"><img class="spr" src="sprites/leafcutter_worker.png" alt=""><img class="spr" src="sprites/spider.png" alt=""></div>
     <div class="end">THANK YOU FOR PLAYING!</div>
-    <div class="fine">ANT COLONY SIMULATION · VERSION <span class="ver">1.4.0</span> · <span class="year">2026</span></div>
+    <div class="fine">ANT COLONY SIMULATION · VERSION <span class="ver">1.5.0</span> · <span class="year">2026</span></div>
   </div>
 </section>
 
