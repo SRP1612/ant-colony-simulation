@@ -1,9 +1,11 @@
-// Assembles assets.json (v4 / v1.3 contract) and runs strict art, proportion, palette, sound, and ambience QA checks.
+// Assembles assets.json (v5 / v1.4 contract) and runs strict art, proportion, derive,
+// palette, prop-variety, sound, and ambience QA checks.
 const fs = require('fs');
 const path = require('path');
 const { PALETTE, BIOMES, SOUNDS, AMBIENCE } = require('./palette_biomes_sounds');
 const { ITEM_SPRITES } = require('./sprites_items');
 const { ANT_SPRITES } = require('./sprites_ants');
+const { PROP_SPRITES } = require('./sprites_props');
 
 const root = path.resolve(__dirname, '..', '..');
 const outPath = path.join(root, 'assets.json');
@@ -14,7 +16,8 @@ const pack = {
   palette: PALETTE,
   sprites: {
     ...ANT_SPRITES,
-    ...ITEM_SPRITES
+    ...ITEM_SPRITES,
+    ...PROP_SPRITES
   },
   sounds: SOUNDS,
   biomes: BIOMES,
@@ -24,6 +27,39 @@ const pack = {
 // ---------------- Automated QA Checks ----------------
 const errors = [];
 const warnings = [];
+
+// 0. Resolve derived sprites (exact mirror of index.html loader) & measure bytes saved
+const resolvedSprites = {};
+let deriveSavedBytes = 0;
+console.log('=== DERIVED SPRITE AUDIT ===');
+for (const [key, def] of Object.entries(pack.sprites)) {
+  if (!def || typeof def !== 'object' || def.derive == null) {
+    resolvedSprites[key] = def;
+    continue;
+  }
+  const base = pack.sprites[def.derive];
+  if (!base || typeof base !== 'object' || base.derive != null) {
+    errors.push(`sprites.${key}: derive "${def.derive}" must name a non-derived sprite in this pack`);
+    continue;
+  }
+  const rm = def.remap && typeof def.remap === 'object' ? def.remap : {};
+  if (Object.keys(rm).some(k => [...k].length !== 1 || [...String(rm[k])].length !== 1)) {
+    errors.push(`sprites.${key}: remap keys and values must be single palette characters`);
+    continue;
+  }
+  const sw = rows => Array.isArray(rows) ? rows.map(r => [...String(r)].map(ch => rm[ch] ?? ch).join('')) : rows;
+  const out = { w: base.w, h: base.h };
+  for (const f of ['e', 'se', 'idle', 'idle_se', 'frames']) {
+    if (Array.isArray(base[f])) out[f] = base[f].map(sw);
+  }
+  const derivedBytes = JSON.stringify({ [key]: def }, null, 1).length;
+  const expandedBytes = JSON.stringify({ [key]: out }, null, 1).length;
+  const saved = expandedBytes - derivedBytes;
+  deriveSavedBytes += saved;
+  console.log(`${key.padEnd(20)} <- ${def.derive.padEnd(10)} | derived=${derivedBytes} B vs expanded=${expandedBytes} B (saved ${saved} B)`);
+  resolvedSprites[key] = out;
+}
+console.log(`Total bytes saved by derive: ${deriveSavedBytes} B (${(deriveSavedBytes / 1024).toFixed(2)} KB)\n`);
 
 // 1. Palette count & near-duplicate check
 const palKeys = Object.keys(PALETTE).filter(k => k !== '.');
@@ -46,7 +82,7 @@ for (let i = 0; i < palKeys.length; i++) {
   }
 }
 
-// 2. Check all 37 sprites, exact sizes, valid chars, idle poses, unused palette keys
+// 2. Check all 44 sprites, exact sizes, valid chars, idle poses, unused palette keys
 const EXPECTED = {
   worker: [18, 18, 1], callow: [18, 18, 1], soldier: [22, 22, 1], queen: [30, 30, 1],
   rival_worker: [18, 18, 1], rival_soldier: [22, 22, 1], beetle: [22, 22, 1],
@@ -58,7 +94,10 @@ const EXPECTED = {
   entrance: [18, 18], entrance_plugged: [18, 18], rival_entrance: [18, 18],
   aphid: [8, 6], honeydew: [6, 6], meat: [8, 8], leaf: [8, 6],
   fungus_garden: [8, 8], cactus_fruit: [8, 8], root: [6, 6],
-  antlion_pit: [18, 18], web: [18, 18]
+  antlion_pit: [18, 18], web: [18, 18],
+  // v1.4 terrain props (res 2)
+  log: [36, 18], stone: [18, 18], pebbles: [12, 12], twig: [24, 12],
+  leaf_litter: [18, 18], mushrooms: [12, 12], grass_tuft: [12, 12]
 };
 
 const NEED_IDLE = [
@@ -85,7 +124,7 @@ const enclosedHoles = f => {
 
 console.log('\n=== DIRECTIONAL SPRITE MASS, PROPORTION & IDLE AUDIT ===');
 for (const [k, [ew, eh, isDir]] of Object.entries(EXPECTED)) {
-  const sp = pack.sprites[k];
+  const sp = resolvedSprites[k];
   if (!sp) { errors.push(`Missing sprite: ${k}`); continue; }
   if (sp.w !== ew || sp.h !== eh) errors.push(`${k}: size ${sp.w}x${sp.h}, expected ${ew}x${eh}`);
   const fams = isDir ? [['e', sp.e], ['se', sp.se]] : [['frames', sp.frames]];
@@ -96,6 +135,9 @@ for (const [k, [ew, eh, isDir]] of Object.entries(EXPECTED)) {
     if (!Array.isArray(list) || !list.length) { errors.push(`${k}.${fam}: missing frames`); continue; }
     if ((fam === 'idle' || fam === 'idle_se') && list.length > 2) {
       errors.push(`${k}.${fam}: ${list.length} frames > max 2`);
+    }
+    if (fam === 'frames' && list.length > 4) {
+      errors.push(`${k}.frames: ${list.length} frames > max 4`);
     }
     list.forEach((fr, idx) => {
       if (fr.length !== eh) errors.push(`${k}.${fam}[${idx}]: ${fr.length} rows != ${eh}`);
@@ -115,16 +157,16 @@ for (const [k, [ew, eh, isDir]] of Object.entries(EXPECTED)) {
     const rOp = seo / eo, rBody = seb / eb;
     const hE = enclosedHoles(sp.e[0]), hSE = enclosedHoles(sp.se[0]);
     const idleTag = sp.idle ? `idle:${sp.idle.length}f/${sp.idle_se?.length || 0}f` : 'no-idle';
+    const derTag = pack.sprites[k].derive ? ` [derived<-${pack.sprites[k].derive}]` : '';
     console.log(
       `${k.padEnd(20)} op e=${String(eo).padStart(3)} se=${String(seo).padStart(3)} (${(rOp * 100).toFixed(0)}%) | ` +
       `body e=${String(eb).padStart(3)} se=${String(seb).padStart(3)} (${(rBody * 100).toFixed(0)}%) | ` +
-      `holes e:${hE.length ? hE.join(',') : '-'} se:${hSE.length ? hSE.join(',') : '-'} | ${idleTag}`
+      `holes e:${hE.length ? hE.join(',') : '-'} se:${hSE.length ? hSE.join(',') : '-'} | ${idleTag}${derTag}`
     );
     if (rOp < 0.85 || rOp > 1.18) warnings.push(`${k}: opaque mass ratio se/e = ${(rOp * 100).toFixed(1)}%`);
     if (rBody < 0.85 || rBody > 1.18) warnings.push(`${k}: body mass ratio se/e = ${(rBody * 100).toFixed(1)}%`);
     if (hE.length) warnings.push(`${k}.e[0] has enclosed holes: ${hE.join(',')}`);
     if (hSE.length) warnings.push(`${k}.se[0] has enclosed holes: ${hSE.join(',')}`);
-    // Verify idle frames are vertically symmetric (e) and diagonally symmetric (se)
     if (sp.idle) {
       sp.idle.forEach((fr, idx) => {
         for (let y = 0; y < eh; y++) {
@@ -151,23 +193,33 @@ for (const [k, [ew, eh, isDir]] of Object.entries(EXPECTED)) {
 const unused = palKeys.filter(k => !usedKeys.has(k));
 if (unused.length) warnings.push(`Unused palette keys: ${unused.join(', ')}`);
 
-// 4. Shared item silhouettes check + web transparency check
+// 4. Shared item & prop silhouettes check + prop variety check + web transparency check
 const silMap = {};
-for (const [k, sp] of Object.entries(ITEM_SPRITES)) {
+const allItemsAndProps = { ...ITEM_SPRITES, ...PROP_SPRITES };
+for (const k of Object.keys(allItemsAndProps)) {
+  const sp = resolvedSprites[k];
   const s = sp.frames[0].map(r => r.replace(/[^.]/g, '#')).join('/');
   (silMap[s] = silMap[s] || []).push(k);
 }
-console.log('\n=== ITEM SILHOUETTE & TRANSPARENCY AUDIT ===');
+console.log('\n=== ITEM & TERRAIN PROP SILHOUETTE AUDIT ===');
 let sharedCount = 0;
 for (const [s, ks] of Object.entries(silMap)) {
   const nonEnt = ks.filter(x => !x.includes('entrance'));
   if (nonEnt.length > 1) {
-    errors.push(`Shared item silhouette: ${nonEnt.join(', ')}`);
+    errors.push(`Shared item/prop silhouette: ${nonEnt.join(', ')}`);
     sharedCount++;
   }
 }
-if (!sharedCount) console.log('All non-entrance items have 100% unique silhouettes!');
-const webOp = opCount(ITEM_SPRITES.web.frames[0]);
+if (!sharedCount) console.log('All non-entrance items and props have 100% unique silhouettes!');
+
+for (const [k, sp] of Object.entries(PROP_SPRITES)) {
+  const frameSils = new Set(sp.frames.map(fr => fr.map(r => r.replace(/[.]/g, '.').replace(/[^.]/g, '#')).join('/')));
+  const coverages = sp.frames.map(fr => (100 * opCount(fr) / (sp.w * sp.h)).toFixed(0) + '%');
+  console.log(`prop ${k.padEnd(13)} ${sp.w}x${sp.h} | ${sp.frames.length} frames (${frameSils.size} unique silhouettes) | coverage: ${coverages.join(', ')}`);
+  if (frameSils.size !== sp.frames.length) warnings.push(`prop.${k}: duplicate silhouettes across frames`);
+}
+
+const webOp = opCount(resolvedSprites.web.frames[0]);
 const webPct = (100 * (1 - webOp / (18 * 18))).toFixed(1);
 console.log(`web transparency: ${webPct}% transparent (${webOp} / 324 strand pixels)`);
 if (webOp > 130) warnings.push(`web has too many opaque pixels (${webOp}/324); should be mostly transparent`);
@@ -246,5 +298,5 @@ console.log('\nErrors:', errors.length ? errors : 'none');
 console.log('Warnings:', warnings.length ? warnings : 'none');
 
 fs.writeFileSync(outPath, JSON.stringify(pack, null, 1) + '\n', 'utf8');
-console.log(`\nWrote ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
+console.log(`\nWrote ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB, ${Object.keys(pack.sprites).length} sprites)`);
 if (errors.length) process.exit(1);

@@ -94,3 +94,75 @@ Every bed uses 2–3 quiet looping layers (per-layer vol `0.018–0.095`, well b
   - `PROBLEMS: none`
 - Updated `tools/gemini/render_sheet.js` to render both the full 37-sprite + idle sheet (`tools/gemini/sheet_check.png`) and a v4 focus sheet with a 1:1 phone-size readability strip (`tools/gemini/sheet_v4_focus.png`).
 
+---
+
+# Art & Sound Pack v5 Notes (v1.4 Features — `feat/art-v5`)
+
+## 1. Palette Refinement (64 / 64 colors, zero near-duplicates, zero unused)
+- Merged the redundant callow-only amber `C` (`#d69642`) into harvester sheen `h` (`#d49452`, previously our #2 closest pair at RGB distance 16.2).
+- Used the freed 64th slot for a true **translucent soft contact shadow** `:` (`#0a060252`, ~32% opacity — matching the engine's own `rgba(10,6,2,.32)` surface ant drop shadow). This allows every terrain prop to cast a subtle lower-right shadow that adapts automatically to green forest moss, warm forest litter, pale desert sand, and dark wet jungle humus without muddy opaque shadow edges.
+- All 3 biome colour tables (`forest`, `desert`, `jungle`) remain well-balanced from v4 and were kept unchanged so all 44 sprites maintain consistent contrast across views and day/night lighting.
+
+## 2. New Terrain Props (7 Added -> 44 Total, `res: 2`, 4 Variety Frames Each)
+Created `tools/gemini/sprites_props.js` containing 7 top-down terrain props with top-left lighting, soft lower-right `:` contact shadows, and **4 distinct silhouettes/variants per prop** (28 unique prop frames total). Every prop was checked at both zoomed (4×–6×) and 1:1 phone scale (2 screen px/art px) on forest moss/litter, desert sand, and dark jungle humus alongside ants and food items so none read as food or ants:
+- **`log` (36×18, 4 frames)**: Fallen bark-covered branch-logs with cylindrical top-left lighting, lengthwise bark grain, pale cut/snapped wood ends, and 2-px lower-right `:` shadows:
+  - `f0`: Straight tapered mossy forest log with pale snapped right end.
+  - `f1`: Curved knotty log with stubby snapped upper-left side branch.
+  - `f2`: Gently angled hollow-ended mossy log with pale shelf lichen fleck.
+  - `f3`: Weathered grey-brown Y-split deadwood snag with tapered splintered tips.
+- **`stone` (18×18, 4 frames)**: Flat-topped stones seen from above with beveled sunlit top-left edges, subtle hairline fractures, and 2-px `:` shadows (solid faceted plateaus so they never read like `rival_entrance` craters):
+  - `f0`: Faceted irregular cool river stone.
+  - `f1`: Angular flat-topped desert/fieldstone slate slab with stepped ledge and diagonal crack.
+  - `f2`: Broad mossy woodland fieldstone with nestled moss patch.
+  - `f3`: Paired flat stepping-stones (warm taupe slab + overlapping smaller cool slate cobble).
+- **`pebbles` (12×12, 4 frames)**: Airy scatters of 3–4 small smooth pebbles (cool grey + warm fieldstone) with open ground showing between stones and 1-px `:` contact shadows (never lumped like `dirt` or tiny single-px specks like `waste`).
+- **`twig` (24×12, 4 frames)**: Slender 2–3 px forked woodland twigs with pale snapped wood tips and delicate 1-px `:` shadows (`f0` arched Y-fork, `f1` diagonal snapped spur, `f2` weathered straight stick with side-spurs, `f3` sweeping curved fork).
+- **`leaf_litter` (18×18, 4 frames)**: Dry, flat, veined fallen autumn leaves strictly in muted dry russet (`u`/`U`/`v`), dried brown (`D`/`s`/`S`), and papery tan (`P`/`p`/`Q`) — **zero bright green/red/yellow** so they never read as carried `leaf`, `berry`, or `seed`:
+  - `f0`: Pointed russet beech leaf + smaller papery ochre leaf.
+  - `f1`: Broad lobed dry oak leaf lying diagonally.
+  - `f2`: Pair of separated dry chestnut and parchment leaves.
+  - `f3`: Pointed tattered mahogany-russet leaf + tiny dry shard.
+- **`mushrooms` (12×12, 4 frames)**: Small woodland toadstool clusters in slight 3/4 top-down view (domed earthy caps, shaded gill undersides, tiny pale cream stems, `:` shadow) — distinct from crimson `berry`, yellow `seed`, white `egg`, and fuzzy green `fungus`:
+  - `f0`: Warm fawn-ochre trio.
+  - `f1`: Pale cream-taupe woodland bonnet trio.
+  - `f2`: Speckled terracotta-fawn parasol pair.
+  - `f3`: Staggered ochre-parchment button trio.
+- **`grass_tuft` (12×12, 4 frames)**: Open, radiating tufts of thin 1-px curved blades fanning from a tight shaded root (zero overlap with the solid green carried `leaf` silhouette):
+  - `f0`: Classic 5-blade lush forest grass tuft.
+  - `f1`: Wide low-splayed 6-blade deep emerald-teal woodland sedge.
+  - `f2`: Mixed olive-green tuft with sun-dried tips (bridges forest/autumn/desert).
+  - `f3`: Windswept sun-dried desert & autumn scrub bunchgrass.
+
+## 3. Derived Sprites Audit (`{"derive": base, "remap": {...}}`)
+Audited every same-size sprite pair across the pack:
+- **Converted to `derive` (2 sprites, saving 6,115 bytes / 5.97 KB)**:
+  - **`callow` <- `worker`**: `{"derive": "worker", "remap": {"k": "d", "d": "c", "b": "h", "a": "L", "h": "e"}}` — **5,716 bytes saved** (122 B vs 5,838 B expanded). Exact same 18×18 minor worker shape and gait; warm brown outline/legs read slightly crisper on desert sand while preserving the pale translucent amber look.
+  - **`rival_entrance` <- `entrance`**: `{"derive": "entrance", "remap": {"l": "6", "t": "6", "S": "O", "s": "o", "D": "N", "K": "N"}}` — **399 bytes saved** (145 B vs 544 B expanded). Exact same 18×18 crater geometry in cool stone-ash grey (`6`/`O`/`o`/`N`), popping cleanly on leaf litter and dark humus.
+- **Kept as full drawings (deliberately different silhouettes or two-tone anatomy)**:
+  - `rival_worker` & `rival_soldier`: distinct angular/shield heads, pincers, and tapered gasters (per brief).
+  - `leafcutter_worker`, `leafcutter_soldier`, `leafcutter_queen`: bilobed heart-shaped heads, visible pronotal/thorax spines (`v`), and longer legs.
+  - `fire_worker`, `fire_soldier`, `fire_queen`: two-tone body (vivid copper-red head/thorax paired with a dark soot-brown gaster; cannot be expressed as a single-table character remap of uniform-colour base sprites) plus 2-node worker/soldier waists.
+  - `entrance_plugged`: replaces the dark burrow shaft with a raised sunlit soil plug dome.
+
+## 4. World Generation Placement Suggestions (for Phase 2 `feat/worldgen`)
+Suggested density, clustering, frame-bias, and seasonal rules per prop (assuming surface coordinates with clear buffer rings around nest entrances and antlion pits; remember props draw *under* ants and **avoid idle-animating props** by picking a fixed frame index per prop instance rather than letting `SpriteManager.draw` cycle frames when `frame === 0`, e.g., pass `frame + 1` or explicit non-cycling prop rendering!):
+> **Engine note for Phase 2**: In `SpriteManager.draw` (`index.html` line 920), `if (dir < 0 && !frame && sp.frames.length > 1)` auto-animates whenever `frame` is falsy (`0`). When drawing terrain props, either render the chosen frame directly (or pass `frame = prop.variant + 1` / handle `frame != null`) so frame-0 props stay static instead of cycling through all 4 variants!
+
+| Prop | Forest | Desert | Jungle | Clustering & Placement | Seasons & Frame Bias |
+|---|---|---|---|---|---|
+| **`log`** (obstacle, 6×3 cells) | Medium (1–3 on S/M, 4–8 on L/XL/XXL) | None (or 1 rare `f3` weathered snag on dry edge) | High (3–10, lush mossy understory) | Solitary or loose pairs spaced ≥12 cells apart; never block entrance radius (~8 cells). Ants pathfind around it. Great anchor for nearby `mushrooms` & `leaf_litter`. | All seasons. Forest/jungle: `f0–f2` (mossy); rare dry patch: `f3`. |
+| **`stone`** (obstacle/scenery, 3×3 cells) | Low–Medium | High (primary landmark) | Low (mostly `f2` mossy) | Small rocky outcrops of 1–3 stones (5–8 cells apart) ringed by `pebbles`. Avoid overlapping entrances. | All seasons. Desert: prefer `f1`, `f3`, `f0` (skip mossy `f2`). Forest/jungle: all 4, bias `f2` in damp areas. |
+| **`pebbles`** (scenery, 2×2 cells) | Low–Medium | High | Low | Cluster 2–4 patches within 3–6 cells of `stone`s, dry washes, and nest rims; occasional lone scatter on litter/sand. | All seasons; all 4 frames uniformly. |
+| **`twig`** (scenery, 4×2 cells) | Medium–High | Rare (0–2) | Medium | Scatter loosely on litter patches and near `log`s (1–2 twigs near each fallen log); avoid tight stacking. | All seasons, slight boost in autumn/winter after windstorms; all 4 frames uniformly. |
+| **`leaf_litter`** (scenery, 3×3 cells) | High | None | Medium–High | Drift in organic clusters of 2–5 patches along moss/litter transitions and tucked beside `log`s and `stone`s. | Present year-round in forest/jungle; **2×–2.5× denser in autumn** (can fade/thin slightly in spring). All 4 frames uniformly. |
+| **`mushrooms`** (scenery, 2×2 cells) | Low (bursts after rain) | None | Medium (bursts after rain) | Tight damp clusters of 1–3 right beside `log`s (`2–4` cells from a log edge) and on deep moss/humus patches. | **Sprout after rain events** in spring/summer/autumn; wither/despawn during dry summer heat or winter frost. All 4 frames uniformly. |
+| **`grass_tuft`** (scenery, 2×2 cells) | Medium–High | Low–Medium (dry scrub only) | Medium | Loose clumps of 2–4 tufts on moss edges, around `stone`s, and bordering open sand/litter clearings. | Forest/jungle spring–summer: `f0`, `f1` (lush); forest autumn: `f2`, `f3`; **desert: `f3` (dry bunchgrass) with occasional `f2` on olive scrub tiles**. |
+
+## 5. Verification
+- `node tools/gemini/build_pack.js` rebuilt `assets.json` (168.7 KiB, 64/64 palette colors, 44 sprites — 2 derived saving 6,115 B — 34/34 sounds, 6/6 ambience beds, 0 errors).
+- Extended `tools/gemini/render_sheet.js` to resolve derived sprites and output `tools/gemini/sheet_v5_props.png` (zoomed 4×–6× all-frame & all-biome grid + 1:1 phone-scale biome dioramas alongside reference ants & food + derived sprite comparison).
+- `node validate_pack.js ..\..\assets.json` (from `tools/test`):
+  - `STATUS: Pack loaded: 44 sprites, 34 of 34 sounds, 3 biomes.`
+  - `PROBLEMS: none`
+
+
