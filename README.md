@@ -1,6 +1,6 @@
 # Ant Colony Simulation
 
-A living ant farm for the phone browser: one HTML file, a canvas, no build step.
+A living ant farm for the phone browser: a canvas, plain ES modules, no build step to run it.
 
 **Play it:** https://srp1612.github.io/ant-colony-simulation/ (on a phone, use Share → Add to Home Screen to install it; it then works offline). Every push to `main` redeploys the site, so merge only tested work.
 
@@ -14,13 +14,49 @@ A living ant farm for the phone browser: one HTML file, a canvas, no build step.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole game. Contains the Gemini brief (`<script id="brief">`), which the in-game **Copy brief for Gemini** button copies |
+| `index.html` | The page: HTML, CSS and the Gemini brief (`<script id="brief">`, which the in-game **Copy brief for Gemini** button copies). It loads `src/main.js` as a module |
+| `src/` | The game code as ES modules, served as-is (GitHub Pages runs it with no build) |
+| `src/sim/`, `src/world/`, `src/util/`, `src/config.js` | The simulation. It never touches the page (no document, canvas or audio): it runs in Node and, later, in a Web Worker. `sim/state.js` holds all world state in one object, `sim`; `sim/hooks.js` is how the sim tells the page about toasts, sounds and repaints; `sim/index.js` is the headless entry |
+| `src/render/`, `src/ui/`, `src/audio.js`, `src/view.js`, `src/main.js` | The page: drawing, controls, sound. `view.js` holds the UI state (`page`); `main.js` wires it all up and runs the frame loop |
 | `assets.json` | The current art and sound pack (Gemini's), loaded on first run |
-| `manifest.json`, `icon.svg`, `sw.js` | Home-screen install and offline play. Bump `VERSION` in `sw.js` on every release |
+| `manifest.json`, `icon.svg`, `sw.js` | Home-screen install and offline play. Bump `VERSION` in `sw.js` on every release; `tools/build.js` keeps its file list current |
+| `dist/Ant_Colony_Simulation.html` | The whole game in one file that works offline from `file://` (built, see below) |
+| `handoff/` | Briefs and contracts (`v1.4_contract.md`), and `perf_baseline.md` |
 | `handoff/brief_v3.txt` | Source of the current brief. After editing it, run `node tools/splice_brief.js .` to copy it into `index.html` |
 | `original/` | The published v1.0 files, untouched, for comparison |
-| `tools/test/` | Headless Chrome tests (`npm i` there once, then `node run.js ..\..` from that folder) |
-| `tools/artcheck/`, `tools/soundcheck/` | Pack validators: `node check.js ..\..\assets.json --draw` |
+| `tools/build.js` | Builds `dist/` and updates the file list in `sw.js` |
+| `tools/test/` | Tests (headless Chrome and plain Node) |
+| `tools/artcheck/`, `tools/soundcheck/` | Pack validators: `node artcheck/check.js ..\assets.json --draw`, `node soundcheck/check.js ..` (from `tools/`) |
+
+## Running it locally
+
+Modules don't load from `file://`, so serve the folder over http, for example `npx http-server .` or `python -m http.server`, and open `http://localhost:8080/` (or 8000). For a single file that does open from `file://`, build `dist/`.
+
+## Building the single file
+
+```
+cd tools
+npm install          # once: esbuild, used only by the build
+node build.js        # writes dist/Ant_Colony_Simulation.html and the file list in sw.js
+```
+
+The game itself has no dependencies; esbuild only bundles `src/` into the dist file.
+
+## Tests
+
+From `tools/test` (run `npm install` there once; the tests drive the installed Chrome through puppeteer-core):
+
+| Command | What it checks |
+|---|---|
+| `node run.js ..\.. quick` | The quick suite (a few minutes): sim health, predators, save/load, goals, sound, 3 golden runs, screenshots. Writes JSON to stdout |
+| `node run.js ..\..` | The full suite, including all 9 golden runs |
+| `node validate_pack.js ..\..\assets.json` | The asset pack loads in the game: `PROBLEMS: none` |
+| `node golden.js ..\..` | Golden runs only: 3 seeds × 3 species/biomes, 10,800 ticks each, the snapshot hashed and compared with `golden.json`. `--record` re-records them (only for a deliberate change to the simulation) |
+| `node node_sim.js ..\..` | The same golden runs in plain Node: proves the sim imports with no page and matches the browser exactly |
+| `node ui_check.js ..\..` | Phone-size (390×844 @2x) smoke test: both views draw, speed/pause/tool/stats work. `--dist` runs it on the dist file over `file://` with the network off |
+| `node perf_sim.js ..\..`, `node perf_render.js ..\..` | Performance measurements behind `handoff/perf_baseline.md` (not pass/fail) |
+
+The simulation is deterministic: a seed (saved with the colony) replays the same colony on any engine. It uses its own seeded RNG (`src/util/rng.js`) and engine-independent sin/cos/atan2/exp (`src/util/math.js`); `Math.random` and `Math` trig are only for sound and cosmetic rendering. Any intended change to the simulation changes the golden hashes; re-record them in the same commit and say why.
 
 ## The art and sound loop
 
@@ -31,6 +67,6 @@ A living ant farm for the phone browser: one HTML file, a canvas, no build step.
 
 ## Releasing
 
-GitHub Pages serves `main` as-is. For a release: merge, run the tests, bump `VERSION` in `sw.js` (so installed copies update), rebuild `dist/Ant_Colony_Simulation.html` for anyone who wants a single offline file, then push.
+GitHub Pages serves `main` as-is. For a release: merge, run the tests, bump `VERSION` in `sw.js` (so installed copies update), rebuild `dist/Ant_Colony_Simulation.html` (`node tools/build.js`) for anyone who wants a single offline file, then push.
 
 See `REVIEW.md` for the v1.1 review and the roadmap.

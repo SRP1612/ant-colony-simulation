@@ -75,7 +75,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   // 3. save/load round trip
   await run('saveload',pg=>pg.evaluate(async()=>{const A=window.antsim;A.setSpeed(0);A.S.predators=true;for(let i=0;i<1800*3;i++)A.tick(1/30);
     A.spawnSpider();A.placePit();A.placePit();A.spinWeb(A.state.W*.2,A.state.H*.3);for(let i=0;i<30;i++)A.tick(1/30);
-    const pr=()=>({sp:A.pred.spiders.map(o=>[o.x.toFixed(2),o.y.toFixed(2),o.st,Math.round(o.hp)].join()),pits:A.pred.pits.map(p=>[p.x,p.y,p.caught].join()),webs:A.pred.webs.length,taken:A.state.col.spiderKills});
+    const pr=()=>({sp:A.pred.spiders.map(o=>[o.x.toFixed(2),o.y.toFixed(2),o.st,Math.round(o.hp)].join()),pits:A.pred.pits.map(p=>[p.x,p.y,p.caught].join()),webs:A.pred.webs.length,taken:A.state.col.spiderKills,rng:A.snapshot().rng.join('.'),seed:A.state.col.seed});   // v1.4: the RNG carries on where it was saved
     const before=JSON.stringify({n:A.state.ants.length,f:Math.round(A.state.col.food),t:Math.round(A.state.simT),ch:A.state.CH.length,b:A.state.brood.length,...pr()});
     await A.saveSlot(1);A.init('drought',{species:'fire',biome:'desert'});await A.loadSlot(1);
     const after=JSON.stringify({n:A.state.ants.length,f:Math.round(A.state.col.food),t:Math.round(A.state.simT),ch:A.state.CH.length,b:A.state.brood.length,...pr()});
@@ -135,6 +135,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     let nan=0;for(const a of A.state.ants)if(!Number.isFinite(a.x)||!Number.isFinite(a.y))nan++;r.nanAnts=nan;
     r.ok=r.state==='running'&&r.mutedState==='suspended'&&r.unmutedState==='running'&&maxV<=AM.MAXV+12&&Math.max(...nodes)<=160&&nodes[nodes.length-1]<=Math.max(...nodes.slice(0,10))+40&&clipN===0;
     return r}));
+
+  // 3e. v1.4 golden run: fixed seeds must give byte-identical snapshots (see golden.js; the hashes are in golden.json)
+  const G=require('./golden.js');
+  for(const c of quick?G.CASES.slice(0,3):G.CASES)await run('golden_'+c.name,async pg=>{const r=await G.runInPage(pg,c);return{...r,...G.compare(c.name,r.hash)}});
 
   // 4. screenshot both views
   await run('shots',async pg=>{const A='window.antsim';await pg.evaluate(()=>{for(let i=0;i<1800*2;i++)window.antsim.tick(1/30)});await new Promise(r=>setTimeout(r,800));

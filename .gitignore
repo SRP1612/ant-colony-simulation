@@ -2,6 +2,7 @@ node_modules/
 tools/test/*.png
 tools/test/*.json
 !tools/test/package.json
+!tools/test/golden.json
 tools/test/pack_shots/
 tools/gemini/ingame_shots/
 tools/test/*.txt

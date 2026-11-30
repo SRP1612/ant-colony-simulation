@@ -4,7 +4,7 @@
 const http=require('http'),fs=require('fs'),path=require('path'),puppeteer=require('puppeteer-core');
 const root=path.resolve(__dirname,'..','..'),packFile=path.resolve(process.argv[2]||path.join(root,'assets.json')),outDir=path.resolve(process.argv[3]||path.join(__dirname,'pack_shots'));
 const CHROME=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
-const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]),f=path.join(root,p==='/'?'index.html':p);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200);r.end(b)})});
+const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]),f=path.join(root,p==='/'?'index.html':p);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream'});r.end(b)})});
 (async()=>{
   let pack;try{pack=JSON.parse(fs.readFileSync(packFile,'utf8'))}catch(e){console.log('NOT VALID JSON: '+e.message);process.exit(2)}
   fs.mkdirSync(outDir,{recursive:true});await new Promise(r=>srv.listen(0,r));
