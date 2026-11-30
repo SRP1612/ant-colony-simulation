@@ -53,6 +53,35 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     let err=null;try{for(let i=0;i<600;i++)A.tick(1/30)}catch(e){err=e.message}
     return{refused,err,sameColony:A.state.W===W0,ants:[n0,A.state.ants.length]}}));
 
+  // 3d. soundscape: unlock audio, flip views, mute/unmute, run a fight-heavy colony at 16x; voices bounded, no ambience leaks, no clipping
+  await run('sound',pg=>pg.evaluate(async()=>{const A=window.antsim,AM=A.audio,sl=ms=>new Promise(r=>setTimeout(r,ms)),r={};
+    /* offline: each bed (pack or built-in) at full level, plus a few of its chirps, before the master chain */
+    r.beds={};for(const k of AM.AMB_KEYS){const def=AM._bedDef(k);if(!def)continue;const keep={ctx:AM.ctx,_amb:AM._amb,_ambNoise:AM._ambNoise,_beds:AM._beds};
+      const off=new OfflineAudioContext(2,44100*4,44100);AM.ctx=off;AM._beds=[];AM._amb=off.createGain();AM._amb.connect(off.destination);
+      const nb=off.createBuffer(1,44100*4,44100),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AM._ambNoise=nb;AM.noiseBuf=AM.noiseBuf||nb;
+      let b;try{b=AM._bedBuild(k,def);b.gain.gain.value=1;def.chirps.forEach((ch,i)=>{for(const L of ch.recipe)for(let q=0;q<L.repeat;q++)AM._voice(L,.5+i*.6+L.delay+q*(L.dur+L.gap),1,1,b.gain,.5)})}finally{Object.assign(AM,keep)}
+      const buf=await off.startRendering();let pk=0,ss=0;const ch0=buf.getChannelData(0);for(let i=0;i<ch0.length;i++){const v=Math.abs(ch0[i]);if(v>pk)pk=v;ss+=v*v}
+      AM.voices=Math.max(0,AM.voices);r.beds[k]={peak:+pk.toFixed(3),rms:+Math.sqrt(ss/ch0.length).toFixed(4)}}
+    AM.voices=0;
+    A.S.aggr=100;A.S.map='M';A.init('turf',{species:'fire',biome:'jungle'});A.setSpeed(0);for(let i=0;i<1800*4;i++)A.tick(1/30);
+    if(!A.S.sound)document.getElementById('sndToggle').click();AM.unlock();await sl(600);r.state=AM.ctx&&AM.ctx.state;
+    const an=AM.ctx.createAnalyser();an.fftSize=2048;AM.master.connect(an);const td=new Float32Array(an.fftSize);let peak=0,clipN=0;
+    const meter=()=>{an.getFloatTimeDomainData(td);for(const v of td){const a=Math.abs(v);if(a>peak)peak=a;if(a>=.99)clipN++}};
+    /* beds alone (paused sim): surface, then underground */
+    await sl(2500);peak=0;for(let i=0;i<20;i++){meter();await sl(50)}r.bedPeakS=+peak.toFixed(3);r.nodesS=AM.ambNodes();
+    A.setView('U');await sl(2500);peak=0;for(let i=0;i<20;i++){meter();await sl(50)}r.bedPeakU=+peak.toFixed(3);r.nodesU=AM.ambNodes();r.bedsU=AM._beds.map(b=>b.key+(b.dying?'(dying)':''));
+    /* mute suspends the context; unmute resumes */
+    document.getElementById('sndToggle').click();await sl(700);r.mutedState=AM.ctx.state;document.getElementById('sndToggle').click();await sl(500);r.unmutedState=AM.ctx.state;
+    /* fight-heavy 16x run with view flips and a rainburst */
+    const c0=AM.counts.fightStart||0,a0=AM.counts.alarm||0;A.setSpeed(16);let maxV=0;const nodes=[];peak=0;clipN=0;
+    for(let s=0;s<30;s++){for(let i=0;i<10;i++){meter();maxV=Math.max(maxV,AM.voices);await sl(100)}nodes.push(AM.ambNodes());
+      if(s%5===2)A.setView(s%10===2?'S':'U');if(s===8)document.getElementById('tRain').click();if(s%7===3)A.launchRaid&&A.launchRaid()}
+    A.setSpeed(0);r.fightPeak=+peak.toFixed(3);r.clipSamples=clipN;r.maxVoices=maxV;r.voiceCap=AM.MAXV;r.nodes=nodes;
+    r.fightStarts=(AM.counts.fightStart||0)-c0;r.alarmsFromFights=(AM.counts.alarm||0)-a0;r.victories=AM.counts.victory||0;r.ambVol=AM.ambVol;r.vol=AM.vol;
+    let nan=0;for(const a of A.state.ants)if(!Number.isFinite(a.x)||!Number.isFinite(a.y))nan++;r.nanAnts=nan;
+    r.ok=r.state==='running'&&r.mutedState==='suspended'&&r.unmutedState==='running'&&maxV<=AM.MAXV+12&&Math.max(...nodes)<=160&&nodes[nodes.length-1]<=Math.max(...nodes.slice(0,10))+40&&clipN===0;
+    return r}));
+
   // 4. screenshot both views
   await run('shots',async pg=>{const A='window.antsim';await pg.evaluate(()=>{for(let i=0;i<1800*2;i++)window.antsim.tick(1/30)});await new Promise(r=>setTimeout(r,800));
     await pg.screenshot({path:path.join(__dirname,'shot_surface.png')});await pg.evaluate(()=>window.antsim.setView('U'));await new Promise(r=>setTimeout(r,1200));

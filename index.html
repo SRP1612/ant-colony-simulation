@@ -219,6 +219,9 @@ body.photo #stage{border-bottom:0}
       <canvas id="preview" aria-label="Preview of every sprite on moss and in a tunnel"></canvas>
       <div class="row2"><button id="copyBrief" class="primary">Copy brief for Gemini</button><button id="openPack">Paste asset pack</button></div>
       <div class="row"><select id="sndSel" aria-label="Sound event"></select><button id="sndPlay">Play</button><button id="sndToggle" aria-pressed="true">Sound on</button></div>
+      <!-- soundscape: volume sliders -->
+      <label class="sl"><span>Volume <b id="vVol"></b></span><input id="sVol" type="range" min="0" max="100"></label>
+      <label class="sl"><span>Ambience <b id="vAmb"></b></span><input id="sAmb" type="range" min="0" max="100"></label>
       <button id="packReset" class="full">Back to placeholders</button>
       <h2 class="sub">Display &amp; feel</h2>
       <div class="row3"><button id="hapticBtn" aria-pressed="true">Haptics on</button><button id="photoBtn2">Photo mode</button><button id="snapBtn">Snapshot</button></div>
@@ -478,14 +481,16 @@ const AudioManager={
     try{
       if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();
         /* master chain: near bus + muffled far bus -> highpass -> limiter -> volume */
-        this.master=c.createGain();this.master.gain.value=this.vol;
+        this.master=c.createGain();this.master.gain.value=0;   // fades in (soundscape: no click on first unlock)
         const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.15;
         const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;
         this.bus=c.createGain();this.bus.connect(hp);
         const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;this.far=c.createGain();this.far.gain.value=.4;this.far.connect(lp);lp.connect(hp);
         hp.connect(lim);lim.connect(this.master);this.master.connect(c.destination);
-        const n=c.createBuffer(1,c.sampleRate,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noiseBuf=n}
-      if(this.ctx.state==='suspended')this.ctx.resume();this._decode();
+        const n=c.createBuffer(1,c.sampleRate,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noiseBuf=n;
+        this._ambInit(hp)}
+      if(this.muted){this.mute(true);return}   // e.g. the pack's Play button while sound is off: build the graph but stay silent
+      this._wake();this._decode();
     }catch(e){}
   },
   async _decode(){
@@ -551,31 +556,146 @@ const AudioManager={
     if(this.muted||!this.ctx||this.ctx.state!=='running')return;
     const now=performance.now();if(!o.force&&now-(this.last[name]||0)<(this.CD[name]||40))return;
     const ui=this.UI[name]||o.force;if(!ui&&this.voices>=this.MAXV)return;   // voice cap: busy moments drop ambient chatter, never player actions
-    this.last[name]=now;
     try{
       let L0=o.L||this.LAYER[name],v;try{v=view}catch(e){v=null}
+      /* soundscape: {x,y,L} in world cells -> stereo pan by screen x, gentle fade with distance from the view */
+      let pan=null,pg=1;
+      if(!ui&&L0&&Number.isFinite(o.x)&&Number.isFinite(o.y)){const p=this._pos(o.x,o.y,L0);if(p){if(p.far&&this.FAR_SKIP[name])return;pan=p.pan;pg=p.g}}
+      this.last[name]=now;
       const dst=!ui&&L0&&v&&L0!==v?this.far:this.bus;
       /* tiny per-play variation so frequent sounds don't machine-gun; ambient events start a few ms apart so peaks don't stack */
-      const pv=ui?1:1+(Math.random()-.5)*.12,vv=ui?1:.82+Math.random()*.18,t0=this.ctx.currentTime+.01+(ui?0:Math.random()*.015);
-      const s=this.synth[name];
-      if(s){for(const L of s)for(let r=0;r<L.repeat;r++)this._voice(L,t0+L.delay+r*(L.dur+L.gap),pv,vv,dst);return}
-      const b=this.buf[name];if(b){const src=this.ctx.createBufferSource();src.buffer=b;src.playbackRate.value=pv;const g=this.ctx.createGain();g.gain.value=vv;src.connect(g);g.connect(dst);this._track(src,[g]);src.start(t0)}
+      const pv=ui?1:1+(Math.random()-.5)*.12,vv=(ui?1:.82+Math.random()*.18)*pg*(o.gain||1),t0=this.ctx.currentTime+.01+(ui?0:Math.random()*.015)+(+o.delay||0);
+      const sn=!this.has(name)&&o.alt&&this.has(o.alt)?o.alt:name;   // o.alt: an older event to use when the pack has no recipe for this one
+      const s=this.synth[sn];
+      if(s){for(const L of s)for(let r=0;r<L.repeat;r++)this._voice(L,t0+L.delay+r*(L.dur+L.gap),pv,vv,dst,pan);return}
+      const b=this.buf[sn];if(b){const src=this.ctx.createBufferSource();src.buffer=b;src.playbackRate.value=pv;const g=this.ctx.createGain();g.gain.value=vv;src.connect(g);const nodes=[g];
+        if(pan!=null&&this.ctx.createStereoPanner){const sp=this.ctx.createStereoPanner();sp.pan.value=pan;g.connect(sp);sp.connect(dst);nodes.push(sp)}else g.connect(dst);
+        this._track(src,nodes);src.start(t0)}
     }catch(e){}
   },
   _track(src,nodes){this.voices++;src.onended=()=>{this.voices=Math.max(0,this.voices-1);try{src.disconnect();for(const n of nodes)n.disconnect()}catch(e){}}},
-  _voice(L,t,pv=1,vv=1,dst=this.bus){
+  _voice(L,t,pv=1,vv=1,dst=this.bus,pan=null){
     const c=this.ctx;let src,node;const nodes=[];
     if(L.wave==='noise'){src=c.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=L.q;f.frequency.setValueAtTime(L.freq*pv,t);if(L.freqEnd)f.frequency.exponentialRampToValueAtTime(L.freqEnd*pv,t+L.dur);src.connect(f);node=f;nodes.push(f)}
     else{src=c.createOscillator();src.type=L.wave;src.frequency.setValueAtTime(L.freq*pv,t);if(L.freqEnd)src.frequency.exponentialRampToValueAtTime(L.freqEnd*pv,t+L.dur);node=src}
     if(L.lowpass){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=L.lowpass;node.connect(lp);node=lp;nodes.push(lp)}
     const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(Math.max(.0002,L.vol*vv),t+L.attack);g.gain.exponentialRampToValueAtTime(.0001,t+L.dur);nodes.push(g);
-    node.connect(g);g.connect(dst);this._track(src,nodes);
+    node.connect(g);
+    if(pan!=null&&c.createStereoPanner){const sp=c.createStereoPanner();sp.pan.value=pan;g.connect(sp);sp.connect(dst);nodes.push(sp)}else g.connect(dst);
+    this._track(src,nodes);
     if(L.wave==='noise')src.start(t,Math.random()*.9);else src.start(t);   // random offset: every noise grain is different
     src.stop(t+L.dur+.05);
   },
-  setVolume(v){this.vol=v;if(this.master)this.master.gain.value=v},
-  mute(m){this.muted=m}
+  setVolume(v){this.vol=clamp(+v||0,0,1);if(this.master&&!this.muted&&!document.hidden)this.master.gain.setTargetAtTime(this.vol,this.ctx.currentTime,.05)},
+  /* soundscape: muting fades out, then suspends the AudioContext (battery); unmuting resumes and fades back in */
+  mute(m){this.muted=!!m;const c=this.ctx;if(!c)return;clearTimeout(this._susT);
+    if(m){this.master.gain.setTargetAtTime(0,c.currentTime,.04);this._susT=setTimeout(()=>{if(this.muted&&c.state==='running')c.suspend().catch(()=>{})},300)}
+    else this._wake()},
+  _wake(){const c=this.ctx;if(!c||this.muted||document.hidden)return;clearTimeout(this._susT);
+    const go=()=>{if(!this.muted&&!document.hidden)this.master.gain.setTargetAtTime(this.vol,c.currentTime,.08)};
+    if(c.state!=='running'){const p=c.resume();if(p&&p.then)p.then(go,()=>{});else go()}else go()},
+
+  /* ---------- v1.3 soundscape: positional sound ---------- */
+  /* frequent background chatter: skipped when it happens well off-screen */
+  FAR_SKIP:{dig:1,pick:1,drop:1,store:1,eat:1,enter:1,exit:1,milk:1,snip:1,skirmish:1,lay:1,hatch:1,fightStart:1},
+  /* world cell (x,y) on layer L0 -> {pan, g (gain), far}; uses that layer's camera */
+  _pos(x,y,L0){
+    let v,c,kk,w,h,ww;try{v=view;c=cams[L0];kk=kfit*c.z;w=cv.width/2;h=cv.height/2;ww=W}catch(e){return null}
+    if(!c||!(kk>0)||!(w>0)||!(h>0))return null;
+    if(L0!==v)return{pan:ww?clamp((x/ww*2-1)*.35,-.35,.35):0,g:1,far:false};   // the other half of the farm: already muffled; pan gently by farm x
+    const sx=(x-c.px)*kk/w,sy=(y-c.py)*kk/h,d=Math.hypot(sx,sy*.8);   // 1 = the screen edge, so zooming in pushes things further away
+    return{pan:clamp(sx*.7,-.7,.7),g:d<=.8?1:clamp(1-(d-.8)*.45,.22,1),far:d>1.7}
+  },
+
+  /* ---------- v1.3 soundscape: ambience beds ----------
+     Pack beds (AudioManager.ambience, see handoff/v1.3_contract.md) or the built-in ones below play as looping layers
+     plus randomly timed chirps. Mix: biome bed on the surface; underground bed below, with the biome bed muffled under it;
+     rain fades with col.rain; night with darkness (col.light); winter is quieter. */
+  ambVol:.7,_beds:[],_amb:null,_ambBuiltin:null,_ambNoise:null,_ambT:null,_ambLast:0,
+  BUILTIN_AMB:{
+    forest:{layers:[{wave:'noise',freq:900,q:.5,vol:.07,lowpass:3000,lfo:{rate:.07,depth:.6}},{wave:'noise',freq:320,q:.7,vol:.045,lfo:{rate:.13,depth:.5}}],
+      chirps:[{recipe:{wave:'sine',freq:3300,freqEnd:4300,dur:.07,vol:.035,attack:.01,repeat:2,gap:.05},every:[4,11]},
+        {recipe:[{wave:'sine',freq:2500,freqEnd:1900,dur:.13,vol:.03,attack:.02},{wave:'sine',freq:2300,freqEnd:2800,dur:.09,vol:.022,attack:.01,delay:.18}],every:[7,18]},
+        {recipe:{wave:'noise',freq:1800,q:2,dur:.05,vol:.03,attack:.01,lowpass:3500,repeat:3,gap:.03},every:[9,20]}]},
+    desert:{layers:[{wave:'noise',freq:1400,q:.4,vol:.065,lowpass:4000,lfo:{rate:.05,depth:.8}},{wave:'noise',freq:200,q:.6,vol:.05,lfo:{rate:.09,depth:.4}}],
+      chirps:[{recipe:{wave:'noise',freq:5200,q:9,dur:.7,vol:.03,attack:.25},every:[10,24]},
+        {recipe:{wave:'sine',freq:1900,freqEnd:1300,dur:.4,vol:.018,attack:.05,lowpass:2500},every:[25,60]}]},
+    jungle:{layers:[{wave:'noise',freq:2600,q:.6,vol:.055,lfo:{rate:.2,depth:.3}},{wave:'noise',freq:500,q:.5,vol:.05,lfo:{rate:.06,depth:.5}}],
+      chirps:[{recipe:{wave:'triangle',freq:520,freqEnd:470,dur:.05,vol:.04,attack:.006,lowpass:1500,repeat:3,gap:.06},every:[3,8]},
+        {recipe:{wave:'sine',freq:1800,freqEnd:2600,dur:.12,vol:.03,attack:.02,repeat:2,gap:.08},every:[6,14]},
+        {recipe:{wave:'square',freq:4200,dur:.035,vol:.007,attack:.004,lowpass:6000,repeat:6,gap:.02},every:[5,12]}]},
+    underground:{layers:[{wave:'noise',freq:130,q:.8,vol:.07,lfo:{rate:.04,depth:.5}},{wave:'sine',freq:62,vol:.025,lfo:{rate:.11,depth:.4}}],
+      chirps:[{recipe:{wave:'noise',freq:1700,q:2,dur:.03,vol:.03,attack:.004,lowpass:2600,repeat:3,gap:.04},every:[5,14]},
+        {recipe:{wave:'sine',freq:1300,freqEnd:700,dur:.07,vol:.025,attack:.004,lowpass:2000},every:[9,22]}]},
+    rain:{layers:[{wave:'noise',freq:2200,q:.35,vol:.09,lfo:{rate:.15,depth:.2}},{wave:'noise',freq:700,q:.5,vol:.06}],
+      chirps:[{recipe:{wave:'noise',freq:3500,q:3,dur:.015,vol:.04,attack:.002},every:[.5,1.5]}]},
+    night:{layers:[{wave:'noise',freq:600,q:.5,vol:.02,lfo:{rate:.05,depth:.5}}],
+      chirps:[{recipe:{wave:'sine',freq:4400,dur:.025,vol:.022,attack:.004,repeat:3,gap:.03},every:[.8,2.2]},
+        {recipe:{wave:'sine',freq:3900,dur:.03,vol:.018,attack:.004,repeat:4,gap:.035},every:[1.2,3]}]}
+  },
+  setAmbience(v){this.ambVol=clamp(+v||0,0,1);if(this._amb)this._amb.gain.setTargetAtTime(this.ambVol,this.ctx.currentTime,.15)},
+  ambNodes(){let n=0;for(const b of this._beds)n+=b.nodes.length;return n},
+  _ambInit(post){
+    const c=this.ctx;this._amb=c.createGain();this._amb.gain.value=this.ambVol;this._amb.connect(post);
+    const len=c.sampleRate*4,nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;this._ambNoise=nb;
+    clearInterval(this._ambT);this._ambT=setInterval(()=>{try{this._ambTick()}catch(e){}},200);
+    document.addEventListener('visibilitychange',()=>{if(!this.ctx)return;clearTimeout(this._susT);
+      if(document.hidden){this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.03);this._susT=setTimeout(()=>{if(document.hidden&&this.ctx.state==='running')this.ctx.suspend().catch(()=>{})},150)}
+      else this._wake()});
+  },
+  _bedDef(k){
+    if(this.ambience[k])return this.ambience[k];
+    if(!this._ambBuiltin){const keep=this.ambience;this.loadAmbience(this.BUILTIN_AMB);this._ambBuiltin=this.ambience;this.ambience=keep}
+    return this._ambBuiltin[k]||null},
+  /* bed key -> {g: level 0..1, m: muffled} for the current view, biome, weather and time of day */
+  _ambTargets(){
+    let v='S',c=null;try{v=view;c=col}catch(e){}
+    if(!c||this.ambVol<.005)return{};
+    const U=v==='U',wi=c.season==='Winter',bio=['forest','desert','jungle'].includes(c.biome)?c.biome:'forest';
+    const dk=clamp((.85-(Number.isFinite(c.light)?c.light:1))/.45,0,1),night=dk*dk*(3-2*dk),rain=clamp(+c.rain||0,0,1);
+    return{[bio]:{g:(U?.6:1)*(wi?.55:1)*(1-.45*night),m:U},underground:{g:U?1:0,m:false},
+      rain:{g:rain*(U?.6:1),m:U},night:{g:night*(wi?.3:1)*(U?.5:1),m:U}}
+  },
+  _ambTick(){
+    const c=this.ctx;if(!c||!this._amb||c.state!=='running'||this.muted)return;
+    const now=c.currentTime,dt=clamp(now-(this._ambLast||now),0,2);this._ambLast=now;
+    const T=this._ambTargets();
+    for(const k in T)if(T[k].g>.01&&!this._beds.some(b=>b.key===k&&b.src===this.ambience&&!b.dying)){const def=this._bedDef(k);if(def)this._bedBuild(k,def)}
+    for(const b of this._beds){
+      if(b.src!==this.ambience)b.dying=true;   // a new pack (or no pack) was loaded: fade this one out, a fresh bed takes over
+      const m=!b.dying&&T[b.key],g=m?m.g:0,tc=b.dying?.8:.35;
+      if(Math.abs(g-b.tg)>.004){b.gain.gain.setTargetAtTime(g,now,tc);b.tg=g}
+      const mf=m&&m.m?520:16000;if(mf!==b.mf){b.muff.frequency.setTargetAtTime(mf,now,.3);b.mf=mf}
+      b.level+=(g-b.level)*(1-Math.exp(-dt/tc));
+      if(g<.002&&b.level<.003){b.dead=true;continue}
+      b.def.chirps.forEach((ch,i)=>{if(now<b.next[i])return;b.next[i]=now+ch.every[0]+Math.random()*(ch.every[1]-ch.every[0]);
+        if(b.level<.04||this.voices>=this.MAXV-4)return;   // chirps yield to the sim's own sounds
+        const pan=ch.pan?(Math.random()*2-1)*.8:null,pv=1+(Math.random()-.5)*.1,vv=.7+Math.random()*.3,t0=now+.02;
+        for(const L of ch.recipe)for(let r=0;r<L.repeat;r++)this._voice(L,t0+L.delay+r*(L.dur+L.gap),pv,vv,b.gain,pan)});
+    }
+    for(const b of this._beds)if(b.dead)this._bedKill(b);
+    this._beds=this._beds.filter(b=>!b.dead);
+  },
+  _bedBuild(k,def){
+    const c=this.ctx,now=c.currentTime,nodes=[],srcs=[];
+    const gain=c.createGain();gain.gain.value=0;const muff=c.createBiquadFilter();muff.type='lowpass';muff.frequency.value=16000;muff.Q.value=.5;
+    gain.connect(muff);muff.connect(this._amb);nodes.push(gain,muff);
+    for(const L of def.layers){
+      let s,n;
+      if(L.wave==='noise'){s=c.createBufferSource();s.buffer=this._ambNoise;s.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=L.freq;f.Q.value=L.q;s.connect(f);n=f;nodes.push(s,f)}
+      else{s=c.createOscillator();s.type=L.wave;s.frequency.value=L.freq;n=s;nodes.push(s)}
+      srcs.push(s);
+      if(L.lowpass){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=L.lowpass;n.connect(lp);n=lp;nodes.push(lp)}
+      const d=L.lfo?L.lfo.depth:0,lg=c.createGain();lg.gain.value=L.vol*(1-d*.5);n.connect(lg);lg.connect(gain);nodes.push(lg);
+      if(d>0){const o=c.createOscillator();o.frequency.value=L.lfo.rate*(.85+Math.random()*.3);const og=c.createGain();og.gain.value=L.vol*d*.5;o.connect(og);og.connect(lg.gain);nodes.push(o,og);srcs.push(o)}
+    }
+    for(const s of srcs)if(s.buffer)s.start(now,Math.random()*3.9);else s.start(now);
+    const b={key:k,src:this.ambience,def,gain,muff,nodes,srcs,level:0,tg:0,mf:16000,dying:false,dead:false,next:def.chirps.map(ch=>now+ch.every[0]*Math.random()+.5)};
+    this._beds.push(b);return b},
+  _bedKill(b){for(const s of b.srcs)try{s.stop()}catch(e){}for(const n of b.nodes)try{n.disconnect()}catch(e){}b.nodes.length=0;b.srcs.length=0}
 };
+/* soundscape: cooldowns for the v1.3 events */
+Object.assign(AudioManager.CD,{fightStart:700,victory:600});
 
 /* ===================== SpriteManager =====================
    Every entity is drawn here. An asset pack (see the brief) supplies pixel-map sprites;
@@ -988,8 +1108,8 @@ function uMove(a,dt){
   if(d<=sp){a.x=tx;a.y=ty;a.cx=a.tx;a.cy=a.ty;a.mv=0;traffic[a.cy*W+a.cx]+=1;return true}
   a.x+=dx/d*sp;a.y+=dy/d*sp;a.ang=Math.atan2(dy,dx);return false;
 }
-function toSurface(a){a.L='S';a.x=ex+.5+(rnd()-.5);a.y=ey+.5+(rnd()-.5);a.ang=rnd()*TAU;a.hs=1;a.fs=0;a.timer=0;a.st='out';a.dumpR=2.5+rnd()*4;AudioManager.play('exit')}
-function toUnder(a){a.L='U';a.cx=ex;a.cy=G;a.x=ex+.5;a.y=G+.5;a.mv=0;a.timer=0;a.st='';a.target=null;if(!a.carry&&a.role!=='soldier')a.rest=1+rnd()*2;else if(a.role==='soldier')a.rest=6+rnd()*6;AudioManager.play('enter')}
+function toSurface(a){a.L='S';a.x=ex+.5+(rnd()-.5);a.y=ey+.5+(rnd()-.5);a.ang=rnd()*TAU;a.hs=1;a.fs=0;a.timer=0;a.st='out';a.dumpR=2.5+rnd()*4;AudioManager.play('exit',{x:a.x,y:a.y,L:'S'})}
+function toUnder(a){a.L='U';a.cx=ex;a.cy=G;a.x=ex+.5;a.y=G+.5;a.mv=0;a.timer=0;a.st='';a.target=null;if(!a.carry&&a.role!=='soldier')a.rest=1+rnd()*2;else if(a.role==='soldier')a.rest=6+rnd()*6;AudioManager.play('enter',{x:a.x,y:a.y,L:'U'})}
 
 /* ===================== digging ===================== */
 function nextDig(){
@@ -1069,14 +1189,14 @@ function dig(a,dt){
   if(Math.abs(tx-a.cx)+Math.abs(ty-a.cy)!==1)return; // field not rebuilt yet
   a.ang=Math.atan2(ty-a.cy,tx-a.cx);
   dprog[digT]+=dt*.7*(.75+S.moist/100*.5)/HARD[st];
-  if(rnd()<dt*2)AudioManager.play('dig');
+  if(rnd()<dt*2)AudioManager.play('dig',{x:a.x,y:a.y,L:'U'});
   if(dprog[digT]>=1){dprog[digT]=0;if(col.blocked)col.blocked.delete(digT);carve(tx,ty,digCh);if(col.digWiden)col.widened++;a.carry=2;nextDig()}
 }
 
 /* ===================== ant brains ===================== */
 function corpseDuty(a){
   const f=fields.corpse;if(!f||f[a.cy*W+a.cx]>=INF)return false;
-  if(stepField(a,f)){const k=corpses.findIndex(c=>c.x===a.cx&&c.y===a.cy);if(k>=0){corpses.splice(k,1);a.carry=4;AudioManager.play('pick')}dirty=true}
+  if(stepField(a,f)){const k=corpses.findIndex(c=>c.x===a.cx&&c.y===a.cy);if(k>=0){corpses.splice(k,1);a.carry=4;AudioManager.play('pick',{x:a.x,y:a.y,L:a.L})}dirty=true}
   return true;
 }
 function placeBrood(b,c){
@@ -1090,36 +1210,36 @@ function feedQueen(a,ci){
   if(cham[ci]!==CQ){stepField(a,fields[CQ]);return true}
   if(Math.abs(a.cx-q.cx)+Math.abs(a.cy-q.cy)<=1){
     a.ang=Math.atan2(q.cy-a.cy,q.cx-a.cx);q.energy=Math.min(1,q.energy+.3);col.food-=.2;col.fed++;
-    a.task=0;col.feeder=0;AudioManager.play('eat');return true;
+    a.task=0;col.feeder=0;AudioManager.play('eat',{x:a.x,y:a.y,L:a.L});return true;
   }
   stepGreedy(a,q.cx,q.cy);return true;
 }
 function brainU(a,dt){
   const ci=a.cy*W+a.cx;
-  if(a.energy<(a.role==='queen'?.25:.45)&&col.food>.25){col.food-=.25;a.energy=1;AudioManager.play('eat')} // queen self-feeds only as a fallback
+  if(a.energy<(a.role==='queen'?.25:.45)&&col.food>.25){col.food-=.25;a.energy=1;AudioManager.play('eat',{x:a.x,y:a.y,L:a.L})} // queen self-feeds only as a fallback
   if(a.panic>0){wanderAny(a);return}
-  if(a.carry===4){if(stepField(a,fields.mid)){col.midden++;a.carry=0;AudioManager.play('drop')}return}
-  if(a.carry===1){if(stepField(a,fields.gran)){if(a.ck==='leaf'){col.leaf+=a.cq;col.leafIn+=a.cq}else col.food+=a.cq;col.foodIn+=a.cq;if(a.ck==='meat')col.protein+=a.cq;if(a.ck==='honeydew')col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;AudioManager.play('store')}return}
+  if(a.carry===4){if(stepField(a,fields.mid)){col.midden++;a.carry=0;AudioManager.play('drop',{x:a.x,y:a.y,L:a.L})}return}
+  if(a.carry===1){if(stepField(a,fields.gran)){if(a.ck==='leaf'){col.leaf+=a.cq;col.leafIn+=a.cq}else col.food+=a.cq;col.foodIn+=a.cq;if(a.ck==='meat')col.protein+=a.cq;if(a.ck==='honeydew')col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;AudioManager.play('store',{x:a.x,y:a.y,L:a.L})}return}
   if(wormE&&fields.worm&&!a.carry&&a.role!=='nurse'&&a.role!=='queen'&&a.role!=='alate'&&fields.worm[ci]<18*Math.sqrt(SC)){   // swarm the earthworm
-    if(Math.abs(a.cx-(wormE.x|0))<=1&&Math.abs(a.cy-(wormE.y|0))<=1){a.ang=Math.atan2(wormE.y-a.y,wormE.x-a.x);wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)AudioManager.play('worm');return}
+    if(Math.abs(a.cx-(wormE.x|0))<=1&&Math.abs(a.cy-(wormE.y|0))<=1){a.ang=Math.atan2(wormE.y-a.y,wormE.x-a.x);wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)AudioManager.play('worm',{x:wormE.x,y:wormE.y,L:'U'});return}
     stepField(a,fields.worm);return;
   }
   if(a.raid&&(a.role==='soldier'||a.role==='forager')){if(col.plugged||!col.raid)a.raid=0;else{if(stepField(a,fields.ent))toSurface(a);return}}
   if(!a.carry&&fields.corpse&&a.role!=='queen'&&a.role!=='alate'&&fields.corpse[ci]<=3&&corpseDuty(a))return;   // anyone passing a dead nestmate takes it to the midden
   if(uFood.length&&fields.uf&&!a.carry&&(a.role==='forager'||a.role==='scout'||a.role==='excavator'&&digT<0)&&fields.uf[ci]<30*Math.sqrt(SC)){   // root honeydew or worm meat in the tunnels
-    if(stepField(a,fields.uf)){const k2=uFood.findIndex(u=>u.x===a.cx&&u.y===a.cy);if(k2>=0){const u=uFood[k2];u.amt--;a.carry=1;a.cq=u.k==='meat'?2.5:2;a.ck=u.k;AudioManager.play('pick');if(u.amt<=0){uFood.splice(k2,1);dirty=true}}else dirty=true}
+    if(stepField(a,fields.uf)){const k2=uFood.findIndex(u=>u.x===a.cx&&u.y===a.cy);if(k2>=0){const u=uFood[k2];u.amt--;a.carry=1;a.cq=u.k==='meat'?2.5:2;a.ck=u.k;AudioManager.play('pick',{x:a.x,y:a.y,L:a.L});if(u.amt<=0){uFood.splice(k2,1);dirty=true}}else dirty=true}
     return;
   }
   switch(a.role){
     case 'queen':if(cham[ci]!==CQ)stepField(a,fields[CQ]);else if(rnd()<.15)wanderIn(a,CQ);break;
     case 'nurse':{
       if(a.carry===3){const b=a.item;if(!b||b.dead){a.item=null;a.carry=0;break}
-        if(stepField(a,fields[a.dest])){placeBrood(b,a.dest);a.item=null;a.carry=0;dirty=true;AudioManager.play('drop')}break}
+        if(stepField(a,fields[a.dest])){placeBrood(b,a.dest);a.item=null;a.carry=0;dirty=true;AudioManager.play('drop',{x:a.x,y:a.y,L:a.L})}break}
       if(a.task==='feed'&&feedQueen(a,ci))break;
       if(!col.feeder&&col.queen.energy<.82&&col.food>.3){a.task='feed';col.feeder=a.id;col.feedT=simT;feedQueen(a,ci);break}
       if(a.id%3===0&&corpseDuty(a))break;
       const fi=fields.item;
-      if(fi&&fi[ci]<INF){if(stepField(a,fi)){const b=brood.find(b=>needsMove(b)&&b.x===a.cx&&b.y===a.cy);if(b){b.carried=true;a.item=b;a.carry=3;a.dest=chooseNursery();AudioManager.play('pick')}dirty=true}break}
+      if(fi&&fi[ci]<INF){if(stepField(a,fi)){const b=brood.find(b=>needsMove(b)&&b.x===a.cx&&b.y===a.cy);if(b){b.carried=true;a.item=b;a.carry=3;a.dest=chooseNursery();AudioManager.play('pick',{x:a.x,y:a.y,L:a.L})}dirty=true}break}
       if(corpseDuty(a))break;
       idleIn(a,col.pref);break;
     }
@@ -1157,7 +1277,7 @@ function tryFood(a){
     const q=fQ[j],lc=!a.rival&&col.species==='leafcutter';if(q===4&&!lc||q===1&&lc)continue;   // only leafcutters snip leaves, and they leave seeds alone
     fAmt[j]-=1;if(fAmt[j]<=0){fAmt[j]=0;fQ[j]=0;if(q===4)col.leafCells--}
     a.carry=1;a.cq=q===3?2.5:q===5?2.2:q===2?1.6:q===4?1.3:1;a.ck=QKEY[q]||'seed';a.ang+=PI;a.fs=1;a.timer=0;
-    if(q===4){a.snip=.6;AudioManager.play('snip')}else AudioManager.play('pick');return true;
+    if(q===4){a.snip=.6;AudioManager.play('snip',{x:a.x,y:a.y,L:'S'})}else AudioManager.play('pick',{x:a.x,y:a.y,L:'S'});return true;
   }
   return false;
 }
@@ -1173,7 +1293,7 @@ function tryAphid(a){
 function tendStep(a,dt){
   if(!(a.tend>0))return false;
   a.tend-=dt;
-  if(a.tend<=0){const ap=a.tendA;a.tendA=null;if(ap&&!ap.dead&&ap.hd>=1){ap.hd-=1;a.carry=1;a.cq=2;a.ck='honeydew';a.ang+=PI;a.fs=1.2;a.timer=0;AudioManager.play('milk')}}
+  if(a.tend<=0){const ap=a.tendA;a.tendA=null;if(ap&&!ap.dead&&ap.hd>=1){ap.hd-=1;a.carry=1;a.cq=2;a.ck='honeydew';a.ang+=PI;a.fs=1.2;a.timer=0;AudioManager.play('milk',{x:a.x,y:a.y,L:'S'})}}
   return true;
 }
 function moveS(a,sp,dt){
@@ -1196,7 +1316,7 @@ function fight(a,dt){
   const i=(a.y|0)*W+(a.x|0);
   if(a.rival)rAlarm[i]=Math.min(4,rAlarm[i]+dt*3);else alarm[i]=Math.min(4,alarm[i]+dt*3);
   if(rnd()<dt*2)recordFight(a.x,a.y);
-  if(rnd()<dt*4)AudioManager.play('skirmish');
+  if(rnd()<dt*4)AudioManager.play('skirmish',{x:a.x,y:a.y,L:'S'});
   const nx=clamp(a.x+(rnd()-.5)*.08,1,W-1.01),ny=clamp(a.y+(rnd()-.5)*.08,1,H-1.01);
   if(!rock[(ny|0)*W+(nx|0)]){a.x=nx;a.y=ny}
   return true;
@@ -1204,7 +1324,7 @@ function fight(a,dt){
 function engage(x,y){
   const fresh=!x.target&&!y.target;x.target=y;
   if(!y.target){if(!y.rival&&y.caste==='minor'&&y.carry===1&&rnd()<.5)y.panic=2;else y.target=x}
-  if(fresh){rival.skirm++;recordFight((x.x+y.x)/2,(x.y+y.y)/2);AudioManager.play('alarm')}
+  if(fresh){rival.skirm++;recordFight((x.x+y.x)/2,(x.y+y.y)/2);AudioManager.play('fightStart',{x:(x.x+y.x)/2,y:(x.y+y.y)/2,L:'S',alt:'alarm',gain:.55})}
 }
 function encounters(){
   const ag=S.aggr/100;if((ag<=0||!rivals.length)&&!beetles.length)return;
@@ -1216,7 +1336,7 @@ function encounters(){
       const l=bk.get(xx+yy*bw);if(!l)continue;
       for(const a of l){
         if(a.target||Math.abs(a.x-bt.x)>2||Math.abs(a.y-bt.y)>2)continue;
-        if(a.caste==='major'||(a.carry!==1&&rnd()<.03)){a.target=bt;if(!bt.engaged){bt.engaged=true;col.beetleEnc++;AudioManager.play('beetle')}recordFight(bt.x,bt.y)}
+        if(a.caste==='major'||(a.carry!==1&&rnd()<.03)){a.target=bt;if(!bt.engaged){bt.engaged=true;col.beetleEnc++;AudioManager.play('beetle',{x:bt.x,y:bt.y,L:'S'})}recordFight(bt.x,bt.y)}
         else if(rnd()<.06){a.panic=1.2;burstAlarm(bt.x,bt.y,2,1);recordFight(bt.x,bt.y)}   // a lone worker can't take it on: raise the alarm (recruits soldiers) and back off
       }
     }
@@ -1275,7 +1395,7 @@ function updS(a,dt){
       if(dn>3.5)turnTo(a,toN,dt*2);else a.ang+=(rnd()-.5)*.5;
       moveS(a,1.4,dt);return;
     case 'excavator':
-      if(a.carry===2){turnTo(a,toN+PI,dt*.8);a.ang+=(rnd()-.5)*.2;if(dn>=a.dumpR){if(!rock[i]){mound[i]+=1;col.mound++}a.carry=0;AudioManager.play('drop')}}
+      if(a.carry===2){turnTo(a,toN+PI,dt*.8);a.ang+=(rnd()-.5)*.2;if(dn>=a.dumpR){if(!rock[i]){mound[i]+=1;col.mound++}a.carry=0;AudioManager.play('drop',{x:a.x,y:a.y,L:'S'})}}
       else{homeward=true;turnTo(a,toN,dt*2)}
       break;
     default:homeward=true;turnTo(a,toN,dt*2);
@@ -1295,7 +1415,7 @@ function updR(r,dt){
     else{
       const dx=ex+.5-r.x,dy=ey+.5-r.y,d=Math.hypot(dx,dy);rFood[i]=Math.min(6,rFood[i]+dt*2.5);
       if(d>1.8){turnTo(r,Math.atan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
-      if(r.caste!=='major'&&!col.plugged&&col.food>=1.5){col.food-=1.5;col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;AudioManager.play('pick');burstAlarm(ex,ey,3,1.5);return false}
+      if(r.caste!=='major'&&!col.plugged&&col.food>=1.5){col.food-=1.5;col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;AudioManager.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(ex,ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
     }
   }
@@ -1351,14 +1471,14 @@ function rivalTick(dt){
     logEvent(o.stole>0?`Rival raid over: they stole ${o.stole.toFixed(0)} food and lost ${o.lost}`:`Rival raid repelled: ${o.lost} raiders lost, nothing stolen`)}
   for(let k=rivals.length-1;k>=0;k--){
     const r=rivals[k];if(r.panic>0)r.panic-=dt;
-    if(r.hp<=0){r.dead=true;rivals.splice(k,1);R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-(r.raid?.015:.008));if(r.raid&&R.raidOn)R.raidOn.lost++;if(!R.pop&&!R.defeated)rivalDefeated();sdec.push({x:r.x,y:r.y,t:30});AudioManager.play('death');continue}
+    if(r.hp<=0){r.dead=true;rivals.splice(k,1);R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-(r.raid?.015:.008));if(r.raid&&R.raidOn)R.raidOn.lost++;if(!R.pop&&!R.defeated)rivalDefeated();sdec.push({x:r.x,y:r.y,t:30});AudioManager.play('death',{x:r.x,y:r.y,L:'S'});continue}
     if(updR(r,dt))rivals.splice(k,1);
   }
 }
 function rivalDefeated(){
   const R=rival;R.defeated=true;R.pop=0;R.peaceT=300;R.defeats++;R.raidQ=0;
   for(const r of rivals)r.raid=0;for(const a of ants)a.raid=0;
-  logEvent('Rival colony defeated! Their crater collapsed. Peace for a while');toast('The rival colony is defeated: their crater has collapsed');AudioManager.play('collapse');buzz(40);
+  logEvent('Rival colony defeated! Their crater collapsed. Peace for a while');toast('The rival colony is defeated: their crater has collapsed');AudioManager.play('collapse',{x:R.x,y:R.y,L:'S'});AudioManager.play('victory',{delay:.35});buzz(40);
 }
 function refoundRival(){
   const R=rival,opts=[0,1,2,3].filter(c=>c!==R.corner),c=opts[(rnd()*opts.length)|0];
@@ -1385,14 +1505,14 @@ function raidS(a,dt){
   if(d>2.2){turnTo(a,Math.atan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){
-    if(rnd()<dt*.2*SPC().dmg){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);col.raid.kills++;col.raidKills++;sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});AudioManager.play('skirmish');if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
+    if(rnd()<dt*.2*SPC().dmg){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);col.raid.kills++;col.raidKills++;sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});AudioManager.play('skirmish',{x:R.x,y:R.y,L:'S'});if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
     a.hp-=dt*.025*(.5+R.morale);
-  }else if(R.food>=1.5){R.food-=1.5;R.morale=Math.max(.05,R.morale-.01);col.loot+=1.5;col.raid.loot+=1.5;a.carry=1;a.cq=1.5;a.ck='seed';a.fs=1.2;a.timer=0;a.raid=0;a.ang+=PI;AudioManager.play('pick')}
+  }else if(R.food>=1.5){R.food-=1.5;R.morale=Math.max(.05,R.morale-.01);col.loot+=1.5;col.raid.loot+=1.5;a.carry=1;a.cq=1.5;a.ck='seed';a.fs=1.2;a.timer=0;a.raid=0;a.ang+=PI;AudioManager.play('pick',{x:a.x,y:a.y,L:'S'})}
   else{a.raid=0;a.st='home'}
   return true;
 }
 function die(k){
-  const a=ants[k];ants.splice(k,1);a.dead=true;col.deaths++;AudioManager.play('death');
+  const a=ants[k];ants.splice(k,1);a.dead=true;col.deaths++;AudioManager.play('death',{x:a.x,y:a.y,L:a.L});
   if(col.feeder===a.id)col.feeder=0;
   if(a.item){if(a.carry===3){a.item.carried=false;a.item.x=a.cx;a.item.y=a.cy;a.item.ch=cham[a.cy*W+a.cx]}dirty=true}
   if(a.L==='U'){
@@ -1436,9 +1556,9 @@ function weather(dt){
   if(col.rain>.4)col.lastRainHi=simT;
   if(col.wantPlug&&!col.plugged){
     let n=0;for(const a of ants)if(a.L==='U'&&a.role!=='queen'&&fields.ent[a.cy*W+a.cx]<=2)n++;
-    col.plugP+=dt*Math.min(n,4)*.025;if(col.plugP>=1){col.plugged=true;col.plugP=1;AudioManager.play('plug');buzz(18);logEvent('Entrance plugged against rain')}
+    col.plugP+=dt*Math.min(n,4)*.025;if(col.plugP>=1){col.plugged=true;col.plugP=1;AudioManager.play('plug',{x:ex+.5,y:ey+.5,L:'S'});buzz(18);logEvent('Entrance plugged against rain')}
   }else if(!col.plugged)col.plugP=Math.max(0,col.plugP-dt*.2);
-  if(col.plugged&&col.rain<.2){col.dryT+=dt;if(col.dryT>6){col.plugged=false;col.plugP=0;col.dryT=0;mound[ey*W+ex+2]+=2;col.mound+=2;AudioManager.play('unplug');logEvent('Entrance reopened after the rain')}}else col.dryT=0;
+  if(col.plugged&&col.rain<.2){col.dryT+=dt;if(col.dryT>6){col.plugged=false;col.plugP=0;col.dryT=0;mound[ey*W+ex+2]+=2;col.mound+=2;AudioManager.play('unplug',{x:ex+.5,y:ey+.5,L:'S'});logEvent('Entrance reopened after the rain')}}else col.dryT=0;
   if(col.rain>.25&&!col.plugged){
     water[entI]+=dt*col.rain*2;
     if(water[entI]>.3&&(col.floodT-=dt)<=0){col.floodT=5;burstAlarm(ex,ey,2.5,2);}
@@ -1511,12 +1631,12 @@ function beetleTick(dt){
     if(b.hp<=0){
       b.dead=true;beetles.splice(k,1);col.beetles++;
       for(let s=0;s<9;s++){const a=rnd()*TAU,d=rnd()*2,j=Math.round(b.y+Math.sin(a)*d)*W+Math.round(b.x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+6);fQ[j]=3}}
-      AudioManager.play('beetle');toast('Beetle defeated: meat for the colony');logEvent('Beetle defeated (+meat)');continue;
+      AudioManager.play('victory',{x:b.x,y:b.y,L:'S',alt:'beetle'});toast('Beetle defeated: meat for the colony');logEvent('Beetle defeated (+meat)');continue;
     }
     let att=0;for(const a of ants)if(a.target===b)att++;
     b.hp=Math.min(b.maxhp,b.hp+dt*.9);
     if(att){
-      if(rnd()<dt*1.1){const vs=ants.filter(a=>a.target===b);const v=vs[(rnd()*vs.length)|0];if(v)v.hp-=.9;if(rnd()<.4)AudioManager.play('beetle')}
+      if(rnd()<dt*1.1){const vs=ants.filter(a=>a.target===b);const v=vs[(rnd()*vs.length)|0];if(v)v.hp-=.9;if(rnd()<.4)AudioManager.play('beetle',{x:b.x,y:b.y,L:'S'})}
       if(rnd()<dt*2){burstAlarm(b.x,b.y,2,1.2);recordFight(b.x,b.y)}
     }else b.engaged=false;
     const leaving=b.timer>150;
@@ -1596,7 +1716,7 @@ function collapse(c,bx){
   rub.sort((p,q)=>((q/W)|0)-((p/W)|0));digPlan.push(...rub.map(i=>({i,ch:c,rubble:true})));
   for(const a of ants)if(a.L==='U'&&Math.abs(a.cx-bx)<6&&Math.abs(a.cy-top)<5)a.panic=Math.max(a.panic,1.5);
   col.collapses++;col.checkBypass=true;dirty=true;if(digT<0)nextDig();
-  AudioManager.play('collapse');buzz(40);
+  AudioManager.play('collapse',{x:bx+.5,y:top+.5,L:'U'});buzz(40);
   toast(`Collapse in ${ch.name||'a chamber'}! Dry soil gave way`);logEvent(`Ceiling collapsed in ${ch.name||'a chamber'} (dry soil): excavators are clearing ${rub.length} cells of rubble`);
 }
 /* earthworms tunnel through deep loam; if one breaks into the nest, the workers swarm it */
@@ -1608,7 +1728,7 @@ function wormTick(dt){
   for(let k=worms.length-1;k>=0;k--){
     const w=worms[k];w.t+=dt;
     if(w.hp<=0){const j=nearAir((w.y|0)*W+(w.x|0));if(j>=0)uFood.push({x:j%W,y:(j/W)|0,k:'meat',amt:8});col.worms++;worms.splice(k,1);w.dead=true;dirty=true;
-      AudioManager.play('worm');toast('Earthworm overpowered: meat for the colony');logEvent('Earthworm overpowered: meat for the colony');continue}
+      AudioManager.play('victory',{x:w.x,y:w.y,L:'U',alt:'worm'});toast('Earthworm overpowered: meat for the colony');logEvent('Earthworm overpowered: meat for the colony');continue}
     if(w.exposed){
       w.expT+=dt;w.hp=Math.min(w.maxhp,w.hp+dt*.04);
       if(w.expT>70){w.exposed=false;w.flee=14;w.ang=PI/2+(rnd()-.5);dirty=true;logEvent('The earthworm wriggled back into the soil')}
@@ -1621,7 +1741,7 @@ function wormTick(dt){
     if(soil[j]===0&&w.flee>0){w.ang+=PI*.5;continue}
     w.x=nx;w.y=ny;
     if(!(w.flee>0)&&(soil[j]===0||adjAir(j))){w.exposed=true;w.expT=0;wormE=wormE||w;dirty=true;
-      AudioManager.play('worm');buzz(25);toast('An earthworm broke into the tunnels!');logEvent('An earthworm broke into the tunnels: workers are swarming it');continue}
+      AudioManager.play('worm',{x:w.x,y:w.y,L:'U'});buzz(25);toast('An earthworm broke into the tunnels!');logEvent('An earthworm broke into the tunnels: workers are swarming it');continue}
     if(w.t>420){worms.splice(k,1)}
   }
 }
@@ -1639,7 +1759,7 @@ function colony(dt){
     if(col.lay<=0){
       col.lay=4.5/Math.pow(SC,.6);if(col.food>=.4)col.food-=.4;else q.energy-=.03;
       const al=(col.season==='Summer'||col.season==='Spring')&&ants.length>=90&&col.food>=100&&col.alatesMade<Math.round(6*SC)&&rnd()<.3;if(al)col.alatesMade++;
-      brood.push({x:q.cx,y:q.cy,stage:0,t:0,ch:CQ,carried:false,wet:0,starve:0,alate:al});dirty=true;AudioManager.play('lay');
+      brood.push({x:q.cx,y:q.cy,stage:0,t:0,ch:CQ,carried:false,wet:0,starve:0,alate:al});dirty=true;AudioManager.play('lay',{x:q.cx+.5,y:q.cy+.5,L:'U'});
     }
   }
   for(let k=brood.length-1;k>=0;k--){
@@ -1650,7 +1770,7 @@ function colony(dt){
     b.t+=dt*g*SPC().brood;
     if(b.stage===0&&b.t>16){b.stage=1;b.t=0}
     else if(b.stage===1&&b.t>24){b.stage=2;b.t=0}
-    else if(b.stage===2&&b.t>16&&!b.carried){b.dead=true;brood.splice(k,1);if(b.alate){const a=mkAnt('alate','alate',b.x,b.y,0);a.life=1e9;a.energy=1}else{const maj=rnd()<SPC().sold;mkAnt(maj?'soldier':'nurse',maj?'major':'minor',b.x,b.y,0)}col.born++;dirty=true;AudioManager.play('hatch')}
+    else if(b.stage===2&&b.t>16&&!b.carried){b.dead=true;brood.splice(k,1);if(b.alate){const a=mkAnt('alate','alate',b.x,b.y,0);a.life=1e9;a.energy=1}else{const maj=rnd()<SPC().sold;mkAnt(maj?'soldier':'nurse',maj?'major':'minor',b.x,b.y,0)}col.born++;dirty=true;AudioManager.play('hatch',{x:b.x+.5,y:b.y+.5,L:'U'})}
   }
   let neglected=0;for(const c of corpses)if(simT-c.t>25)neglected++;
   const capM=capOf('midden')*2;
@@ -1671,7 +1791,7 @@ function colony(dt){
   /* nuptial flight: winged queens and males leave together just after rain */
   if(col.alatesWait&&col.rain<.15&&simT-col.lastRainHi<25&&simT-col.lastFlightT>30&&!winter){
     let n=0;for(const a of ants)if(a.role==='alate'&&a.L==='S'&&a.st!=='fly'){a.st='fly';a.ang=-PI/2+(rnd()-.5)*2;a.fz=0;n++}
-    if(n){col.lastFlightT=simT;AudioManager.play('flight');toast(`Nuptial flight! ${n} alates took off`);logEvent(`${col.season} nuptial flight: ${n} alates departed`)}
+    if(n){col.lastFlightT=simT;AudioManager.play('flight',{x:ex+.5,y:ey+.5,L:'S'});toast(`Nuptial flight! ${n} alates took off`);logEvent(`${col.season} nuptial flight: ${n} alates departed`)}
   }
   /* leafcutters: leaves feed the fungus garden, the garden feeds the colony */
   if(col.species==='leafcutter'){
@@ -2266,6 +2386,11 @@ const sndBtn=$('#sndToggle');
 const setSound=v=>{S.sound=v;AudioManager.mute(!v);sndBtn.textContent=v?'Sound on':'Sound off';sndBtn.setAttribute('aria-pressed',String(v));if(v)AudioManager.unlock();saveS()};
 sndBtn.addEventListener('click',()=>setSound(!S.sound));
 AudioManager.mute(!S.sound);sndBtn.textContent=S.sound?'Sound on':'Sound off';sndBtn.setAttribute('aria-pressed',String(S.sound));
+/* soundscape: master volume and ambience volume (settings S.vol, S.amb, 0..1) */
+{if(!(S.vol>=0&&S.vol<=1))S.vol=.7;if(!(S.amb>=0&&S.amb<=1))S.amb=.7;AudioManager.setVolume(S.vol);AudioManager.setAmbience(S.amb);
+ for(const [id,key,lbl,set] of [['sVol','vol','vVol',v=>AudioManager.setVolume(v)],['sAmb','amb','vAmb',v=>AudioManager.setAmbience(v)]]){
+   const el=$('#'+id),out=$('#'+lbl),show=()=>{out.textContent=Math.round(S[key]*100)+'%'};el.value=Math.round(S[key]*100);show();
+   el.addEventListener('input',()=>{S[key]=clamp(el.value/100,0,1);set(S[key]);show()});el.addEventListener('change',saveS)}}
 document.addEventListener('pointerdown',()=>{if(S.sound)AudioManager.unlock()},{passive:true});
 
 /* ===================== persistence: five IndexedDB save slots ===================== */
