@@ -23,6 +23,7 @@ import {logEvent,sim} from './state.js';
 import {summary} from './summary.js';
 import {overlayS,overlayU,TER,Tracker} from './track.js';
 import {packFrame} from './wire.js';
+import {packSave} from './savefile.js';
 import {growColony} from './debug.js';
 import {DT} from '../util/math.js';
 const now=()=>performance.now();
@@ -115,6 +116,7 @@ export function startHost(port){
         case 'q':{
           let r=null;
           if(m.what==='snapshot'){cams=m.args&&m.args.cams;r=snapshot()}
+          else if(m.what==='saveRec'){cams=m.args&&m.args.cams;r=packSave(snapshot())}   // a promise: answered below once packed
           else if(m.what==='tick'){for(let i=0;i<m.args.n;i++)tick(m.args.dt||DT);changed=true;r=sim.simT}
           else if(m.what==='grow'){r=growColony(m.args);changed=true}
           else if(m.what==='summary')r=summary();
@@ -123,7 +125,8 @@ export function startHost(port){
       }
     }catch(err){console.error(err);if(m.id)reply={t:'reply',id:m.id,err:String(err&&err.message||err)}}
     publish(false);   // first: a new world goes out before the answer that made it
-    if(reply)post(reply);
+    if(reply&&reply.r&&typeof reply.r.then==='function'){const rp=reply;rp.r.then(r=>post({...rp,r},r&&r.buf?[r.buf]:[]),err=>post({t:'reply',id:rp.id,err:String(err&&err.message||err)}))}
+    else if(reply)post(reply);
   };
   post({t:'hello'});slice();
 }

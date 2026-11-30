@@ -4,6 +4,7 @@ import {colDefaults} from './colony.js';
 import {buildFields} from './fields.js';
 import {goalsClean} from './goals.js';
 import {hooks} from './hooks.js';
+import {resetGrid} from './grid.js';
 import {rivalDefaults} from './rival.js';
 import {sim} from './state.js';
 import {freshSeed,rndState,seedRnd,setRndState} from '../util/rng.js';
@@ -43,7 +44,7 @@ export function checkSave(d){
   return true;
 }
 export function restore(d){
-  checkSave(d);
+  checkSave(d);resetGrid();
   sim.W=d.W;sim.H=d.H;sim.N=sim.W*sim.H;sim.SC=d.SC;sim.NB4=[1,-1,sim.W,-sim.W];sim.ex=d.ex;sim.ey=d.ey;sim.entI=d.entI;
   ({home:sim.home,food:sim.food,alarm:sim.alarm,rHome:sim.rHome,rFood:sim.rFood,rAlarm:sim.rAlarm,rock:sim.rock,fAmt:sim.fAmt,fQ:sim.fQ,mound:sim.mound,soil:sim.soil,cham:sim.cham,water:sim.water,dprog:sim.dprog,tA:sim.tA,tB:sim.tB,tV:sim.tV,uV:sim.uV,origS:sim.origS,traffic:sim.traffic}=d.a);sim.roots=d.a.roots||new Uint8Array(sim.N);sim.worms=d.worms||[];sim.uFood=d.uFood||[];sim.wormE=null;
   sim.tmp=new Float32Array(sim.N);hooks.alloc();sim.aphidAt=new Int32Array(sim.N).fill(-1);

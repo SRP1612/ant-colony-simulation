@@ -16,7 +16,12 @@ const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* one case on a page that is already loaded; also used by run.js */
-async function runCase(pg,c,log=()=>{}){
+/* CPU throttling set on the page does not reach its workers: throttle each worker target too (where Chrome allows it) */
+async function throttleWorkers(pg,rate){let n=0;const err=[];
+  for(const t of pg.browser().targets()){if(!/worker/.test(t.type()))continue;try{const s=await t.createCDPSession();await s.send('Emulation.setCPUThrottlingRate',{rate});n++}catch(e){err.push(t.type()+': '+e.message)}}
+  return n+(err.length?' ('+err.join('; ')+')':'')}
+async function runCase(pg,c,log=()=>{},rate=1){
+  if(rate>1)log(`   workers throttled: ${await throttleWorkers(pg,rate)}`);
   const setup=await pg.evaluate(async c=>{
     const A=window.antsim;
     if(A.grow){A.setSpeed(0);return await A.grow({map:c.map,n:c.n,seed:20261130,species:'harvester',biome:'forest'})}
@@ -46,7 +51,7 @@ async function runCase(pg,c,log=()=>{}){
   r.antsEnd=await pg.evaluate(()=>window.antsim.state.ants.length);
   return r;
 }
-module.exports={runCase,CASES};
+module.exports={runCase,CASES,throttleWorkers};
 
 if(require.main===module)(async()=>{
   await new Promise(r=>srv.listen(0,r));
@@ -58,7 +63,7 @@ if(require.main===module)(async()=>{
     await pg.goto(`http://localhost:${srv.address().port}/index.html${WORKER!=null?'?worker='+WORKER:''}`,{waitUntil:'load'});await wait(2000);
     if(await pg.evaluate(()=>{const c=document.querySelector('#coach');return!!(c&&!c.hidden&&c.offsetParent)}))await pg.tap('#coachSkip');
     const cdp=await pg.target().createCDPSession();if(THROTTLE>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:THROTTLE});
-    const r=await runCase(pg,c,s=>console.error(s));results.push(r);
+    const r=await runCase(pg,c,s=>console.error(s),THROTTLE);results.push(r);
     console.error(`${c.map} ${r.W}x${r.H} ants ${r.ants} (${r.surface} on surface)${r.worker?' [worker]':''}`);
     await pg.close();
   }

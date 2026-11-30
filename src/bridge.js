@@ -15,6 +15,7 @@ import {GOALS} from './sim/goals.js';
 import {hooks} from './sim/hooks.js';
 import {inspectInfo,kindOf} from './sim/inspect.js';
 import {checkSave,restore,snapshot} from './sim/save.js';
+import {packSave} from './sim/savefile.js';
 import {sim} from './sim/state.js';
 import {summary as sumLocal} from './sim/summary.js';
 import {overlayS,overlayU,Tracker} from './sim/track.js';
@@ -159,6 +160,8 @@ function localQuery(what,args){
   throw new Error('no such query: '+what);
 }
 export const getSnapshot=()=>query('snapshot',{cams:hooks.cams()});
+/* what a save slot stores (savefile.js): packed and compressed in the worker, or here in local mode */
+export const getSaveRecord=()=>mode.worker?query('saveRec',{cams:hooks.cams()}):packSave(snapshot());
 /* applies a save: vetted here first so a bad file fails right away, in either mode */
 export function restoreSave(d){
   if(!mode.worker){restore(d);return}

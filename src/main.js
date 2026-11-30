@@ -33,8 +33,9 @@ import {setup as setup_tools} from './ui/tools.js';
 import {setup as setup_pack} from './ui/pack.js';
 import {setup as setup_slots} from './ui/slots.js';
 import {setup as setup_goals} from './ui/goals.js';
+import {drawMini,setup as setup_mini} from './ui/minimap.js';
 /* the page's UI modules: their top-level statements run here, in the order they had in the single-file game */
-setup_stats();setup_inspector();setup_sheet();setup_hud();setup_tools();setup_pack();setup_slots();setup_goals();
+setup_stats();setup_inspector();setup_sheet();setup_hud();setup_tools();setup_pack();setup_slots();setup_goals();setup_mini();
 window.SpriteManager=SpriteManager;
 window.AudioManager=AudioManager;
 /* window.antsim: test and debug hooks. Commands go through the bridge, so they work in both modes; tick, snapshot and
@@ -104,7 +105,7 @@ function frame(now){
       while(acc>=DT){tick(DT);acc-=DT;n++;if(n>=48||performance.now()-t0>11){acc=Math.min(acc,DT*2);break}} // frame budget keeps rendering smooth
       if(rd>0)page.simRate+=(n*DT/rd-page.simRate)*.05;
     }
-    render(now);
+    render(now);drawMini(now);
     fpsN++;if(now-fpsT>=1000){fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now}
     if(now-statT>500){statT=now;stats(fps)}
   }catch(e){acc=0;if(loopErr++<3){console.error(e);logEvent('Something went wrong in the simulation; it carried on')}}

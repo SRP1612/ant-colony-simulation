@@ -20,5 +20,7 @@ export function buildGrid(stamp){
   for(let j=m;j<it.length;j++)it[j]=null;   // no stale links to dead ants
   g.stamp=stamp;
 }
+/* a new colony or a load: tick numbers start over, so a grid stamped earlier must not be taken for this tick's */
+export function resetGrid(){grid.stamp=-1}
 /* the grid cell index for a position, or -1 off the grid */
 export function cellAt(x,y){const bx=(x/GC)|0,by=(y/GC)|0;return bx<0||by<0||bx>=grid.gw||by>=grid.gh?-1:by*grid.gw+bx}

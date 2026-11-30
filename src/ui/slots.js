@@ -1,6 +1,7 @@
 /* Save slots (IndexedDB), new colony dialog, export and import, auto-save. */
 import {BIOMES,MAPS,PRESETS,S,saveS,SPECIES} from '../config.js';
-import {cmd,getSnapshot,log as logEvent,restoreSave} from '../bridge.js';
+import {cmd,getSaveRecord,getSnapshot,log as logEvent,restoreSave} from '../bridge.js';
+import {packSave,unpackSave} from '../sim/savefile.js';
 import {checkSave} from '../sim/save.js';
 import {BIO,sim,SPC} from '../sim/state.js';
 import {$,esc} from './dom.js';
@@ -23,7 +24,7 @@ export let firstRun=false;
 function metaNow(){return{map:S.map,species:sim.col.species,biome:sim.col.biome,season:sim.col.season,pop:sim.ants.length,food:Math.round(sim.col.food),simT:Math.round(sim.simT),scenario:sim.col.scenario,saved:Date.now()}}
 let saveQ=Promise.resolve();
 /* saves run one after another; the colony and its card details are captured together, before any waiting, so a new colony founded mid-save can't leak into the old slot's card */
-export function saveSlot(k,quiet){if(!k)return Promise.resolve(false);const snap=getSnapshot(),meta=metaNow();snap.catch(()=>{});   // (the worker takes the snapshot before anything sent after it)
+export function saveSlot(k,quiet){if(!k)return Promise.resolve(false);const snap=getSaveRecord(),meta=metaNow();snap.catch(()=>{});   // (the worker takes the snapshot before anything sent after it)
  const p=saveQ.then(()=>doSave(k,quiet,snap,meta));saveQ=p.catch(()=>{});return p}
 async function doSave(k,quiet,snap,meta){
   saving=true;
@@ -38,7 +39,7 @@ async function doSave(k,quiet,snap,meta){
 }
 export async function loadSlot(k){
   try{
-    const d=await IDB.get('data'+k);if(!d){toast('That slot is empty');return false}
+    const d=await unpackSave(await IDB.get('data'+k));if(!d){toast('That slot is empty');return false}   // v1.4: packed slots, and older plain ones
     restoreSave(d);setActive(k);toast(`Welcome back to ${slotMeta[k]?slotMeta[k].name:'your colony'}`);return true;
   }catch(e){toast('Couldn’t load that colony');console.warn(e);return false}
 }
@@ -122,7 +123,7 @@ export let ioText='';
 let ioName='colony';
 async function exportSlot(k){
   try{
-    const d=k===activeSlot?await getSnapshot():await IDB.get('data'+k);if(!d){toast('That slot is empty');return}
+    const d=k===activeSlot?await getSnapshot():await unpackSave(await IDB.get('data'+k));if(!d){toast('That slot is empty');return}
     const m=k===activeSlot?{...slotMeta[k],...metaNow()}:slotMeta[k],raw=encJSON(d);
     let pkg;if(window.CompressionStream){pkg={format:'antsim-save/1',meta:m,gz:b64(await gz(raw,true))}}else pkg={format:'antsim-save/1',meta:m,data:JSON.parse(raw)};
     ioText=JSON.stringify(pkg);ioName=(m.name||'colony').replace(/[^\w\- ]+/g,'').trim()||'colony';
@@ -151,7 +152,7 @@ async function doImport(){
     const pkg=JSON.parse(raw.slice(a,b+1));if(pkg.format!=='antsim-save/1')throw new Error('not an ant colony backup');
     const d=pkg.gz?decJSON(new TextDecoder().decode(await gz(unb64(pkg.gz),false))):decJSON(JSON.stringify(pkg.data));
     if(!d||!d.a||!d.ants)throw new Error('backup is incomplete');checkSave(d);
-    await IDB.put('data'+importSlot,d);slotMeta[importSlot]={...(pkg.meta||{}),name:(pkg.meta&&pkg.meta.name)||`Colony ${importSlot}`,saved:Date.now()};await IDB.put('meta'+importSlot,slotMeta[importSlot]);
+    await IDB.put('data'+importSlot,await packSave(d));slotMeta[importSlot]={...(pkg.meta||{}),name:(pkg.meta&&pkg.meta.name)||`Colony ${importSlot}`,saved:Date.now()};await IDB.put('meta'+importSlot,slotMeta[importSlot]);
     if(activeSlot)await saveSlot(activeSlot,true);
     await loadSlot(importSlot);$('#ioDlg').hidden=true;$('#slotsDlg').hidden=true;
   }catch(e){toast(`Couldn’t import: ${e.message}`)}
