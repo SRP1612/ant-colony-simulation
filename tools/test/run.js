@@ -27,7 +27,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     return{msPerSimMin:Math.round((performance.now()-t0)/mins),nanAnts:nan,samples:samples.filter((x,i)=>i%3===2||i===samples.length-1)}},sp,bi,quick?6:18));
 
   // 2. real-time perf on Large map at 16x, both views
-  await run('perf_L_16x',pg=>pg.evaluate(async()=>{const A=window.antsim;A.S.map='L';A.init('lush',{species:'fire',biome:'jungle'});
+  await run('perf_L_16x',pg=>pg.evaluate(async()=>{const A=window.antsim;A.S.autoSlow=false;A.S.map='L';A.init('lush',{species:'fire',biome:'jungle'});
     for(let i=0;i<1800*6;i++)A.tick(1/30); // grow the colony first
     A.setSpeed(16);const r={};for(const v of['S','U']){A.setView(v);await new Promise(r=>setTimeout(r,1500));const f=[];for(let k=0;k<6;k++){await new Promise(r=>setTimeout(r,1000));f.push({...A.perf})}r[v]=f}
     r.ants=A.state.ants.length;return r}));
@@ -38,6 +38,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     await A.saveSlot(1);A.init('drought',{species:'fire',biome:'desert'});await A.loadSlot(1);
     const after=JSON.stringify({n:A.state.ants.length,f:Math.round(A.state.col.food),t:Math.round(A.state.simT),ch:A.state.CH.length,b:A.state.brood.length});
     for(let i=0;i<1800;i++)A.tick(1/30);return{before,after,match:before===after,antsAfterMinute:A.state.ants.length,species:A.state.col.species}}));
+
+  // 3a. goals: fast-forward until a milestone completes, hand-carve one, and check they survive save/load (and old/damaged saves still load)
+  await run('goals',pg=>pg.evaluate(async()=>{const A=window.antsim;A.setSpeed(0);A.S.map='S';A.init('balanced',{species:'harvester',biome:'forest'});
+    for(let i=0;i<1800*4;i++)A.tick(1/30);
+    const s=A.state,W=s.W,y=Math.round(s.H*.45);for(let x=4;x<40;x++)A.handCarve(x,y,x===4);for(let i=0;i<60;i++)A.tick(1/30);
+    const before=A.goals.done,ids=Object.keys(before).sort();
+    await A.saveSlot(2);A.init('drought',{species:'fire',biome:'desert'});for(let i=0;i<60;i++)A.tick(1/30);const afterInit=Object.keys(A.goals.done).length;
+    await A.loadSlot(2);for(let i=0;i<60;i++)A.tick(1/30);const after=A.goals.done;
+    const same=ids.length>0&&ids.every(k=>after[k]===before[k]);
+    const d=A.snapshot();delete d.col.goals;let oldOk=true;try{A.restoreForTest(d);for(let i=0;i<60;i++)A.tick(1/30)}catch(e){oldOk=e.message}
+    const d2=A.snapshot();d2.col.goals={done:{forage:'x',carve:12,bogus:3},m:'junk'};let badOk=true;try{A.restoreForTest(d2)}catch(e){badOk=e.message}
+    return{done:ids,total:A.goals.total,afterInit,match:same,oldSaveLoads:oldOk,damagedGoalsLoad:badOk,cleaned:A.goals.done,badge:document.querySelector('#goalsN').textContent}}));
 
   // 3b. cave in every core chamber with the Block tool, then keep running (used to crash: null fields)
   await run('cavein_all',pg=>pg.evaluate(async()=>{const A=window.antsim;A.setSpeed(0);for(let i=0;i<1800;i++)A.tick(1/30);
