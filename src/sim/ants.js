@@ -5,6 +5,7 @@ import {dig} from './dig.js';
 import {capOf,chooseNursery,needsMove,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {raidS} from './rival.js';
+import {fillRepletes} from './species.js';
 import {popB,sim,SPC} from './state.js';
 import {clamp,datan2,dcos,dexp,dsin,INF,PI,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
@@ -68,8 +69,8 @@ export function brainU(a,dt){
   const ci=a.cy*sim.W+a.cx;
   if(a.energy<(a.role==='queen'?.25:.45)&&sim.col.food>.25){sim.col.food-=.25;a.energy=1;hooks.audio.play('eat',{x:a.x,y:a.y,L:a.L})} // queen self-feeds only as a fallback
   if(a.panic>0){wanderAny(a);return}
-  if(a.carry===4){if(stepField(a,sim.fields.mid)){sim.col.midden++;a.carry=0;hooks.audio.play('drop',{x:a.x,y:a.y,L:a.L})}return}
-  if(a.carry===1){if(stepField(a,sim.fields.gran)){if(a.ck==='leaf'){sim.col.leaf+=a.cq;sim.col.leafIn+=a.cq}else sim.col.food+=a.cq;sim.col.foodIn+=a.cq;if(a.ck==='meat')sim.col.protein+=a.cq;if(a.ck==='honeydew')sim.col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;hooks.audio.play('store',{x:a.x,y:a.y,L:a.L})}return}
+  if(a.carry===4){if(stepField(a,sim.fields.mid)){sim.col.midden++;a.carry=0;if(a.ck==='sprout')a.ck='';hooks.audio.play('drop',{x:a.x,y:a.y,L:a.L})}return}
+  if(a.carry===1){if(stepField(a,sim.fields.gran)){if(a.ck==='leaf'){sim.col.leaf+=a.cq;sim.col.leafIn+=a.cq}else if(sim.col.species==='honeypot'&&(a.ck==='honeydew'||a.ck==='cactus_fruit')){const q=a.cq*1.25;sim.col.food+=fillRepletes(q);sim.col.foodIn+=q-a.cq}else sim.col.food+=a.cq;sim.col.foodIn+=a.cq;if(a.ck==='meat')sim.col.protein+=a.cq;if(a.ck==='honeydew')sim.col.honey+=a.cq;a.carry=0;a.ck='';a.rest=2+rnd()*3;hooks.audio.play('store',{x:a.x,y:a.y,L:a.L})}return}
   if(sim.wormE&&sim.fields.worm&&!a.carry&&a.role!=='nurse'&&a.role!=='queen'&&a.role!=='alate'&&sim.fields.worm[ci]<18*Math.sqrt(sim.SC)){   // swarm the earthworm
     if(Math.abs(a.cx-(sim.wormE.x|0))<=1&&Math.abs(a.cy-(sim.wormE.y|0))<=1){a.ang=datan2(sim.wormE.y-a.y,sim.wormE.x-a.x);sim.wormE.hp-=dt*(a.caste==='major'?.5:.18)*SPC().dmg;a.bite=.5;if(rnd()<dt*.5)hooks.audio.play('worm',{x:sim.wormE.x,y:sim.wormE.y,L:'U'});return}
     stepField(a,sim.fields.worm);return;
@@ -78,6 +79,11 @@ export function brainU(a,dt){
   if(!a.carry&&sim.fields.corpse&&a.role!=='queen'&&a.role!=='alate'&&sim.fields.corpse[ci]<=3&&corpseDuty(a))return;   // anyone passing a dead nestmate takes it to the midden
   if(sim.uFood.length&&sim.fields.uf&&!a.carry&&(a.role==='forager'||a.role==='scout'||a.role==='excavator'&&sim.digT<0)&&sim.fields.uf[ci]<30*Math.sqrt(sim.SC)){   // root honeydew or worm meat in the tunnels
     if(stepField(a,sim.fields.uf)){const k2=sim.uFood.findIndex(u=>u.x===a.cx&&u.y===a.cy);if(k2>=0){const u=sim.uFood[k2];u.amt--;a.carry=1;a.cq=u.k==='meat'?2.5:2;a.ck=u.k;hooks.audio.play('pick',{x:a.x,y:a.y,L:a.L});if(u.amt<=0){sim.uFood.splice(k2,1);sim.dirty=true}}else sim.dirty=true}
+    return;
+  }
+  /* v1.7: a seed sprouting in a wet granary: an idle worker nearby pulls it out and takes it to the midden */
+  if(sim.sprouts.length&&sim.fields.sprout&&!a.carry&&a.task!=='feed'&&(a.role==='forager'||a.role==='scout'||a.role==='nurse'||a.role==='excavator'&&sim.digT<0)&&sim.fields.sprout[ci]<14*Math.sqrt(sim.SC)){
+    if(stepField(a,sim.fields.sprout)){const k2=sim.sprouts.findIndex(p=>p.x===a.cx&&p.y===a.cy);if(k2>=0){sim.sprouts.splice(k2,1);a.carry=4;a.ck='sprout';sim.col.sproutsCleared++;hooks.audio.play('pick',{x:a.x,y:a.y,L:a.L})}sim.dirty=true}
     return;
   }
   switch(a.role){
@@ -91,6 +97,7 @@ export function brainU(a,dt){
       const fi=sim.fields.item;
       if(fi&&fi[ci]<INF){if(stepField(a,fi)){const b=sim.brood.find(b=>needsMove(b)&&b.x===a.cx&&b.y===a.cy);if(b){b.carried=true;a.item=b;a.carry=3;a.dest=chooseNursery();hooks.audio.play('pick',{x:a.x,y:a.y,L:a.L})}sim.dirty=true}break}
       if(corpseDuty(a))break;
+      if(sim.col.species==='leafcutter'&&a.id%4===1&&sim.CH[CGR]&&sim.CH[CGR].role==='granary'){idleIn(a,CGR);break}   // v1.7: some nurses tend the fungus garden
       idleIn(a,sim.col.pref);break;
     }
     case 'excavator':{
@@ -109,6 +116,7 @@ export function brainU(a,dt){
       if(stepField(a,sim.fields.ent))toSurface(a);break;
     case 'soldier':
       if(sim.col.threat&&!sim.col.plugged&&a.energy>.3){if(stepField(a,sim.fields.ent))toSurface(a);break}   // rally to a fight near the entrance
+      if(sim.beacon&&sim.beacon.kind==='rally'&&!sim.col.plugged&&a.energy>.4&&!(a.rest>0)){if(stepField(a,sim.fields.ent))toSurface(a);break}   // v1.7: the Keeper's rally banner
       if(a.id%2===0||sim.col.plugged||a.rest>0){if(sim.fields.ent[ci]>5)stepField(a,sim.fields.ent);else if(rnd()<.4)wanderAny(a)}
       else if(stepField(a,sim.fields.ent))toSurface(a);
       break;
@@ -173,6 +181,7 @@ export function updS(a,dt){
         if(!sc)steer(a,sim.food,.12);
         a.ang+=(rnd()-.5)*(sc?.16:.2);
         if(sim.pastures.length){let bp=null,bd=7;for(const p of sim.pastures){if(!p.ready)continue;const d=Math.hypot(p.x-a.x,p.y-a.y);if(d<bd){bd=d;bp=p}}if(bp)turnTo(a,datan2(bp.y-a.y,bp.x-a.x),dt*.7)}
+        {const bc=sim.beacon;if(bc&&bc.kind==='trail'){const d=Math.hypot(bc.x-a.x,bc.y-a.y);if(d<26*sim.SC&&d>1.5)turnTo(a,datan2(bc.y-a.y,bc.x-a.x),dt*(sc?1.1:.6))}}   // v1.7: the Keeper's explore marker
         if(!tryFood(a))tryAphid(a);
       }
       break;
@@ -182,6 +191,10 @@ export function updS(a,dt){
       let f=null,fd=1e9;for(const z of sim.fights){if(sim.simT-z.t>8)continue;const d=Math.hypot(z.x-a.x,z.y-a.y);if(d<fd){fd=d;f=z}}
       a.rally=!!(f&&fd<22*sim.SC&&a.energy>.25);
       if(a.rally){turnTo(a,datan2(f.y-a.y,f.x-a.x),dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.6;a.timer=Math.min(a.timer,40);break} // rally to the fight
+      {const bc=sim.beacon;if(bc&&bc.kind==='rally'&&a.energy>.25){   // v1.7: the Keeper's rally banner: converge, then hold the ground round it
+        const d=Math.hypot(bc.x-a.x,bc.y-a.y),to=datan2(bc.y-a.y,bc.x-a.x);a.timer=Math.min(a.timer,40);
+        if(d>4){turnTo(a,to,dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.4}else{a.ang+=(rnd()-.5)*.6;if(d>2.5)turnTo(a,to,dt*1.5);sp=3}
+        break}}
       if(a.timer>70*sim.SC||a.energy<.35){homeward=true;turnTo(a,toN,dt*1.5);break}
       const m=Math.max(sense(sim.alarm,a,-.55,0),sense(sim.alarm,a,0,0),sense(sim.alarm,a,.55,0));
       if(m>.03){steer(a,sim.alarm,.25);sp=5.5}else a.ang+=(rnd()-.5)*.2;

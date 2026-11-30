@@ -93,6 +93,10 @@ export const sim={
   ugChFull:false,
   ugDirty:false,
   webs:[],
+  /* v1.7: honeypot repletes hanging from deep ceilings, sprouting seeds in a flooded harvester granary, the Keeper's beacon */
+  repletes:[],
+  sprouts:[],
+  beacon:null,
   pmDirty:true,
   glAcc:0,
   headless:false   // headless: tests skip the alerts (UI: their log lines are timed by the wall clock)

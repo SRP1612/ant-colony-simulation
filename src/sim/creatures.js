@@ -36,11 +36,14 @@ export function aphidTick(dt){
   if(sim.tickN%5===0){sim.aphidAt.fill(-1);for(let i=0;i<sim.aphids.length;i++){const ap=sim.aphids[i];sim.aphidAt[(ap.y|0)*sim.W+(ap.x|0)]=i}}
 }
 /* ---- wandering forest beetle: too tough for one ant, broken into meat by a swarm ---- */
+/* a beetle wanders in from a map edge, or at (x, y) (v1.7 Sandbox Lab) */
+export function spawnBeetle(x,y){
+  if(x==null){const side=(rnd()*4)|0;x=side===0?2:side===1?sim.W-3:3+rnd()*(sim.W-6);y=side===2?2:side===3?sim.H-3:3+rnd()*(sim.H-6)}
+  const b={kind:'beetle',role:'beetle',caste:'beetle',id:sim.nid++,x,y,ang:datan2(sim.H/2-y,sim.W/2-x)+(rnd()-.5),hp:24,maxhp:24,L:'S',timer:0,dead:false,engaged:false,age:0,energy:1,carry:0};
+  sim.beetles.push(b);logEvent(`A ${BIO().short.toLowerCase()} beetle wandered in`);return b;
+}
 export function beetleTick(dt){
-  if(sim.beetles.length<Math.round(popB())&&sim.col.season!=='Winter'&&rnd()<dt*.004*Math.sqrt(sim.SC)*BIO().beetle){
-    const side=(rnd()*4)|0,x=side===0?2:side===1?sim.W-3:3+rnd()*(sim.W-6),y=side===2?2:side===3?sim.H-3:3+rnd()*(sim.H-6);
-    sim.beetles.push({kind:'beetle',role:'beetle',caste:'beetle',id:sim.nid++,x,y,ang:datan2(sim.H/2-y,sim.W/2-x)+(rnd()-.5),hp:24,maxhp:24,L:'S',timer:0,dead:false,engaged:false,age:0,energy:1,carry:0});logEvent(`A ${BIO().short.toLowerCase()} beetle wandered in`);
-  }
+  if(sim.beetles.length<Math.round(popB())&&sim.col.season!=='Winter'&&rnd()<dt*.004*Math.sqrt(sim.SC)*BIO().beetle)spawnBeetle();
   for(let k=sim.beetles.length-1;k>=0;k--){
     const b=sim.beetles[k];b.timer+=dt;b.age+=dt;
     if(b.hp<=0){
@@ -61,9 +64,13 @@ export function beetleTick(dt){
     else if(sim.rock[(ny|0)*sim.W+(nx|0)])b.ang+=PI*.5+rnd()*PI;else{b.x=nx;b.y=ny}
   }
 }
+/* an earthworm somewhere in the deep loam and clay, away from any tunnel; null if none of `tries` spots fit */
+export function spawnWorm(tries){
+  for(let t=0;t<tries;t++){const x=3+rnd()*(sim.W-6),y=G+(sim.H-G)*(.3+rnd()*.55),i=(y|0)*sim.W+(x|0);if(sim.soil[i]>=2&&sim.soil[i]<=4&&!adjAir(i)){const w={kind:'worm',id:sim.nid++,x,y,ang:rnd()*TAU,hp:9,maxhp:9,exposed:false,expT:0,flee:0,L:'U',t:0};sim.worms.push(w);sim.col.wormsSeen++;return w}}
+  return null;
+}
 export function wormTick(dt){
-  if(sim.worms.length<Math.round((sim.SC>1.6?2:1)*popB())&&sim.col.season!=='Winter'&&rnd()<dt*.006*BIO().worm*Math.sqrt(sim.SC))
-    for(let t=0;t<20;t++){const x=3+rnd()*(sim.W-6),y=G+(sim.H-G)*(.3+rnd()*.55),i=(y|0)*sim.W+(x|0);if(sim.soil[i]>=2&&sim.soil[i]<=4&&!adjAir(i)){sim.worms.push({kind:'worm',id:sim.nid++,x,y,ang:rnd()*TAU,hp:9,maxhp:9,exposed:false,expT:0,flee:0,L:'U',t:0});sim.col.wormsSeen++;break}}
+  if(sim.worms.length<Math.round((sim.SC>1.6?2:1)*popB())&&sim.col.season!=='Winter'&&rnd()<dt*.006*BIO().worm*Math.sqrt(sim.SC))spawnWorm(20);
   sim.wormE=null;
   for(let k=sim.worms.length-1;k>=0;k--){
     const w=sim.worms[k];w.t+=dt;

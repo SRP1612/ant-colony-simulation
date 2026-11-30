@@ -1,6 +1,7 @@
 /* Digging: dig plans, new chambers and their jobs, shaft widening, hand carving and blocking, cave-in bypasses, ceiling collapse. */
 import {CGR,CMI,CQ,G,HARD,ROMAN,S} from '../config.js';
 import {capOf,midCap} from './fields.js';
+import {cellFilled} from './species.js';
 import {hooks} from './hooks.js';
 import {logEvent,popB,sim} from './state.js';
 import {datan2,INF} from '../util/math.js';
@@ -28,10 +29,25 @@ export function neededRole(){
   if(sim.brood.length>capOf('nursery')*.9&&nr('nursery')<mx)return 'nursery';
   return '';
 }
-export function setRole(c,r){
+const roleName=(r,n)=>r==='spare'?'Spare chamber':r==='granary'?`${sim.col.species==='leafcutter'?'Fungus garden':'Granary'} ${ROMAN[n]||n}`:r==='midden'?`Midden ${ROMAN[n]||n}`:`Nursery ${ROMAN[n]||n}`;
+export function setRole(c,r,quiet){   // quiet (v1.7): the Keeper reassigned it, the caller says so
   const ch=sim.CH[c];ch.role=r;const n=sim.CH.filter(h=>h.role===r).length;
-  ch.name=r==='spare'?'Spare chamber':r==='granary'?`${sim.col.species==='leafcutter'?'Fungus garden':'Granary'} ${ROMAN[n]||n}`:r==='midden'?`Midden ${ROMAN[n]||n}`:`Nursery ${ROMAN[n]||n}`;
-  sim.dirty=true;if(r!=='spare'){hooks.toast(`New chamber: ${ch.name}`);logEvent(`${ch.name} carved`)}
+  ch.name=roleName(r,n);
+  sim.dirty=true;if(r!=='spare'&&!quiet){hooks.toast(`New chamber: ${ch.name}`);logEvent(`${ch.name} carved`)}
+}
+/* v1.7: after the Keeper reassigns a chamber, number each role afresh in chamber order (Granary I, II, ...). The founding
+   chambers keep their own names while they keep their founding job, and take their place in the count. */
+const FOUND=['queen','nursery','nursery','granary','midden'];
+const foundName=c=>c===3&&sim.col.species==='leafcutter'?'Fungus garden':['Queen','Nursery, shallow','Nursery, deep','Granary','Midden'][c];
+export function renumberRoles(){
+  const n={},founding=c=>c<FOUND.length&&FOUND[c]===sim.CH[c].role;
+  sim.CH.forEach((ch,c)=>{if(founding(c)&&ch.role!=='queen'){n[ch.role]=(n[ch.role]||0)+1;ch.name=foundName(c)}});   // the founding chambers count first
+  sim.CH.forEach((ch,c)=>{
+    if(founding(c)||ch.pending||!ch.role||ch.role==='queen')return;
+    if(ch.role==='spare'){ch.name='Spare chamber';return}
+    n[ch.role]=(n[ch.role]||0)+1;ch.name=roleName(ch.role,n[ch.role]);
+  });
+  sim.dirty=true;
 }
 /* v1.5: a grub or fossil glimpsed through the soil gets a short spur dug to it, ahead of other work (checked every 6 s) */
 export function lureDig(){
@@ -54,7 +70,7 @@ export function findWiden(){
   for(const j of opts)if(diggable(j)&&inb(j)&&!sim.digPlan.some(q=>q.i===j)){sim.digPlan.unshift({i:j,ch:-1,widen:true});if(sim.digT<0)nextDig();return}
 }
 function expand(c,n){
-  const ch=sim.CH[c],cand=new Set();
+  const ch=sim.CH[c],cand=new Set();if(ch.locked)return;   // v1.7: the Keeper is holding this chamber's size
   for(const i of ch.cells)for(const o of sim.NB4){const j=i+o;if(diggable(j)&&inb(j))cand.add(j)}
   const sc=j=>((j%sim.W-ch.cx)/2)**2+(((j/sim.W)|0)-ch.cy)**2+rnd()*2;
   [...cand].map(j=>[sc(j),j]).sort((p,q)=>p[0]-q[0]).slice(0,n).forEach(p=>sim.digPlan.push({i:p[1],ch:c}));
@@ -86,7 +102,7 @@ function tunnelPlan(force){
       const s0=y*sim.W+x,keep=new Set([s0]),q=[s0];
       while(q.length){const i=q.pop();for(const o of sim.NB4){const j=i+o;if(ok.has(j)&&!keep.has(j)){keep.add(j);q.push(j)}}}
       const bl=[];for(const j of keep)if(diggable(j))bl.push([ok.has(j)?ok.get(j):0,j]);
-      const c=sim.CH.length;sim.CH.push({name:'',cx:x,cy:y,rx,ry,cells:[],role:'',pending:true});
+      const c=sim.CH.length;sim.CH.push({name:'',cx:x,cy:y,rx,ry,cells:[],role:'',pending:true,locked:false});
       bl.sort((p,q)=>p[0]-q[0]).forEach(p=>sim.digPlan.push({i:p[1],ch:c}));
     }
   }
@@ -126,6 +142,7 @@ export function blockCell(x,y){
   for(const a of sim.ants)if(a.L==='U'&&((a.cx===x&&a.cy===y)||(a.mv&&a.tx===x&&a.ty===y)))relocate(a);
   for(const b of sim.brood)if(!b.carried&&b.x===x&&b.y===y){const j=nearAir(i);if(j>=0){b.x=j%sim.W;b.y=(j/sim.W)|0}}
   for(let k2=sim.corpses.length-1;k2>=0;k2--)if(sim.corpses[k2].x===x&&sim.corpses[k2].y===y)sim.corpses.splice(k2,1);
+  if(sim.repletes.length||sim.sprouts.length)cellFilled(i);   // v1.7: a replete there bursts into honeydew; a sprout is buried
   sim.col.blocked.add(i);sim.dirty=true;
 }
 /* after a cave-in: flag trapped ants, then plan the shortest bypass that avoids the fresh rubble */

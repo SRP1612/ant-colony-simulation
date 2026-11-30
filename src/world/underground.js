@@ -235,7 +235,7 @@ function reach(it,i){
     logEvent(`Fossil unearthed: ${nm.toLowerCase()}, ${Math.round((c.y-G)/(sim.H-G)*100)}% of the way down`);
   }
 }
-export const FOSSILS=['An ammonite shell','Tiny fossil bones','A fossil leaf','A coiled ammonite'];
+export const FOSSILS=['An ammonite shell','Tiny fossil bones','A fossil leaf','A fossil trilobite'];
 export const fossilName=it=>FOSSILS[(it.f|0)%FOSSILS.length];
 
 /* the dig planner: a grub or fossil seen through the soil but not yet reached gets a short spur dug to it (at most

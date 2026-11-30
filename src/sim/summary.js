@@ -9,9 +9,11 @@ export function summary(){
   const ch={granary:0,nursery:0,midden:0,spare:0};let big=0,crack=0,crackName='';
   for(const h of sim.CH){if(h.cells.length&&ch[h.role]!==undefined)ch[h.role]++;if(h.cells.length>=4)big++;if(h.stress>.3){crack++;if(!crackName)crackName=h.name||'a chamber'}}
   let honey=0;for(const u of sim.uFood)if(u.k==='honeydew')honey++;
+  let repleteFood=0;const reps=sim.repletes||[];for(const r of reps)repleteFood+=r.amt;   // v1.7
   return{n:sim.ants.length,role,surf,hungry,brood,eggs,ch,big,crack,crackName,honey,
     capG:capOf('granary')*5,capM:midCap(),rubble:sim.digPlan.some(p=>p.rubble),digging:sim.digT>=0,
     corpses:sim.corpses.length,worms:sim.worms.length,wormIn:sim.worms.some(w=>w.exposed),rivals:sim.rivals.length,
     aphids:sim.aphids.length,pastures:sim.pastures.length,beetles:sim.beetles.length,spiders:sim.spiders.length,webs:sim.webs.length,pits:sim.pits.length,
-    wEnt:sim.water?sim.water[sim.entI]:0};
+    wEnt:sim.water?sim.water[sim.entI]:0,
+    repletes:reps.length,repleteFood,sprouts:(sim.sprouts||[]).length,sandbox:!!(sim.col&&sim.col.sandbox),beacon:sim.beacon?sim.beacon.kind:null};
 }

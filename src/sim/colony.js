@@ -11,6 +11,7 @@ import {goalsTick} from './goals.js';
 import {hooks} from './hooks.js';
 import {contentInit,predatorTick} from './predators.js';
 import {launchRaid,rivalDefaults,rivalTick} from './rival.js';
+import {beaconTick,repleteTick,sproutTick} from './species.js';
 import {BIO,logEvent,popB,sim,SPC} from './state.js';
 import {clamp,dcos,dexp,dsin,mix,PI,TAU} from '../util/math.js';
 import {freshSeed,rnd,seedRnd} from '../util/rng.js';
@@ -19,7 +20,8 @@ import {propTick,rebuildProps,shadeAt} from '../world/props.js';
 export function colDefaults(){return{species:'harvester',biome:'forest',leaf:0,leafIn:0,garden:1,gardenMade:0,wither:false,leafCells:0,soilM:.3,
   roots:0,rootTips:[],rootT:2,honeyT:20,stabT:3,collapses:0,worms:0,wormT:30,wormsSeen:0,raidT:200,lastRaid:-999,raidsOut:0,raid:null,loot:0,raidKills:0,stolen:0,heat:false,heatLogged:false,
   /* v1.3 predators */spiders:0,spidersDriven:0,spidersSeen:0,spiderKills:0,spiderCD:60,pitCatches:0,pitEscapes:0,pitsFilled:0,webbed:0,
-  /* v1.5 underground */ugv:0,ugOld:0,fossils:0,grubs:0}}
+  /* v1.5 underground */ugv:0,ugOld:0,fossils:0,grubs:0,
+  /* v1.7 */sandbox:false,repleteFood:0,repletesMade:0,repletesSpent:0,repletesBurst:0,repleteT:2,repleteDraw:false,sproutT:1,sproutsMade:0,sproutsCleared:0,sproutFlood:0}}
 /* v1.4: on big maps the queen lays faster while food is stored (up to popB^3: 3.4x on XL, 8x on XXL), so a hungry
    colony isn't outrun by its own brood; exactly 1 on Small, Medium and Large */
 const layBoost=()=>{const B=popB();return B>1?1+(B**3-1)*clamp((sim.col.food-20)/(60*B),0,1):1};
@@ -37,7 +39,7 @@ export function init(pk,o={}){
   sim.origS=new Uint8Array(sim.N);sim.traffic=new Float32Array(sim.N);sim.aphidAt=new Int32Array(sim.N).fill(-1);sim.roots=new Uint8Array(sim.N);sim.aphids=[];sim.pastures=[];sim.beetles=[];sim.spots=[];sim.hist=[];sim.worms=[];sim.uFood=[];
   hooks.alloc();   // the page's terrain colour buffers
   sim.CH=[];sim.brood=[];sim.corpses=[];sim.ants=[];sim.rivals=[];sim.fights=[];sim.sdec=[];sim.fields={};sim.digPlan=[];sim.digT=-1;sim.digCh=-1;sim.dirty=true;sim.lastBuild=-9;sim.simT=0;sim.nid=1;sim.allocT=0;sim.tickN=0;
-  sim.wormE=null;sim.glAcc=0;   // left over from the previous colony, they made a seeded colony depend on what ran before it
+  sim.wormE=null;sim.glAcc=0;sim.repletes=[];sim.sprouts=[];sim.beacon=null;   // left over from the previous colony, they made a seeded colony depend on what ran before it
   sim.rival={x:Math.round(sim.W*.84),y:Math.max(5,Math.round(sim.H*.11)),pop:Math.round(22*sim.SC),cap:Math.round(34*sim.SC*popB()),food:15,spawnT:2,skirm:0,lostP:0,lostR:0,deadT:0,refounds:0,...rivalDefaults()};
   sim.col={food:Math.round(40*Math.sqrt(sim.SC)*popB()),foodIn:0,midden:2,disease:0,plugged:false,plugP:0,rain:0,shower:null,burst:0,wantPlug:false,temp:24,light:1,pref:CBS,
     tunnels:6,mound:0,lay:3,deaths:0,born:0,wet:0,dryT:0,uAnts:0,air:1,needDig:false,planCD:0,queen:null,floodT:0,feeder:0,feedT:0,fed:0,threat:false,
@@ -45,7 +47,7 @@ export function init(pk,o={}){
     yearT:YEAR*(Number.isFinite(o.start)&&o.start>=0&&o.start<1?o.start:PR.start),season:'',protein:0,beetles:0,beetleEnc:0,alatesFlown:0,alatesMade:0,alatesWait:0,lastRainHi:-99,lastFlightT:-99,widened:0,widenT:8,
     trapped:0,bypasses:0,checkBypass:false,blocked:new Set(),digWiden:false,digBypass:false,honey:0,histT:0,roleT:10,handCarved:0,prefFull:false,
     ...colDefaults(),species:sp,biome:bi,seed};
-  sim.props=[];sim.propGone=[];genSurface();rebuildProps();sim.propsDirty=true;genUnder();
+  sim.props=[];sim.propGone=[];genSurface();rebuildProps();sim.propsDirty=true;genUnder();for(const h of sim.CH)h.locked=false;
   sim.col.queen=mkAnt('queen','queen',sim.CH[CQ].cx|0,sim.CH[CQ].cy|0,0);
   if(sim.soil[sim.col.queen.cy*sim.W+sim.col.queen.cx]!==0){const j=pickCell(CQ);sim.col.queen.cx=sim.col.queen.tx=j%sim.W;sim.col.queen.cy=sim.col.queen.ty=(j/sim.W)|0;sim.col.queen.x=sim.col.queen.cx+.5;sim.col.queen.y=sim.col.queen.cy+.5}
   const PB=popB();   // v1.4: 1 on S/M/L; a big map's founding colony is bigger and starts with more food in reach
@@ -119,11 +121,12 @@ function colony(dt){
       sim.brood.push({x:q.cx,y:q.cy,stage:0,t:0,ch:CQ,carried:false,wet:0,starve:0,alate:al});sim.dirty=true;hooks.audio.play('lay',{x:q.cx+.5,y:q.cy+.5,L:'U'});
     }
   }
+  const fire=sim.col.species==='fire';   // v1.7: fire-ant nurses raft their brood through a flood
   for(let k=sim.brood.length-1;k>=0;k--){
     const b=sim.brood[k];let g=clamp(1-Math.abs((b.carried?sim.col.temp*.5+12:chT(b.ch))-27)/14,.25,1);
     if(b.stage===1){if(sim.col.food>.01){sim.col.food-=dt*.012*g;b.starve=0}else if(founding&&q.energy>.2){q.energy-=dt*.004*g;b.starve=0}else{b.starve+=dt;g=0}g*=((b.carried||(b.ch>=0&&sim.nurseIn[b.ch]>0))?1:.35)*(1+Math.min(.8,sim.col.protein/12))}
     if(!b.carried&&sim.water[b.y*sim.W+b.x]>.5)b.wet+=dt;
-    if(b.wet>4||b.starve>25){b.dead=true;sim.brood.splice(k,1);sim.col.midden+=.5;for(const a of sim.ants)if(a.item===b){a.item=null;if(a.carry===3)a.carry=0}continue}
+    if(b.wet>(fire&&b.ch>=0&&sim.nurseIn[b.ch]>=2?8:4)||b.starve>25){b.dead=true;sim.brood.splice(k,1);sim.col.midden+=.5;for(const a of sim.ants)if(a.item===b){a.item=null;if(a.carry===3)a.carry=0}continue}
     b.t+=dt*g*SPC().brood;
     if(b.stage===0&&b.t>16){b.stage=1;b.t=0}
     else if(b.stage===1&&b.t>24){b.stage=2;b.t=0}
@@ -144,7 +147,7 @@ function colony(dt){
   if((sim.col.widenT-=dt)<=0){sim.col.widenT=6;if(!winter)lureDig();if(!winter&&sim.digPlan.filter(p=>p.widen).length<2&&sim.col.widened<60*sim.SC)findWiden()}
   if((sim.col.roleT-=dt)<=0){sim.col.roleT=10;
     sim.CH.forEach((h,i)=>{if(h.pending&&i!==sim.digCh&&!sim.digPlan.some(p=>p.ch===i))assignRole(i)});
-    const nr=neededRole();if(nr){const sp=sim.CH.findIndex(h=>h.role==='spare');if(sp>=0)setRole(sp,nr)}}
+    const nr=neededRole();if(nr){const sp=sim.CH.findIndex(h=>h.role==='spare'&&!h.locked);if(sp>=0)setRole(sp,nr)}}
   /* nuptial flight: winged queens and males leave together just after rain */
   if(sim.col.alatesWait&&sim.col.rain<.15&&sim.simT-sim.col.lastRainHi<25&&sim.simT-sim.col.lastFlightT>30&&!winter){
     let n=0;for(const a of sim.ants)if(a.role==='alate'&&a.L==='S'&&a.st!=='fly'){a.st='fly';a.ang=-PI/2+(rnd()-.5)*2;a.fz=0;n++}
@@ -153,7 +156,8 @@ function colony(dt){
   /* leafcutters: leaves feed the fungus garden, the garden feeds the colony */
   if(sim.col.species==='leafcutter'){
     const dry=sim.col.soilM<.06,mold=sim.col.midden>capM||sim.col.disease>.45;
-    sim.col.garden=clamp(sim.col.garden+dt*(dry||mold?-.006:.01),0,1);
+    let gn=0;if(!(dry||mold))sim.CH.forEach((h,i)=>{if(h.role==='granary')gn+=sim.nurseIn[i]||0});   // v1.7: nurses tending the garden speed its recovery
+    sim.col.garden=clamp(sim.col.garden+dt*(dry||mold?-.006:.01*(1+Math.min(.5,gn*.1))),0,1);
     if(capOf('granary')>0&&sim.col.leaf>0){const cv2=Math.min(sim.col.leaf,dt*(sim.col.leaf*.035+.02)*sim.col.garden);sim.col.leaf-=cv2;sim.col.food+=cv2*1.4;sim.col.gardenMade+=cv2*1.4}
     if(sim.col.garden<.35&&!sim.col.wither){sim.col.wither=true;const why=dry?'the soil has dried out':sim.col.midden>capM?'the midden is overflowing':'mold is spreading';logEvent(`The fungus garden is withering: ${why}`)}
     else if(sim.col.garden>.65&&sim.col.wither){sim.col.wither=false;logEvent('The fungus garden has recovered')}
@@ -162,6 +166,9 @@ function colony(dt){
   if((sim.col.rootT-=dt)<=0){sim.col.rootT=winter?6:2;growRoot()}
   if((sim.col.honeyT-=dt)<=0){sim.col.honeyT=18+rnd()*14;if(!winter&&sim.col.roots>4&&sim.uFood.filter(u=>u.k==='honeydew').length<3)for(let t=0;t<300;t++){const i=(G+1+((rnd()*(sim.H-G)*.45)|0))*sim.W+2+((rnd()*(sim.W-4))|0);if(sim.roots[i]!==1)continue;const j=sim.NB4.map(o=>i+o).find(j=>sim.soil[j]===0&&j!==sim.entI);if(j!==undefined){sim.uFood.push({x:j%sim.W,y:(j/sim.W)|0,k:'honeydew',amt:3});sim.dirty=true;break}}}
   if((sim.col.stabT-=dt)<=0){sim.col.stabT=3;stability()}
+  /* v1.7: honeypot repletes and harvester granary sprouts */
+  if(sim.col.species==='honeypot'||sim.repletes.length)repleteTick(dt);
+  if(sim.col.species==='harvester'||sim.sprouts.length)sproutTick(dt);
   /* raids on the rival nest */
   if((sim.col.raidT-=dt)<=0){sim.col.raidT=5;const c={soldier:0};for(const a of sim.ants)if(a.role==='soldier')c.soldier++;const R=sim.rival,ag=S.aggr/100,fire=sim.col.species==='fire';
     if(!sim.col.raid&&!R.raidOn&&ag>0&&!winter&&sim.col.rain<.3&&R.pop>0&&!R.defeated&&c.soldier>=6&&sim.ants.length>=Math.max(30,R.pop*1.6)&&sim.col.food>40*Math.sqrt(sim.SC)&&sim.simT-sim.col.lastRaid>(fire?160:240)&&rnd()<.08*(.5+ag)*(fire?2:1))launchRaid()}
@@ -191,11 +198,11 @@ export function tick(dt){
   {const pb=popB();if(rnd()<dt*S.foodRate/100*.07*sim.SC*sim.SC*SP.food*B.food*pb*pb)spawnFood(pb>1&&rnd()<.5)}   // v1.4: big maps get more food, half of it within reach of the nest
   if(sim.tickN%300===0){let n=0;for(let i=0;i<sim.N;i++)if(sim.fQ[i]===4&&sim.fAmt[i]>0)n++;sim.col.leafCells=n}
   if(sim.col.leafCells<(sim.col.species==='leafcutter'?90:30)*sim.SC*sim.SC&&rnd()<dt*(sim.col.species==='leafcutter'?.09:.03)*sim.SC*sim.SC*B.leaf*SP.food*(.3+S.foodRate/100))spawnLeaf();
-  aphidTick(dt);beetleTick(dt);wormTick(dt);predatorTick(dt);propTick(dt);
+  aphidTick(dt);beetleTick(dt);wormTick(dt);predatorTick(dt);propTick(dt);beaconTick(dt);
   colony(dt);
   if(sim.tickN%2===0)encounters();
   rivalTick(dt);
-  if(!sim.nurseIn||sim.nurseIn.length!==sim.CH.length)sim.nurseIn=new Int16Array(sim.CH.length);else sim.nurseIn.fill(0);let uA=0,aw=0;   // v1.4: no allocation per tick
+  if(!sim.nurseIn||sim.nurseIn.length!==sim.CH.length)sim.nurseIn=new Int16Array(sim.CH.length);else sim.nurseIn.fill(0);let uA=0,aw=0;const fireU=sim.col.species==='fire';   // v1.4: no allocation per tick
   for(let k=sim.ants.length-1;k>=0;k--){
     const a=sim.ants[k];
     if(a.flown){sim.ants.splice(k,1);sim.col.alatesFlown++;continue}
@@ -209,7 +216,7 @@ export function tick(dt){
     if(a.L==='U'){
       uA++;const ci=a.cy*sim.W+a.cx;
       if(a.role==='nurse'&&sim.cham[ci]>=0)sim.nurseIn[sim.cham[ci]]++;
-      if(sim.water[ci]>.5&&a.role!=='queen'){a.energy-=dt*.04;a.panic=Math.max(a.panic,.4)}
+      if(sim.water[ci]>.5&&a.role!=='queen'){if(fireU){a.energy-=dt*.01;if(sim.water[ci]>.85)a.panic=Math.max(a.panic,.4)}else{a.energy-=dt*.04;a.panic=Math.max(a.panic,.4)}}   // v1.7: fire ants shrug off a flood
       if(uMove(a,dt)){a.timer+=dt;brainU(a,dt)}
     }else updS(a,dt);
   }

@@ -11,12 +11,14 @@ const RI=Object.fromEntries(ROLES.map((r,i)=>[r,i])),CI=Object.fromEntries(CASTE
 /* words (32-bit) per record */
 const AW=8,BW=2,PW=3,CW=1,DW=2,UW=2;
 /* the per-frame part of col: what the renderer, the HUD and the sounds read every frame */
-const COLF=['wet','rain','light','plugged','season','temp','mound','biome','species','food','leaf','garden','midden','disease','pref','queenE'];
+const COLF=['wet','rain','light','plugged','season','temp','mound','biome','species','food','leaf','garden','midden','disease','pref','queenE','sandbox','repleteFood'];   // v1.7: sandbox, repleteFood
 export function frameBytes(){const s=sim;return 4*(AW*(s.ants.length+s.rivals.length)+BW*s.brood.length+PW*s.aphids.length+CW*s.corpses.length+DW*s.sdec.length+UW*s.uFood.length)+64}
+/* bit 23-24 (v1.7): the stage of carried brood (0 egg, 1 larva, 2 pupa) while carry is 3 */
 function packAnt(F,I,o,a){
+  const cst=a.carry===3?(a.item?a.item.stage:(a.cstage||0)):0;
   F[o]=a.x;F[o+1]=a.y;F[o+2]=a.ang;F[o+3]=a.age||0;F[o+4]=a.energy??1;F[o+5]=a.fz||0;I[o+6]=a.id|0;
   I[o+7]=(a.L==='U'?1:0)|(RI[a.role]??3)<<1|(CI[a.caste]??0)<<5|(a.carry&7)<<7|(KI[a.ck]??0)<<10|(a.mv?1<<13:0)|(a.held>0?1<<14:0)|(a.snip>0?1<<15:0)|(a.tend>0?1<<16:0)
-    |(a.st==='fly'?1<<17:0)|(a.trapT>0?1<<18:0)|(a.raid?1<<19:0)|(a.rival?1<<20:0)|(a.cq>1?1<<21:0)|(a.st==='home'?1<<22:0);
+    |(a.st==='fly'?1<<17:0)|(a.trapT>0?1<<18:0)|(a.raid?1<<19:0)|(a.rival?1<<20:0)|(a.cq>1?1<<21:0)|(a.st==='home'?1<<22:0)|(cst&3)<<23;
 }
 /* worker: fills buf (growing it if needed) and returns {buf, h} */
 export function packFrame(buf,extra){
@@ -37,7 +39,9 @@ export function packFrame(buf,extra){
     pits:s.pits.map(p=>({kind:'pit',id:p.id,x:p.x,y:p.y,r:p.r,fill:p.fill,known:p.known,L:'S'})),
     webs:s.webs.map(w=>({kind:'web',id:w.id,x:w.x,y:w.y,t:w.t,hp:w.hp})),
     worms:s.worms.map(w=>({kind:'worm',id:w.id,x:w.x,y:w.y,ang:w.ang,exposed:w.exposed,hp:w.hp,maxhp:w.maxhp,L:'U'})),
-    spots:s.spots.map(p=>({x:p.x,y:p.y,k:p.k,t:p.t})),...extra};
+    spots:s.spots.map(p=>({x:p.x,y:p.y,k:p.k,t:p.t})),
+    repletes:(s.repletes||[]).map(r=>({kind:'replete',id:r.id,x:r.x,y:r.y,ch:r.ch,amt:r.amt,max:r.max,L:'U'})),   // v1.7
+    sprouts:(s.sprouts||[]).map(p=>({x:p.x,y:p.y})),beacon:s.beacon?{...s.beacon}:null,...extra};
   return{buf,h};
 }
 /* ---- page side ---- */
@@ -46,7 +50,7 @@ function unpackAnt(F,I,o,map,isRiv){
   const id=I[o+6];let a=map.get(id);if(!a){a={id};map.set(id,a)}
   const b=I[o+7];a.x=F[o];a.y=F[o+1];a.ang=F[o+2];a.age=F[o+3];a.energy=F[o+4];a.fz=F[o+5];
   a.L=b&1?'U':'S';a.role=ROLES[(b>>1)&15];a.caste=CASTES[(b>>5)&3];a.carry=(b>>7)&7;a.ck=CKS[(b>>10)&7];a.cq=b&1<<21?2:1;a.mv=b&1<<13?1:0;
-  a.held=b&1<<14?1:0;a.snip=b&1<<15?1:0;a.tend=b&1<<16?1:0;a.st=b&1<<17?'fly':b&1<<22?'home':'';a.trapT=b&1<<18?1:0;a.raid=b&1<<19?1:0;a.rival=!!(b&1<<20);
+  a.held=b&1<<14?1:0;a.snip=b&1<<15?1:0;a.tend=b&1<<16?1:0;a.st=b&1<<17?'fly':b&1<<22?'home':'';a.trapT=b&1<<18?1:0;a.raid=b&1<<19?1:0;a.rival=!!(b&1<<20);a.cstage=(b>>23)&3;
   a._s=stamp;a.dead=false;return a;
 }
 function sweep(map){for(const [id,a] of map)if(a._s!==stamp){a.dead=true;map.delete(id)}}   // gone since the last frame
@@ -65,9 +69,12 @@ export function unpackFrame(buf,h){
   pool(s.sdec,nd,()=>({}));for(let k=0;k<nd;k++){const d=s.sdec[k];d.x=F[o];d.y=F[o+1];o+=DW}
   pool(s.uFood,nu,()=>({}));for(let k=0;k<nu;k++){const u=s.uFood[k],v=I[o],f=I[o+1];u.x=v&0xffff;u.y=v>>>16;u.k=f&1?'meat':'honeydew';u.amt=f>>8;o+=UW}
   keep(s.beetles,h.beetles);keep(s.spiders,h.spiders);keep(s.pits,h.pits);keep(s.webs,h.webs);keep(s.worms,h.worms);
+  if(!Array.isArray(s.repletes))s.repletes=[];keep(s.repletes,h.repletes||[]);   // v1.7
+  {const sp=h.sprouts||[];if(!Array.isArray(s.sprouts))s.sprouts=[];pool(s.sprouts,sp.length,()=>({}));for(let k=0;k<sp.length;k++){s.sprouts[k].x=sp[k].x;s.sprouts[k].y=sp[k].y}}
+  s.beacon=h.beacon||null;
   for(const [k,m] of objsById)if(m._s!==stamp){m.dead=true;objsById.delete(k)}
   s.spots=h.spots;s.simT=h.simT;s.tickN=h.tickN;s.digT=h.digT;s.dprogV=h.dprog;
   if(s.col){Object.assign(s.col,h.col);if(s.col.queen)s.col.queen.energy=h.col.queenE}
   if(s.rival)Object.assign(s.rival,h.rival);
 }
-export function resetMirror(){antsById.clear();rivById.clear();objsById.clear()}
+export function resetMirror(){antsById.clear();rivById.clear();objsById.clear();sim.repletes=[];sim.sprouts=[];sim.beacon=null}

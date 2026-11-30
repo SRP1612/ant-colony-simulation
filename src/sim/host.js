@@ -53,8 +53,8 @@ export function startHost(port){
   /* v1.5 underground: the buried things' states that changed (seen, reached, gone), as [id, state] pairs */
   function sendUg(){const s=sim;s.ugDirty=false;const full=s.ugChFull;s.ugChFull=false;const ch=(full?s.ug.map(it=>it.id):[...new Set(s.ugCh)]).map(id=>[id,s.ug[id].st]);s.ugCh=[];if(ch.length)post({t:'ug',ch})}
   const colOut=()=>{const c={...sim.col,blocked:undefined,rootTips:undefined};const q=sim.col.queen;c.queen=q?{energy:q.energy,cx:q.cx,cy:q.cy,id:q.id}:null;return c};
-  const chOut=()=>sim.CH.map(h=>({name:h.name,cx:h.cx,cy:h.cy,rx:h.rx,ry:h.ry,cells:h.cells.slice(),role:h.role,pending:!!h.pending,stress:h.stress||0}));
-  const chSig=()=>{let s=sim.CH.length+':';for(const h of sim.CH)s+=h.cells.length+h.role+(h.name||'')+((h.stress||0)*20|0)+',';return s};
+  const chOut=()=>sim.CH.map(h=>({name:h.name,cx:h.cx,cy:h.cy,rx:h.rx,ry:h.ry,cells:h.cells.slice(),role:h.role,pending:!!h.pending,stress:h.stress||0,locked:!!h.locked}));
+  const chSig=()=>{let s=sim.CH.length+':';for(const h of sim.CH)s+=h.cells.length+h.role+(h.name||'')+((h.stress||0)*20|0)+(h.locked?'L':'')+',';return s};
   function sendTerrain(){
     const list=tr.terrain();if(!list){sendWorld('new');return}
     const n=list.length;if(!n)return;
@@ -85,7 +85,7 @@ export function startHost(port){
     if(world){flushEv();sendWorld(world);world=null;changed=true;lastTerr=t;lastState=-1e9}
     flushEv();
     if(want&&(changed||force)){const {buf,h}=packFrame(spare,{simRate});spare=null;want=false;changed=false;post({t:'frame',buf,h},[buf])}
-    if(t-lastTerr>=100){lastTerr=t;sendTerrain();if(view==='U')sendOverlay('U');else if(overlay)sendOverlay('S')}
+    if(t-lastTerr>=100){lastTerr=t;sendTerrain();if(view==='U'||view==='B')sendOverlay('U');if((view==='S'||view==='B')&&overlay)sendOverlay('S')}   // v1.7: 'B' is the split view, both halves
     if(sim.propsDirty||t-lastProps>=2000)sendProps();
     if(sim.ugDirty)sendUg();
     if(t-lastState>=250){lastState=t;sendState()}

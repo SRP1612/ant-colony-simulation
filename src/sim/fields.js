@@ -39,6 +39,7 @@ export function buildFields(){
   const cs=sim.corpses.map(c=>c.y*sim.W+c.x);sim.fields.corpse=cs.length?bfs(cs):null;
   const it=sim.brood.filter(needsMove).map(b=>b.y*sim.W+b.x);sim.fields.item=it.length?bfs(it):null;
   sim.fields.uf=sim.uFood.length?bfs(sim.uFood.map(u=>u.y*sim.W+u.x)):null;
+  sim.fields.sprout=sim.sprouts&&sim.sprouts.length?bfs(sim.sprouts.map(p=>p.y*sim.W+p.x)):null;   // v1.7: sprouts to pull out of a wet granary
   sim.fields.worm=null;if(sim.wormE){const sd=[],wx=sim.wormE.x|0,wy=sim.wormE.y|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=(wy+dy)*sim.W+wx+dx;if(j>G*sim.W&&j<sim.N&&sim.soil[j]===0)sd.push(j)}if(sd.length)sim.fields.worm=bfs(sd)}
   let air=0;for(let i=G*sim.W;i<sim.N;i++)if(sim.soil[i]===0)air++;sim.col.air=air;
   sim.dirty=false;sim.lastBuild=sim.simT;
