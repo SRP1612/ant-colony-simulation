@@ -53,18 +53,20 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   // 1d. v1.3 sprites: species soldiers/queens with fallback, the optional idle pose, the per-biome crater tint
   await run('content_sprites',pg=>pg.evaluate(async()=>{const A=window.antsim,SM=window.SpriteManager;A.setSpeed(0);
     const p=await (await fetch('assets.json')).json(),sp=p.sprites;
+    // fallback: a pack without the species castes must use soldier/queen
+    const bare=JSON.parse(JSON.stringify(p));delete bare.sprites.fire_soldier;delete bare.sprites.fire_queen;SM.loadPack(bare);
     const fallback={fire:(SM.species='fire',SM.casteKey('soldier')),q:SM.casteKey('queen')};
-    sp.fire_soldier=JSON.parse(JSON.stringify(sp.soldier));sp.worker.idle=[sp.worker.e[1]];sp.worker.idle_se=[sp.worker.se[1]];
+    if(!sp.fire_soldier)sp.fire_soldier=JSON.parse(JSON.stringify(sp.soldier));if(!sp.worker.idle){sp.worker.idle=[sp.worker.e[1]];sp.worker.idle_se=[sp.worker.se[1]]}
     const errs=SM.loadPack(p);A.init('balanced',{species:'fire',biome:'desert'});
     const withArt={sold:SM.casteKey('soldier'),queen:SM.casteKey('queen'),idle:!!(SM.spr.worker.idle&&SM.spr.worker.idle_rim&&SM.spr.worker.idle_shadow)};
     let drew=0;const c=document.createElement('canvas').getContext('2d');for(const a of A.state.ants.slice(0,40)){SM.ant(c,a,10,10,12);drew++}
     const cr1=SM.crater('entrance'),px1=SM.spr[cr1]&&SM.spr[cr1].frames[0].getContext('2d').getImageData(0,0,SM.spr[cr1].w,SM.spr[cr1].h).data.join(',');
     A.init('balanced',{species:'harvester',biome:'jungle'});const cr2=SM.crater('entrance'),px2=SM.spr[cr2]&&SM.spr[cr2].frames[0].getContext('2d').getImageData(0,0,SM.spr[cr2].w,SM.spr[cr2].h).data.join(',');
     return{fallback,withArt,drew,packErrs:errs.filter(e=>!/brief asks/.test(e)).slice(0,3),crater:cr1,craterDiffersByBiome:!!px1&&px1!==px2,
-      ok:fallback.fire==='soldier'&&fallback.q==='queen'&&withArt.sold==='fire_soldier'&&withArt.queen==='queen'&&withArt.idle&&cr1==='_crater_entrance'&&px1!==px2}}));
+      ok:fallback.fire==='soldier'&&fallback.q==='queen'&&withArt.sold==='fire_soldier'&&withArt.queen===(sp.fire_queen?'fire_queen':'queen')&&withArt.idle&&cr1==='_crater_entrance'&&px1!==px2}}));
 
   // 2. real-time perf on Large map at 16x, both views
-  await run('perf_L_16x',pg=>pg.evaluate(async()=>{const A=window.antsim;A.S.map='L';A.init('lush',{species:'fire',biome:'jungle'});
+  await run('perf_L_16x',pg=>pg.evaluate(async()=>{const A=window.antsim;A.S.autoSlow=false;A.S.map='L';A.init('lush',{species:'fire',biome:'jungle'});
     for(let i=0;i<1800*6;i++)A.tick(1/30); // grow the colony first
     A.spawnSpider();for(let k=0;k<4;k++)A.placePit();A.spinWeb(20,20);   // v1.3: predators on screen too
     A.setSpeed(16);const r={};for(const v of['S','U']){A.setView(v);await new Promise(r=>setTimeout(r,1500));const f=[];for(let k=0;k<6;k++){await new Promise(r=>setTimeout(r,1000));f.push({...A.perf})}r[v]=f}
@@ -78,6 +80,18 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     await A.saveSlot(1);A.init('drought',{species:'fire',biome:'desert'});await A.loadSlot(1);
     const after=JSON.stringify({n:A.state.ants.length,f:Math.round(A.state.col.food),t:Math.round(A.state.simT),ch:A.state.CH.length,b:A.state.brood.length,...pr()});
     for(let i=0;i<1800;i++)A.tick(1/30);return{before,after,match:before===after,antsAfterMinute:A.state.ants.length,species:A.state.col.species}}));
+
+  // 3a. goals: fast-forward until a milestone completes, hand-carve one, and check they survive save/load (and old/damaged saves still load)
+  await run('goals',pg=>pg.evaluate(async()=>{const A=window.antsim;A.setSpeed(0);A.S.map='S';A.init('balanced',{species:'harvester',biome:'forest'});
+    for(let i=0;i<1800*4;i++)A.tick(1/30);
+    const s=A.state,W=s.W,y=Math.round(s.H*.45);for(let x=4;x<40;x++)A.handCarve(x,y,x===4);for(let i=0;i<60;i++)A.tick(1/30);
+    const before=A.goals.done,ids=Object.keys(before).sort();
+    await A.saveSlot(2);A.init('drought',{species:'fire',biome:'desert'});for(let i=0;i<60;i++)A.tick(1/30);const afterInit=Object.keys(A.goals.done).length;
+    await A.loadSlot(2);for(let i=0;i<60;i++)A.tick(1/30);const after=A.goals.done;
+    const same=ids.length>0&&ids.every(k=>after[k]===before[k]);
+    const d=A.snapshot();delete d.col.goals;let oldOk=true;try{A.restoreForTest(d);for(let i=0;i<60;i++)A.tick(1/30)}catch(e){oldOk=e.message}
+    const d2=A.snapshot();d2.col.goals={done:{forage:'x',carve:12,bogus:3},m:'junk'};let badOk=true;try{A.restoreForTest(d2)}catch(e){badOk=e.message}
+    return{done:ids,total:A.goals.total,afterInit,match:same,oldSaveLoads:oldOk,damagedGoalsLoad:badOk,cleaned:A.goals.done,badge:document.querySelector('#goalsN').textContent}}));
 
   // 3b. cave in every core chamber with the Block tool, then keep running (used to crash: null fields)
   await run('cavein_all',pg=>pg.evaluate(async()=>{const A=window.antsim;A.setSpeed(0);for(let i=0;i<1800;i++)A.tick(1/30);

@@ -157,6 +157,72 @@ body.photo #dock{display:none}
 body.photo #stage>:not(#cv){display:none!important}
 body.photo #stage{border-bottom:0}
 @media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
+/* ===================== v1.3 goals, alerts, coach, tool hint, key stats (feat/goals-alerts) ===================== */
+#hudIcons{display:grid;grid-template-columns:repeat(2,46px)}
+#fitBtn{top:182px}
+#goalsBtn{flex-direction:column;gap:2px}
+#goalsBtn svg{width:18px;height:18px}
+#goalsBtn b{font:700 11px/1 var(--px);color:var(--gold);font-variant-numeric:tabular-nums}
+#statsBtn.alerted{border-color:var(--berry);padding-right:30px}
+#statsBtn.alerted::after{content:"!";position:absolute;right:6px;top:50%;margin-top:-9px;width:18px;height:18px;border-radius:50%;background:var(--berry);color:#fff;font:700 13px/18px var(--px);text-align:center}
+#noteBox{position:absolute;top:62px;left:10px;right:10px;z-index:4;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ncard{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 10px;border-radius:10px;background:rgba(27,18,12,.97);border:2px solid var(--edge);box-shadow:0 4px 0 rgba(0,0,0,.35);animation:nIn .25s ease;cursor:pointer}
+.ncard .nIco{flex:none;width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 20px var(--px)}
+.ncard .nTxt{flex:1;display:flex;flex-direction:column;gap:1px;font-size:14px;line-height:1.3}
+.ncard .nTxt small{font:500 12px var(--px);letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.ncard .nTxt b{font:700 16px/1.15 var(--px)}
+.ncard .nTxt span{color:var(--mute);font-size:13px}
+.ncard button{flex:none;min-height:44px;min-width:44px;padding:0;font-size:20px;background:transparent;border-color:transparent}
+.ncard.goal{border-color:var(--gold);background:linear-gradient(90deg,#3d2d12,rgba(27,18,12,.97) 60%)}
+.ncard.goal .nIco{background:var(--gold);color:#2a1c12}
+.ncard.goal small{color:var(--gold)}
+.ncard.alert{border-color:var(--berry);background:#3b1611}
+.ncard.alert .nIco{background:var(--berry);color:#fff}
+.ncard.alert small{color:#ffb8a6}
+.ncard.alert.sev1{border-color:#c9893a;background:#33220f}
+.ncard.alert.sev1 .nIco{background:#c9893a;color:#2a1c12}
+.ncard.alert.sev1 small{color:#f1c75b}
+.ncard.out{opacity:0;transform:translateY(-8px);transition:.2s}
+@keyframes nIn{from{opacity:0;transform:translateY(-10px)}}
+#pinBox{position:absolute;left:10px;right:10px;bottom:62px;z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#pinBox>*{pointer-events:auto}
+#toolHint{display:flex;align-items:center;gap:10px;background:rgba(27,18,12,.95);border:2px solid var(--berry);border-radius:10px;padding:4px 4px 4px 12px;font-size:14px;line-height:1.3}
+#toolHint span{flex:1}
+#toolHint button{flex:none;background:var(--berry);border-color:#ff8f74;color:#fff;font-weight:700}
+#toolHint[hidden],#coach[hidden]{display:none}
+#coach{background:var(--frame);border:2px solid var(--moss);border-radius:12px;padding:8px 12px 10px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.coachTop{display:flex;justify-content:space-between;align-items:center;font:500 13px var(--px);color:var(--moss)}
+.coachDots i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--edge);margin-left:5px}
+.coachDots i.on{background:var(--moss)}
+#coachTxt{margin:4px 0 2px;font-size:14px;color:var(--mute);line-height:1.35}
+#coachTxt b{display:block;font:700 18px var(--px);color:var(--ink);margin-bottom:2px}
+.coachRow{display:flex;align-items:flex-end;gap:10px}
+.coachRow #coachTxt{flex:1;margin-bottom:0}
+.coachRow button{flex:none;font-size:14px;background:transparent}
+*,*::before,*::after{font-variant-ligatures:none}   /* app-wide: Pixelify's fi/fl ligatures read as "Arst", "Aight" */
+.coachPulse{outline:3px solid var(--gold)!important;outline-offset:3px;animation:cPulse 1.1s ease-in-out infinite}
+@keyframes cPulse{50%{outline-color:rgba(241,199,91,.15)}}
+.keyGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 4px}
+.kt{background:var(--frame2);border:2px solid var(--edge);border-radius:8px;padding:4px 7px;display:flex;flex-direction:column;line-height:1.2}
+.kt span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt b{font:700 18px var(--px);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt.bad{border-color:var(--berry);background:#3b1611}
+.kt.bad b,.kt.bad small{color:#ffa996}
+.gProg{height:10px;border-radius:5px;background:var(--frame2);border:1px solid var(--edge);overflow:hidden;flex:none}
+.gProg i{display:block;height:100%;width:0;background:var(--moss);transition:width .4s}
+.gList{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+.gSec{font:500 14px var(--px);color:var(--mute);margin:4px 0 -2px}
+.gItem{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--edge);border-radius:10px;padding:8px 10px;background:var(--frame2)}
+.gItem.next{border-color:var(--gold)}
+.gItem.later{opacity:.72}
+.gItem.done{background:transparent}
+.gItem b{display:block;font:700 15px var(--px)}
+.gItem small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.gMark{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--edge);margin-top:1px;display:flex;align-items:center;justify-content:center;font:700 14px var(--px)}
+.gItem.next .gMark{border-color:var(--gold)}
+.gItem.done .gMark{background:var(--moss);border-color:#c9e39a;color:#18210d}
+@media (prefers-reduced-motion:reduce){.ncard,.coachPulse{animation:none}.gProg i{transition:none}}
 </style>
 </head>
 <body>
@@ -166,15 +232,19 @@ body.photo #stage{border-bottom:0}
     <button id="flip" aria-label="Flip view"><small>Flip to</small><span id="flipTo">Underground</span></button>
     <button id="statsBtn" aria-expanded="false" aria-controls="stats">Stats</button>
     <div id="stats" class="stats" hidden>
+      <div id="statsKey" class="keyGrid" aria-label="Key numbers"></div>
+      <div class="evHead">Recent events</div>
+      <ol id="evList" class="ev"></ol>
+      <button id="statsMoreBtn" aria-expanded="false" aria-controls="statsMore">More details</button>
+      <div id="statsMore" hidden>
       <div class="spark">
         <div class="sparkHead"><span>Population</span><b id="spPopV"></b></div><canvas id="spPop" aria-label="Population over recent sim time"></canvas>
         <div class="sparkHead"><span>Food stored</span><b id="spFoodV"></b></div><canvas id="spFood" aria-label="Food stored over recent sim time"></canvas>
         <div class="sparkFoot" id="spFoot"></div>
       </div>
-      <div class="evHead">Recent events</div>
-      <ol id="evList" class="ev"></ol>
       <div id="statsBody"></div>
       <button id="copyStats">Copy telemetry snapshot</button>
+      </div>
     </div>
     <div id="legend"><span><i style="background:#46a0ff"></i>Home</span><span><i style="background:#ffce40"></i>Food</span><span><i style="background:#ff4030"></i>Alarm</span><span><i style="background:#b07cff"></i>Rival</span></div>
     <div id="hudSpeed">
@@ -182,6 +252,8 @@ body.photo #stage{border-bottom:0}
       <button id="speedBtn" aria-expanded="false" aria-controls="speedBar" aria-label="Simulation speed">1×</button>
     </div>
     <div id="hudIcons">
+      <button id="goalsBtn" class="icon" aria-label="Goals"><svg viewBox="0 0 8 8"><rect x="1" y="0" width="6" height="3" fill="#f1c75b"/><rect x="0" y="1" width="1" height="2" fill="#f1c75b"/><rect x="7" y="1" width="1" height="2" fill="#f1c75b"/><rect x="2" y="3" width="4" height="1" fill="#f1c75b"/><rect x="3" y="4" width="2" height="2" fill="#c99a3a"/><rect x="2" y="6" width="4" height="2" fill="#c99a3a"/><rect x="2" y="1" width="1" height="1" fill="#fff3c4"/></svg><b id="goalsN">0/0</b></button>
+      <button id="colBtn" class="icon" aria-label="Colonies: save slots"><svg viewBox="0 0 8 8"><rect x="0" y="0" width="8" height="2" fill="currentColor"/><rect x="0" y="3" width="8" height="2" fill="currentColor"/><rect x="0" y="6" width="8" height="2" fill="#93b85c"/><rect x="1" y="1" width="2" height="1" fill="#2a1c12"/><rect x="1" y="4" width="2" height="1" fill="#2a1c12"/><rect x="1" y="7" width="2" height="1" fill="#2a1c12"/></svg></button>
       <button id="photoBtn" class="icon" aria-label="Photo mode: hide the interface"><svg viewBox="0 0 8 8"><rect x="0" y="2" width="8" height="5" fill="currentColor"/><rect x="5" y="1" width="2" height="1" fill="currentColor"/><rect x="2" y="3" width="4" height="3" fill="#2a1c12"/><rect x="3" y="4" width="2" height="1" fill="currentColor"/></svg></button>
       <button id="muteBtn" class="icon" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 8 8" id="muteIcon"></svg></button>
     </div>
@@ -193,6 +265,15 @@ body.photo #stage{border-bottom:0}
       <div id="inspBody"></div>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
+    <!-- v1.3 goals/alerts: milestone cards and alert banners (top), pinned tool hint and first-run coach (bottom) -->
+    <div id="noteBox" aria-live="assertive"></div>
+    <div id="pinBox">
+      <div id="coach" hidden role="dialog" aria-label="Getting started">
+        <div class="coachTop"><span id="coachStep">Step 1 of 3</span><span class="coachDots" id="coachDots"></span></div>
+        <div class="coachRow"><div id="coachTxt"></div><button id="coachSkip">Skip</button></div>
+      </div>
+      <div id="toolHint" hidden><span id="toolHintTxt"></span><button id="toolDone">Done</button></div>
+    </div>
     <section id="sheet" class="sheet" aria-label="Simulation controls">
       <div class="colRow">
         <div class="colInfo"><span class="lab3">Playing</span><b id="slotName">Unsaved colony</b><span class="note" id="slotMeta"></span></div>
@@ -228,6 +309,8 @@ body.photo #stage{border-bottom:0}
       <h2 class="sub">Display &amp; feel</h2>
       <div class="row3"><button id="hapticBtn" aria-pressed="true">Haptics on</button><button id="photoBtn2">Photo mode</button><button id="snapBtn">Snapshot</button></div>
       <p class="note">Haptics only work on phones that support web vibration (most Android phones; not iPhone).</p>
+      <div class="row2"><button id="autoSlowBtn" aria-pressed="true">Auto-slow on</button><button id="coachAgain">Show the tips again</button></div>
+      <p class="note">Auto-slow drops 8× and 16× to 2× when something serious happens: an outbreak, a flood, starvation, a raid.</p>
     </section>
   </div>
   <div id="dock">
@@ -249,6 +332,14 @@ body.photo #stage{border-bottom:0}
     <div class="dlgHead"><h2 id="slotsTitle">Colonies</h2><button id="slotsClose">Close</button></div>
     <p class="note" id="slotsNote">Five save slots, kept on this device. The colony you're playing saves itself every 30 seconds and whenever you leave the app.</p>
     <div id="slotList" class="slotList"></div>
+  </div>
+</div>
+<div id="goalsDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="goalsTitle">
+  <div class="dlgBox">
+    <div class="dlgHead"><h2 id="goalsTitle">Goals</h2><button id="goalsClose">Close</button></div>
+    <div class="gProg"><i id="goalsBar"></i></div>
+    <p class="note" id="goalsNote"></p>
+    <div id="goalsList" class="gList"></div>
   </div>
 </div>
 <div id="newDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="newTitle">
@@ -1531,7 +1622,7 @@ function rivalTick(dt){
     /* coordinated rival raid on your nest */
     if(!R.raidOn&&R.pop>=12*SC&&R.morale>.5&&R.food>6&&ag>=.25&&col.season!=='Winter'&&col.rain<.3&&simT-R.lastRaid>Math.max(150,420-ag*300)&&rnd()<dt*.012*ag){
       const n=Math.min(Math.round(R.pop*.35),Math.round(6+6*SC));R.raidQ=n;R.raidOn={n,lost:0,stole:0,t0:simT};R.raids++;R.lastRaid=simT;
-      logEvent(`Rival raid! ${n} rivals are marching on your nest`);toast(`Rival raid! ${n} rivals are marching on your nest`);AudioManager.play('raid');buzz(35);
+      logEvent(`Rival raid! ${n} rivals are marching on your nest`);AudioManager.play('raid');buzz(35);
     }
     if(R.raidQ>0&&(R.raidQT-=dt)<=0){R.raidQT=.35;R.raidQ--;const maj=rnd()<.45;
       rivals.push({raidP:null,raid:simT,id:nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:Math.atan2(ey-R.y,ex-R.x),carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.4:1.1,target:null,panic:0,mv:0})}
@@ -2073,7 +2164,7 @@ function colony(dt){
     const dry=col.soilM<.06,mold=col.midden>capM||col.disease>.45;
     col.garden=clamp(col.garden+dt*(dry||mold?-.006:.01),0,1);
     if(capOf('granary')>0&&col.leaf>0){const cv2=Math.min(col.leaf,dt*(col.leaf*.035+.02)*col.garden);col.leaf-=cv2;col.food+=cv2*1.4;col.gardenMade+=cv2*1.4}
-    if(col.garden<.35&&!col.wither){col.wither=true;const why=dry?'the soil has dried out':col.midden>capM?'the midden is overflowing':'mold is spreading';logEvent(`The fungus garden is withering: ${why}`);toast(`Fungus garden withering: ${why}`)}
+    if(col.garden<.35&&!col.wither){col.wither=true;const why=dry?'the soil has dried out':col.midden>capM?'the midden is overflowing':'mold is spreading';logEvent(`The fungus garden is withering: ${why}`)}
     else if(col.garden>.65&&col.wither){col.wither=false;logEvent('The fungus garden has recovered')}
   }
   /* roots creep down, and aphids on them leave honeydew in the tunnels */
@@ -2134,6 +2225,7 @@ function tick(dt){
   col.uAnts=uA;col.alatesWait=aw;
   for(let k=sdec.length-1;k>=0;k--)if((sdec[k].t-=dt)<=0)sdec.splice(k,1);
   if(dirty&&simT-lastBuild>.35*Math.max(1,S.speed/4))buildFields();
+  goalsTick(dt);   // v1.3: milestones and alerts, checked once per sim second
 }
 
 /* ===================== camera (per view) ===================== */
@@ -2548,12 +2640,7 @@ toolBtns.forEach(b=>b.addEventListener('click',()=>{
   if(tool===t&&t==='food'){foodType=foodType===1?2:1;$('#foodLbl').textContent=foodType===1?'Seeds':'Berries';foodIcon.innerHTML=foodType===1?SEED_SVG:BERRY_SVG;toast(foodType===1?'Dropping seeds':'Dropping berries (sugar, worth more)');return}
   if(tool===t&&t==='temp'){tempMode=-tempMode;syncTemp();toast(tempMode>0?'Placing warm spots':'Placing cool spots');return}
   tool=tool===t?null:t;toolBtns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tool===tool)));
-  if(tool==='food')toast('Tap or drag on the surface. Tap again to switch seeds / berries');
-  if(tool==='rock')toast('Drag to place rocks. Start a stroke on a rock to erase');
-  if(tool==='nudge')toast('Tap near ants to release alarm pheromone');
-  if(tool==='carve')toast('Drag through soil to dig tunnels by hand');
-  if(tool==='block')toast('Drag across tunnels to cave them in');
-  if(tool==='temp')toast('Tap a chamber to warm it. Tap Warm again for cool');
+  // v1.3: the tool's hint is pinned above the dock while it is active (see syncToolHint)
 }));
 function syncTemp(){const col2=tempMode>0?'#ff9a3c':'#5aa8ff',hi=tempMode>0?'#ffd9a8':'#cfe6ff';$('#tempIcon').innerHTML=`<rect x="3" y="0" width="2" height="6" fill="${col2}"/><rect x="2" y="5" width="4" height="3" fill="${col2}"/><rect x="3" y="1" width="1" height="3" fill="${hi}"/>`;$('#tempLbl').textContent=tempMode>0?'Warm':'Cool'}
 function syncDock(){
@@ -2719,14 +2806,14 @@ $('#packCancel').addEventListener('click',()=>{dlg.hidden=true});
 $('#copyErr').addEventListener('click',()=>copyText(errBox.textContent,'Problems copied for Gemini'));
 $('#packApply').addEventListener('click',()=>{
   /* big packs may arrive as several ```json replies: paste them all together and they are merged
-     (palette, sprites, sounds, tiles and biomes are combined key by key; later parts win) */
+     (palette, sprites, sounds, tiles, biomes and ambience are combined key by key; later parts win) */
   const raw=txt.value,blocks=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map(m=>m[1]).filter(s=>s.includes('{'));
   if(!blocks.length){const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a<0||b<a){showErrs(['No JSON object found. Paste the whole reply, including the { … } block.']);return}blocks.push(raw.slice(a,b+1))}
   let p={};
   for(let i=0;i<blocks.length;i++){let q;const s=blocks[i],a=s.indexOf('{'),b=s.lastIndexOf('}');
     try{q=JSON.parse(s.slice(a,b+1))}catch(e){showErrs([`Not valid JSON${blocks.length>1?` in part ${i+1}`:''}: `+e.message]);return}
     if(!q||typeof q!=='object'||Array.isArray(q)){showErrs([`Part ${i+1} is not a JSON object`]);return}
-    for(const [k,v] of Object.entries(q))p[k]=['palette','sprites','sounds','tiles','biomes'].includes(k)&&p[k]&&typeof v==='object'?{...p[k],...v}:v}
+    for(const [k,v] of Object.entries(q))p[k]=['palette','sprites','sounds','tiles','biomes','ambience'].includes(k)&&p[k]&&typeof v==='object'?{...p[k],...v}:v}
   if(blocks.length>1)toast(`Merged ${blocks.length} parts`);
   const e=applyPack(p);showErrs(e);
   try{localStorage.setItem('antsim-pack',JSON.stringify(p))}catch(_){toast('Applied, but too large to remember after a reload')}
@@ -2804,6 +2891,7 @@ function restore(d){
   ants=d.ants.map(a=>({...a,item:a.item>=0?brood[a.item]:null}));
   col={...colDefaults(),...d.col,queen:ants[d.col.queen],blocked:new Set()};   // older saves: harvester ants in the forest
   if(!SPECIES[col.species])col.species='harvester';if(!BIOMES[col.biome])col.biome='forest';
+  col.goals=goalsClean(col.goals);   // v1.3: older saves have no goals; damaged ones are trimmed, never refused
   SpriteManager.species=col.species;SpriteManager.setBiome(col.biome);
   Object.assign(S,d.settings);saveS();
   fields={};dirty=true;lastBuild=-9;nurseIn=new Int16Array(CH.length);evDirty=true;
@@ -3019,6 +3107,196 @@ predBtn.addEventListener('click',()=>{S.predators=!S.predators;saveS();setPredat
 syncPred();
 Object.defineProperty(window.antsim,'pred',{get(){return{spiders,pits,webs,PRED}}});
 Object.assign(window.antsim,{spawnSpider,placePit,setPredators,fillPitAt,spinWeb});
+/* ===================== v1.3 goals, alerts, coach, tool hint, key stats (feat/goals-alerts) =====================
+   Milestones are saved with the colony in col.goals = {done:{id:simT}, m:{winter,storm}} (memory for "survive X" goals).
+   Alerts, the coach and the tool hint are UI state only. Both checks run from tick() once per sim second. */
+const GOALS=[
+  {id:'forage',title:'Bring home 100 food',hint:'Foragers lay food trails home. Drop seeds near the nest to help them.',test:c=>c.foodIn>=100},
+  {id:'chamber',title:'Dig a new chamber',hint:'A crowded nest digs: as the colony grows, excavators carve a new room.',test:()=>CH.some((h,i)=>i>CMI&&!h.pending&&h.cells.length>=4)},
+  {id:'honey',title:'Milk the aphids',hint:'Ants stroke aphids in the green pastures for honeydew.',test:c=>c.honey>=10},
+  {id:'carve',title:'Carve a tunnel by hand',hint:'Underground, pick Carve and drag through 20 cells of soil.',test:c=>c.handCarved>=20},
+  {id:'granary',title:'Fill the granary',hint:'Store food up to the granary’s limit. A bigger colony digs more granaries.',test:c=>{const cap=capOf('granary')*5;return cap>0&&c.food>=cap*.95}},
+  {id:'pop100',title:'Grow to 100 ants',hint:'A stocked granary keeps the queen laying.',test:()=>ants.length>=100},
+  {id:'beetle',title:'Swarm a beetle',hint:'Beetles wander in from the edges. Too tough for one ant, but not for a crowd.',test:c=>c.beetles>=1},
+  {id:'spider',title:'See off a spider',hint:'Wolf spiders hunt lone foragers at night. Soldiers and crowds can drive one off.',test:c=>c.spiders+c.spidersDriven>=1},
+  {id:'storm',title:'Ride out a storm',hint:'In heavy rain workers plug the entrance, or the tunnels flood. Try a Rainburst.',test:(c,m)=>m.storm&&!c.plugged&&c.flood===0&&c.rain<.2},
+  {id:'winter',title:'Survive the first winter',hint:'Winter has almost no food: fill the granary in autumn.',test:(c,m)=>m.winter&&c.season==='Spring'},
+  {id:'flight',title:'First nuptial flight',hint:'A big, well-fed colony raises winged alates in spring and summer; they fly after rain.',test:c=>c.alatesFlown>=1},
+  {id:'repel',title:'Survive a rival raid',hint:'Rivals raid at 25%+ aggression. Soldiers meet them at the entrance.',test:()=>rival.raids>=1&&!rival.raidOn},
+  {id:'raid',title:'March on the rivals',hint:'With 6+ soldiers and a bigger colony, your ants raid the rival nest.',test:c=>c.raidsOut>=1},
+  {id:'pop200',title:'Grow to 200 ants',hint:'Nurseries near 27°C raise brood fastest. Use Warm or Cool on them.',test:()=>ants.length>=200},
+  {id:'rival',title:'Defeat the rival colony',hint:'Win skirmishes and raids until their crater collapses.',test:()=>rival.defeats>=1},
+  {id:'year3',title:'Reach year III',hint:'Keep the colony going through two full years.',test:c=>c.yearT>=YEAR*2}
+];
+function goalsClean(g){
+  const o={done:{},m:{}};if(!g||typeof g!=='object')return o;
+  if(g.done&&typeof g.done==='object')for(const x of GOALS){const t=+g.done[x.id];if(g.done[x.id]!=null&&Number.isFinite(t))o.done[x.id]=t}
+  if(g.m&&typeof g.m==='object')for(const k of['winter','storm'])if(g.m[k]===true)o.m[k]=true;
+  return o;
+}
+function goalsState(){if(!col.goals||!col.goals.done||!col.goals.m)col.goals=goalsClean(col.goals);return col.goals}
+const goalsDone=()=>GOALS.filter(x=>goalsState().done[x.id]!=null).length;
+const goalsNext=n=>GOALS.filter(x=>goalsState().done[x.id]==null).slice(0,n);
+let glAcc=0,glCol=null,glEggT=0,glSeeded=false;
+const glAl={};   // per alert: {on, t: sim time last shown, r: real time last shown}
+function goalsTick(dt){
+  if((glAcc+=dt)<1)return;glAcc=0;
+  try{
+    if(glCol!==col){glCol=col;glEggT=simT;for(const k in glAl)delete glAl[k];checkGoals(true);syncGoalsBtn();return}   // new or loaded colony: goals already met are filed quietly
+    checkGoals(false);checkAlerts();
+  }catch(e){console.error(e)}
+}
+function checkGoals(quiet){
+  const g=goalsState(),c=col,m=g.m,hit=[];
+  if(c.season==='Winter'&&S.season==='auto')m.winter=true;
+  if(c.plugged||c.flood>=4)m.storm=true;
+  for(const x of GOALS){if(g.done[x.id]!=null)continue;let ok=false;try{ok=!!x.test(c,m)}catch(e){}if(ok){g.done[x.id]=Math.round(simT);hit.push(x)}}
+  if(!hit.length)return;
+  syncGoalsBtn();if(!$('#goalsDlg').hidden)renderGoals();
+  if(quiet){for(const x of hit)logEvent(`Goal reached: ${x.title}`);return}
+  for(const x of hit)logEvent(`Goal reached: ${x.title}`);
+  const nx=goalsNext(1)[0];   // several goals in one check (common at 16x) share one card
+  noteCard({kind:'goal',icon:'★',small:`${hit.length>1?hit.length+' goals':'Goal'} reached · ${goalsDone()}/${GOALS.length}`,title:hit.map(x=>x.title).join(' · '),sub:nx?`Next: ${nx.title}`:'Every goal reached. A legendary colony!',ms:5200,tap:openGoals});
+  AudioManager.play('milestone',{force:true});buzz(30);
+}
+function syncGoalsBtn(){if(!col)return;const n=`${goalsDone()}/${GOALS.length}`,el=$('#goalsN');if(el.textContent!==n){el.textContent=n;$('#goalsBtn').setAttribute('aria-label',`Goals: ${n} reached`)}}
+/* ---- goals panel ---- */
+function renderGoals(){
+  const g=goalsState(),done=goalsDone(),next=new Set(goalsNext(3).map(x=>x.id));
+  $('#goalsTitle').textContent=`Goals · ${done}/${GOALS.length}`;$('#goalsBar').style.width=`${done/GOALS.length*100}%`;
+  $('#goalsNote').textContent=done===GOALS.length?'Every goal reached. A legendary colony!':'Goals belong to this colony and save with it. They’re reached on their own as the colony grows; the hints say how to help.';
+  const item=(x,cls,mark,sub)=>`<div class="gItem ${cls}"><span class="gMark" aria-hidden="true">${mark}</span><div><b>${esc(x.title)}</b><small>${esc(sub)}</small></div></div>`;
+  const todo=GOALS.filter(x=>g.done[x.id]==null),fin=GOALS.filter(x=>g.done[x.id]!=null).sort((p,q)=>g.done[q.id]-g.done[p.id]);
+  let h='';
+  if(todo.length)h+=`<div class="gSec">Up next</div>`+todo.filter(x=>next.has(x.id)).map(x=>item(x,'next','',x.hint)).join('');
+  if(todo.length>3)h+=`<div class="gSec">Later</div>`+todo.filter(x=>!next.has(x.id)).map(x=>item(x,'later','',x.hint)).join('');
+  if(fin.length)h+=`<div class="gSec">Reached</div>`+fin.map(x=>item(x,'done','✓',`Reached at ${fmtT(g.done[x.id])} sim time`)).join('');
+  $('#goalsList').innerHTML=h;
+}
+function openGoals(){renderGoals();$('#goalsDlg').hidden=false}
+$('#goalsBtn').addEventListener('click',openGoals);
+$('#goalsClose').addEventListener('click',()=>{$('#goalsDlg').hidden=true});
+$('#colBtn').addEventListener('click',()=>$('#openSlots').click());
+/* ---- cards: milestone toasts and alert banners, stacked at the top of the glass ---- */
+function noteCard(o){
+  const box=$('#noteBox');if(o.kind==='goal')box.querySelectorAll('.ncard.goal').forEach(e=>e.remove());
+  while(box.children.length>=2)(box.querySelector('.ncard.goal')||box.firstChild).remove();   // never more than 2 cards over the farm
+  const el=document.createElement('div');el.className=`ncard ${o.kind}${o.sev?' sev'+o.sev:''}`;el.setAttribute('role',o.kind==='alert'?'alert':'status');
+  el.innerHTML=`<span class="nIco" aria-hidden="true">${esc(o.icon)}</span><div class="nTxt"><small>${esc(o.small)}</small><b>${esc(o.title)}</b><span>${esc(o.sub)}</span></div><button aria-label="Dismiss">×</button>`;
+  const kill=()=>{if(!el.isConnected)return;el.classList.add('out');setTimeout(()=>el.remove(),220)};
+  el.querySelector('button').addEventListener('click',e=>{e.stopPropagation();kill()});
+  el.addEventListener('click',()=>{kill();if(o.tap)o.tap()});
+  box.append(el);setTimeout(kill,o.ms||6000);return el;
+}
+/* ---- alerts: bad news gets a banner, a sound, a red dot on Stats, and (sev 2, at 8x+) an automatic slow-down ---- */
+if(typeof S.autoSlow!=='boolean')S.autoSlow=true;
+const hungryAnts=()=>{let n=0;for(const a of ants)if(a.role!=='queen'&&a.role!=='alate'&&a.energy<.2)n++;return n};
+const crackCh=()=>CH.find(h=>h.stress>.3);
+const ALERTS=[
+  {id:'outbreak',sev:2,cd:240,on:c=>c.outbreak,off:c=>!c.outbreak,title:'Disease outbreak',
+    sub:()=>`${Math.round(col.disease*100)}% of the nest is sick. Corpses left lying and an overfull midden spread it.`},
+  {id:'flood',sev:2,cd:180,log:1,on:c=>c.flood>=6||(!c.plugged&&water[entI]>.5),off:c=>c.flood<2&&water[entI]<.1,title:'The nest is flooding',
+    sub:()=>'Rain is pouring down the entrance shaft. Brood left lying in water drowns.'},
+  {id:'starve',sev:2,cd:180,log:1,on:c=>c.food<1&&hungryAnts()>=3,off:c=>c.food>5,title:'The colony is starving',
+    sub:()=>'The granary is empty and workers are weakening. Drop seeds or berries near the nest.'},
+  {id:'queen',sev:2,cd:300,log:1,on:c=>c.season!=='Winter'&&ants.length>=10&&simT-glEggT>60&&brood.length<63*SC,off:()=>brood.some(b=>b.stage===0),title:'The queen has stopped laying',
+    sub:()=>{const q=col.queen;return q.energy<=.15?'She is exhausted: nurses need food in the granary to feed her.':col.food<=2?'The food stores are empty, so she can’t lay.':col.disease>.5?'Disease is sapping her strength.':cham[q.cy*W+q.cx]!==CQ?'She has been driven out of the Queen chamber.':'The colony can’t support more brood right now.'}},
+  {id:'crack',sev:2,cd:240,log:1,on:()=>!!crackCh(),off:()=>!CH.some(h=>h.stress>.15),title:'A ceiling is cracking',
+    sub:()=>{const h=crackCh();return `${h&&h.name?h.name+': w':'W'}ide rooms in dry soil fall in. Rain or a Rainburst dampens the soil; roots hold it up.`}},
+  {id:'raid',sev:2,cd:60,on:()=>!!rival.raidOn,off:()=>!rival.raidOn,title:'Rival raid incoming',
+    sub:()=>`${rival.raidOn?rival.raidOn.n:'Many'} rivals are marching on your nest. Soldiers will meet them at the entrance.`},
+  {id:'plug',sev:1,cd:300,on:c=>c.plugged,off:c=>!c.plugged,title:'Entrance plugged',
+    sub:()=>'Workers sealed it against the rain. Foragers wait inside until it dries.'},
+  {id:'heat',sev:1,cd:400,on:c=>c.heat,off:c=>!c.heat,title:'Midday heat',
+    sub:()=>`${Math.round(col.temp)}°C on the sand: foragers shelter underground until it cools.`},
+  {id:'wither',sev:1,cd:300,on:c=>c.species==='leafcutter'&&c.wither,off:c=>!c.wither,title:'Fungus garden withering',
+    sub:()=>'Keep the soil damp and the midden from overflowing.'}
+];
+function checkAlerts(){
+  if(brood.some(b=>b.stage===0))glEggT=simT;
+  const now=performance.now();
+  for(const a of ALERTS){
+    const st=glAl[a.id]||(glAl[a.id]={on:false,t:-1e9,r:-1e9});
+    if(st.on){if(a.off(col))st.on=false;continue}
+    if(!a.on(col))continue;
+    st.on=true;
+    if(simT-st.t<a.cd||now-st.r<30000)continue;   // debounce: in sim time (so 16x doesn't repeat it) and in real time
+    st.t=simT;st.r=now;raiseAlert(a);
+  }
+}
+function raiseAlert(a){
+  const sub=a.sub();let slowed=false;
+  if(a.sev>1&&S.autoSlow&&!paused&&S.speed>=8){setSpeed(2);slowed=true}
+  noteCard({kind:'alert',sev:a.sev,icon:'!',small:a.sev>1?(slowed?'Alert · slowed to 2×':'Alert'):'Heads up',title:a.title,sub,ms:a.sev>1?9000:6000,tap:()=>{if($('#stats').hidden)$('#statsBtn').click()}});
+  AudioManager.play('warning',{force:true});buzz(a.sev>1?[40,60,40]:20);
+  if(a.log)logEvent(a.title);
+  if($('#stats').hidden)$('#statsBtn').classList.add('alerted');
+}
+$('#statsBtn').addEventListener('click',()=>{if(!$('#stats').hidden){$('#statsBtn').classList.remove('alerted');statsKey()}});
+const autoSlowBtn=$('#autoSlowBtn');
+const syncAutoSlow=()=>{autoSlowBtn.textContent=S.autoSlow?'Auto-slow on':'Auto-slow off';autoSlowBtn.setAttribute('aria-pressed',String(S.autoSlow))};
+autoSlowBtn.addEventListener('click',()=>{S.autoSlow=!S.autoSlow;saveS();syncAutoSlow()});syncAutoSlow();
+/* ---- Stats: six key numbers first, each turning red in danger; the full table under More details ---- */
+function statsKey(){
+  if(!col||$('#stats').hidden)return;
+  const bs=[0,0,0];for(const b of brood)bs[b.stage]++;const nb=bs[0]+bs[1]+bs[2];
+  const cap=capOf('granary')*5,surf=ants.reduce((n,a)=>n+(a.L==='S'),0),st=id=>glAl[id]&&glAl[id].on,dis=Math.round(col.disease*100),sm=Math.round(col.soilM*100);
+  const T=[
+    ['Ants',ants.length,`${surf} outside`,ants.length<12],
+    ['Food',Math.round(col.food),st('starve')?'starving':cap?`of ${cap} · ${Math.round(Math.min(1,col.food/cap)*100)}%`:'no granary',col.food<3||st('starve')],
+    ['Brood',nb,bs[0]?`${bs[0]} eggs`:'no eggs',(nb===0&&col.season!=='Winter')||st('queen')],
+    ['Disease',`${dis}%`,col.outbreak?'outbreak':dis>=15?'rising':'healthy',col.disease>=.25],
+    ['Moisture',`${sm}%`,col.soilM<.15?'dry: cracks':col.soilM>.6?'wet':'damp',col.soilM<.15],
+    ['Season',col.season,`${S.season==='auto'?'year '+(ROMAN[Math.floor(col.yearT/YEAR)+1]||Math.floor(col.yearT/YEAR)+1):'held'} · ${Math.round(col.temp)}°C`,col.heat]
+  ];
+  $('#statsKey').innerHTML=T.map(t=>`<div class="kt${t[3]?' bad':''}"><span>${esc(t[0])}</span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></div>`).join('');
+}
+setInterval(statsKey,500);
+$('#statsMoreBtn').addEventListener('click',e=>{const m=$('#statsMore');m.hidden=!m.hidden;e.currentTarget.setAttribute('aria-expanded',String(!m.hidden));e.currentTarget.textContent=m.hidden?'More details':'Fewer details';if(!m.hidden){stats(fps)}});
+/* ---- tool hint pinned above the dock while a tool is active ---- */
+const TOOL_HINT={
+  food:()=>foodType===1?'Seeds: tap or drag on the surface. Tap Seeds again for berries.':'Berries (sugar, worth more): tap or drag on the surface. Tap again for seeds.',
+  rock:()=>'Rock: drag to place rocks. Start a stroke on a rock to erase.',
+  nudge:()=>'Nudge: tap near ants to release alarm pheromone.',
+  carve:()=>'Carve: drag through soil to dig tunnels by hand.',
+  block:()=>'Block: drag across tunnels to cave them in.',
+  temp:()=>tempMode>0?'Warm: tap a chamber to warm it. Tap Warm again for cool.':'Cool: tap a chamber to cool it. Tap Cool again for warm.'
+};
+function syncToolHint(){coachSync();const h=$('#toolHint');if(!tool||!TOOL_HINT[tool]||coachI>=0){h.hidden=true}else{h.hidden=false;$('#toolHintTxt').textContent=TOOL_HINT[tool]()}}   // the coach, while showing, already says what to do
+toolBtns.forEach(b=>b.addEventListener('click',syncToolHint));
+$('#flip').addEventListener('click',syncToolHint);   // flipping can switch the active tool off
+$('#toolDone').addEventListener('click',()=>{tool=null;toolBtns.forEach(x=>x.setAttribute('aria-pressed','false'));syncToolHint()});
+/* the toast sits above whatever is pinned at the bottom */
+new ResizeObserver(()=>{const h=$('#pinBox').offsetHeight;$('#toast').style.bottom=h?`${62+h+8}px`:''}).observe($('#pinBox'));
+/* ---- first-run coach: three steps that advance when the player does each one ---- */
+const COACH=[
+  {t:'Flip to Underground',d:'Tap the green Underground button to see the nest in cross-section.',el:()=>'#flip',done:()=>view==='U'},
+  {t:'Tap an ant',d:'Tap any ant to see what it’s doing. Pinch to zoom in first if they’re small.',el:()=>null,done:()=>!!insp},
+  {t:'Drop some seeds',d:'Flip back to the Surface, pick Seeds, then tap the ground near the nest.',el:()=>view==='U'?'#flip':tool!=='food'?'[data-tool="food"]':null,done:()=>glSeeded}
+];
+let coachI=-1,coachEl=null;
+const coachSeen=()=>{try{return localStorage.getItem('antsim-coach')==='done'}catch(e){return false}};
+function coachStart(force){if(!force&&coachSeen())return false;coachI=0;glSeeded=false;if(force&&view==='U')coachI=1;coachSync();return true}
+function coachEnd(skipped){coachI=-1;try{localStorage.setItem('antsim-coach','done')}catch(e){}coachSync();syncToolHint();if(!skipped){toast('Nice! Your colony’s goals are under the trophy button');$('#goalsBtn').classList.add('coachPulse');setTimeout(()=>$('#goalsBtn').classList.remove('coachPulse'),5000)}}
+function coachSync(){
+  const box=$('#coach');if(coachEl){coachEl.classList.remove('coachPulse');coachEl=null}
+  if(coachI<0){box.hidden=true;return}
+  while(coachI<COACH.length&&COACH[coachI].done()){coachI++;glSeeded=false}
+  if(coachI>=COACH.length){coachEnd(false);return}
+  const s=COACH[coachI];box.hidden=false;
+  $('#coachStep').textContent=`Getting started · ${coachI+1} of ${COACH.length}`;
+  $('#coachDots').innerHTML=COACH.map((_,i)=>`<i class="${i<=coachI?'on':''}"></i>`).join('');
+  $('#coachTxt').innerHTML=`<b>${esc(s.t)}</b>${esc(s.d)}`;
+  const sel=s.el();if(sel){coachEl=document.querySelector(sel);if(coachEl)coachEl.classList.add('coachPulse')}
+}
+cv.addEventListener('pointerdown',()=>{if(coachI===2&&tool==='food'&&view==='S'){glSeeded=true;setTimeout(coachSync,50)}});
+setInterval(()=>{if(coachI>=0)coachSync()},300);
+$('#coachSkip').addEventListener('click',()=>coachEnd(true));
+$('#coachAgain').addEventListener('click',()=>{$('#sheet').classList.remove('open');$('#handle').setAttribute('aria-expanded','false');coachStart(true)});
+setInterval(syncGoalsBtn,1000);
+Object.defineProperty(window.antsim,'goals',{get:()=>({total:GOALS.length,done:{...goalsState().done},m:{...goalsState().m}})});
+window.antsim.goalsUI={openGoals,raiseAlert:id=>raiseAlert(ALERTS.find(a=>a.id===id)),coachStart,checkGoals,alerts:glAl};
+
 /* ===================== loop ===================== */
 init();size();setOverlay(S.overlay);syncSpeed();syncMap();syncSeason();syncDock();syncMute();syncHaptic();syncJump();updateSlotUI();bootSlots();
 {let saved=null;try{saved=JSON.parse(localStorage.getItem('antsim-pack')||'null')}catch(e){}
@@ -3040,7 +3318,7 @@ function frame(now){
   }catch(e){acc=0;if(loopErr++<3){console.error(e);logEvent('Something went wrong in the simulation; it carried on')}}
 }
 requestAnimationFrame(frame);
-setTimeout(()=>{if(firstRun||!activeSlot)toast('Colony founded. Tap “Underground” to see the nest')},900);
+setTimeout(()=>{if(!coachStart(false)&&(firstRun||!activeSlot))toast('Colony founded. Tap “Underground” to see the nest')},900);   // v1.3: first run gets the 3-step coach instead
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
