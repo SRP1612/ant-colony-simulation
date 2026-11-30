@@ -806,10 +806,13 @@ const BIOME_TILES={
 const QKEY=[null,'seed','berry','meat','leaf','cactus_fruit'],KQ={seed:1,berry:2,meat:3,leaf:4,cactus_fruit:5,honeydew:2};
 /* v1.3 contract (handoff/v1.3_contract.md): spider, species soldiers/queens, antlion pit, web */
 const ANT_KEYS=['worker','callow','soldier','queen','rival_worker','rival_soldier','beetle','alate','leafcutter_worker','fire_worker','worm','spider','leafcutter_soldier','fire_soldier','leafcutter_queen','fire_queen'];
-const ITEM_KEYS=['seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged','rival_entrance','aphid','honeydew','meat','leaf','fungus_garden','cactus_fruit','root','antlion_pit','web'];
+const ITEM_KEYS=['seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged','rival_entrance','aphid','honeydew','meat','leaf','fungus_garden','cactus_fruit','root','antlion_pit','web',
+  /* v1.4 contract: terrain props scattered by world generation on bigger maps */
+  'log','stone','pebbles','twig','leaf_litter','mushrooms','grass_tuft'];
 /* sizes at res 1, from the brief; a res-N pack multiplies both by N */
 const SPR_SIZE={worker:[9,9],callow:[9,9],soldier:[11,11],queen:[15,15],rival_worker:[9,9],rival_soldier:[11,11],beetle:[11,11],alate:[13,13],leafcutter_worker:[9,9],fire_worker:[9,9],worm:[9,9],
   spider:[13,13],leafcutter_soldier:[11,11],fire_soldier:[11,11],leafcutter_queen:[15,15],fire_queen:[15,15],antlion_pit:[9,9],web:[9,9],
+  log:[18,9],stone:[9,9],pebbles:[6,6],twig:[12,6],leaf_litter:[9,9],mushrooms:[6,6],grass_tuft:[6,6],
   seed:[3,3],berry:[3,3],dirt:[3,3],egg:[3,3],larva:[3,3],pupa:[3,4],corpse:[4,3],waste:[3,3],fungus:[3,3],entrance:[9,9],entrance_plugged:[9,9],rival_entrance:[9,9],aphid:[4,3],honeydew:[3,3],meat:[4,4],leaf:[4,3],fungus_garden:[4,4],cactus_fruit:[4,4],root:[3,3]};
 const REQ_KEYS=['worker','soldier','queen','seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged'];
 function same(a,b){if(b===null)return a===null;if(typeof b==='number')return typeof a==='number'&&a>=0&&a<=255;return Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]))}
@@ -847,7 +850,21 @@ const SpriteManager={
       return cv;
     };
     const rot=(src,n)=>{let s=src;for(let i=0;i<n;i++){const d=document.createElement('canvas');d.width=s.height;d.height=s.width;const c=d.getContext('2d');c.imageSmoothingEnabled=false;c.translate(d.width,0);c.rotate(PI/2);c.drawImage(s,0,0);s=d}return s};
+    /* v1.4: {"derive":"worker","remap":{"k":"N"}} builds a sprite from another one by swapping palette characters,
+       so recolours (rival ants, species variants) cost a few bytes instead of a full drawing. One level deep only. */
+    const sprites={};
     for(const [key,def] of Object.entries(p.sprites||{})){
+      if(!def||typeof def!=='object'||def.derive==null){sprites[key]=def;continue}
+      const base=(p.sprites||{})[def.derive];
+      if(!base||typeof base!=='object'||base.derive!=null){errs.push(`sprites.${key}: derive "${def.derive}" must name a sprite in this pack that is not itself derived`);continue}
+      const rm=def.remap&&typeof def.remap==='object'?def.remap:{};
+      if(Object.keys(rm).some(k=>[...k].length!==1||[...String(rm[k])].length!==1)){errs.push(`sprites.${key}: remap keys and values must be single palette characters`);continue}
+      const sw=rows=>Array.isArray(rows)?rows.map(r=>[...String(r)].map(ch=>rm[ch]??ch).join('')):rows;
+      const out={w:base.w,h:base.h};for(const f of['e','se','idle','idle_se','frames'])if(Array.isArray(base[f]))out[f]=base[f].map(sw);
+      if(base.w!==undefined&&SPR_SIZE[key]&&SPR_SIZE[def.derive]&&(SPR_SIZE[key][0]!==SPR_SIZE[def.derive][0]||SPR_SIZE[key][1]!==SPR_SIZE[def.derive][1]))errs.push(`sprites.${key}: derived from "${def.derive}", which has a different size`);
+      sprites[key]=out;
+    }
+    for(const [key,def] of Object.entries(sprites)){
       if(!ANT_KEYS.includes(key)&&!ITEM_KEYS.includes(key)){errs.push(`sprites.${key}: unknown sprite name, ignored`);continue}
       const w=def?def.w|0:0,h=def?def.h|0:0;
       if(!(w>=1&&w<=MAXS&&h>=1&&h<=MAXS)){errs.push(`sprites.${key}: w and h must be whole numbers from 1 to ${MAXS}`);continue}
