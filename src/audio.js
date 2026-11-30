@@ -19,16 +19,17 @@ export const AudioManager={
   LAYER:{exit:'S',snip:'S',milk:'S',skirmish:'S',raid:'S',beetle:'S',flight:'S',dig:'U',store:'U',lay:'U',hatch:'U',worm:'U',collapse:'U',carve:'U',cavein:'U',heat:'U'},
   UI:{place:1,flip:1,speed:1,alarm:1,rain:1,heat:1,carve:1,cavein:1},   // player actions: never muffled, never dropped by the voice cap
   MAXV:24,voices:0,
-  ctx:null,master:null,bus:null,far:null,noiseBuf:null,buf:{},urls:{},synth:{},vol:.7,muted:false,counts:{},last:{},
+  ctx:null,master:null,fx:null,bus:null,far:null,noiseBuf:null,buf:{},urls:{},synth:{},vol:.7,muted:false,counts:{},last:{},
   unlock(){
     try{
       if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();
-        /* master chain: near bus + muffled far bus -> highpass -> limiter -> volume */
+        /* master chain: (near bus + muffled far bus -> effects volume) and ambience -> highpass -> limiter -> master (mute/fade) */
         this.master=c.createGain();this.master.gain.value=0;   // fades in (soundscape: no click on first unlock)
         const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.15;
         const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;
-        this.bus=c.createGain();this.bus.connect(hp);
-        const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;this.far=c.createGain();this.far.gain.value=.4;this.far.connect(lp);lp.connect(hp);
+        this.fx=c.createGain();this.fx.gain.value=this.vol;this.fx.connect(hp);
+        this.bus=c.createGain();this.bus.connect(this.fx);
+        const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;this.far=c.createGain();this.far.gain.value=.4;this.far.connect(lp);lp.connect(this.fx);
         hp.connect(lim);lim.connect(this.master);this.master.connect(c.destination);
         const n=c.createBuffer(1,c.sampleRate,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noiseBuf=n;
         this._ambInit(hp)}
@@ -129,13 +130,14 @@ export const AudioManager={
     if(L.wave==='noise')src.start(t,Math.random()*.9);else src.start(t);   // random offset: every noise grain is different
     src.stop(t+L.dur+.05);
   },
-  setVolume(v){this.vol=clamp(+v||0,0,1);if(this.master&&!this.muted&&!document.hidden)this.master.gain.setTargetAtTime(this.vol,this.ctx.currentTime,.05)},
+  /* sound effects volume (the ambience has its own, setAmbience); master only fades for mute and hidden tabs */
+  setVolume(v){this.vol=clamp(+v||0,0,1);if(this.fx)this.fx.gain.setTargetAtTime(this.vol,this.ctx.currentTime,.05)},
   /* soundscape: muting fades out, then suspends the AudioContext (battery); unmuting resumes and fades back in */
   mute(m){this.muted=!!m;const c=this.ctx;if(!c)return;clearTimeout(this._susT);
     if(m){this.master.gain.setTargetAtTime(0,c.currentTime,.04);this._susT=setTimeout(()=>{if(this.muted&&c.state==='running')c.suspend().catch(()=>{})},300)}
     else this._wake()},
   _wake(){const c=this.ctx;if(!c||this.muted||document.hidden)return;clearTimeout(this._susT);
-    const go=()=>{if(!this.muted&&!document.hidden)this.master.gain.setTargetAtTime(this.vol,c.currentTime,.08)};
+    const go=()=>{if(!this.muted&&!document.hidden)this.master.gain.setTargetAtTime(1,c.currentTime,.08)};
     if(c.state!=='running'){const p=c.resume();if(p&&p.then)p.then(go,()=>{});else go()}else go()},
 
   /* ---------- v1.3 soundscape: positional sound ---------- */
@@ -176,10 +178,12 @@ export const AudioManager={
       chirps:[{recipe:{wave:'sine',freq:4400,dur:.025,vol:.022,attack:.004,repeat:3,gap:.03},every:[.8,2.2]},
         {recipe:{wave:'sine',freq:3900,dur:.03,vol:.018,attack:.004,repeat:4,gap:.035},every:[1.2,3]}]}
   },
-  setAmbience(v){this.ambVol=clamp(+v||0,0,1);if(this._amb)this._amb.gain.setTargetAtTime(this.ambVol,this.ctx.currentTime,.15)},
+  /* ambience volume: the slider's 100% is AMB_TRIM, so the beds sit under the sim's own sounds (they were loud on phones) */
+  AMB_TRIM:.5,
+  setAmbience(v){this.ambVol=clamp(+v||0,0,1);if(this._amb)this._amb.gain.setTargetAtTime(this.ambVol*this.AMB_TRIM,this.ctx.currentTime,.15)},
   ambNodes(){let n=0;for(const b of this._beds)n+=b.nodes.length;return n},
   _ambInit(post){
-    const c=this.ctx;this._amb=c.createGain();this._amb.gain.value=this.ambVol;this._amb.connect(post);
+    const c=this.ctx;this._amb=c.createGain();this._amb.gain.value=this.ambVol*this.AMB_TRIM;this._amb.connect(post);
     const len=c.sampleRate*4,nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;this._ambNoise=nb;
     clearInterval(this._ambT);this._ambT=setInterval(()=>{try{this._ambTick()}catch(e){}},200);
     document.addEventListener('visibilitychange',()=>{if(!this.ctx)return;clearTimeout(this._susT);

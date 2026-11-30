@@ -1,7 +1,7 @@
 /* Settings (S) and the fixed game tables: seasons, maps, presets, species, biomes, predators.
    No storage here: the page loads S from localStorage (src/settings.js) and passes it to the sim, which may run in a
    worker. saveS() tells whoever listens (onSaveS) that S changed: the page stores it, the worker posts it to the page. */
-export const VERSION='1.6.1';   // shown on the title screen; tools/build.js checks it matches sw.js
+export const VERSION='1.6.2';   // shown on the title screen; tools/build.js checks it matches sw.js
 export const QKEY=[null,'seed','berry','meat','leaf','cactus_fruit'],KQ={seed:1,berry:2,meat:3,leaf:4,cactus_fruit:5,honeydew:2};
 /* ===================== settings ===================== */
 export const S={foodRate:40,decay:40,moist:25,speed:1,overlay:true,sound:true,aggr:30,map:'S',season:'auto',haptics:true,predators:true};

@@ -4,6 +4,7 @@
 import {AudioManager} from '../audio.js';
 import {BIOMES,MAPS,PRESETS,S,SPECIES,VERSION} from '../config.js';
 import {SpriteManager} from '../render/sprites.js';
+import {sim} from '../sim/state.js';
 import {page} from '../view.js';
 import {$,esc} from './dom.js';
 import {syncSpeed} from './hud.js';
@@ -83,7 +84,18 @@ export function openTitle(cb){
   $('#tsVer').textContent=`v${VERSION}`;
   showMain();scr.hidden=false;if(!raf)raf=requestAnimationFrame(drawArt);
 }
-function closeTitle(){scr.hidden=true;AudioManager.ambHold=false;page.paused=wasPaused;syncSpeed();const f=onClose;onClose=null;if(f)f()}
+/* the ambience waits until the farm is actually running: ten drawn frames and the sim's clock moving on twice (the worker
+   sends colony state 4 times a second), or paused; so a new colony's world generation and first paint pass in silence.
+   Reopening the title keeps it held; 10 s is the backstop */
+function releaseAmb(){
+  let f=0,moved=0,yt=null;const t0=performance.now();
+  const step=()=>{if(!scr.hidden)return;
+    const c=sim.col,y=c&&c.yearT;if(c){f++;if(yt!=null&&y!==yt)moved++;yt=y}
+    if((f>=10&&(moved>=2||page.paused))||performance.now()-t0>10000){AudioManager.ambHold=false;return}
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function closeTitle(){scr.hidden=true;releaseAmb();page.paused=wasPaused;syncSpeed();const f=onClose;onClose=null;if(f)f()}
 
 export function setup(){
   $('#tsContinue').addEventListener('click',closeTitle);

@@ -371,14 +371,15 @@ body.photo #stage{border-bottom:0}
       <div class="lab2">Predators <span class="note">wolf spiders and antlion pits</span></div>
       <button id="predBtn" class="full" aria-pressed="true">Predators on</button>
       <div class="row2"><button id="pause">Pause</button><button id="reset">Reset colony</button></div>
+      <h2 class="sub">Sound</h2>
+      <button id="sndToggle" class="full" aria-pressed="true">Sound on</button>
+      <label class="sl"><span>Sound effects <b id="vVol"></b></span><input id="sVol" type="range" min="0" max="100" aria-label="Sound effects volume"></label>
+      <label class="sl"><span>Ambience <b id="vAmb"></b></span><input id="sAmb" type="range" min="0" max="100" aria-label="Ambience volume"></label>
       <h2 class="sub">Art &amp; sound pack</h2>
       <p id="packStatus" class="note"></p>
       <canvas id="preview" aria-label="Preview of every sprite on moss and in a tunnel"></canvas>
       <div class="row2"><button id="copyBrief" class="primary">Copy brief for Gemini</button><button id="openPack">Paste asset pack</button></div>
-      <div class="row"><select id="sndSel" aria-label="Sound event"></select><button id="sndPlay">Play</button><button id="sndToggle" aria-pressed="true">Sound on</button></div>
-      <!-- soundscape: volume sliders -->
-      <label class="sl"><span>Volume <b id="vVol"></b></span><input id="sVol" type="range" min="0" max="100"></label>
-      <label class="sl"><span>Ambience <b id="vAmb"></b></span><input id="sAmb" type="range" min="0" max="100"></label>
+      <div class="row"><select id="sndSel" aria-label="Sound event"></select><button id="sndPlay">Play</button></div>
       <button id="packReset" class="full">Back to placeholders</button>
       <h2 class="sub">Display &amp; feel</h2>
       <div class="row3"><button id="hapticBtn" aria-pressed="true">Haptics on</button><button id="photoBtn2">Photo mode</button><button id="snapBtn">Snapshot</button></div>
