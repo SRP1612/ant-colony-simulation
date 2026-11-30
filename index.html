@@ -213,6 +213,8 @@ body.photo #stage{border-bottom:0}
       <div class="seg seg3" id="mapSeg"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button></div>
       <div class="lab2">Season</div>
       <div class="seg seg5" id="seasonSeg"><button data-v="auto">Auto</button><button data-v="Spring">Spring</button><button data-v="Summer">Summer</button><button data-v="Autumn">Autumn</button><button data-v="Winter">Winter</button></div>
+      <div class="lab2">Predators <span class="note">wolf spiders and antlion pits</span></div>
+      <button id="predBtn" class="full" aria-pressed="true">Predators on</button>
       <div class="row2"><button id="pause">Pause</button><button id="reset">Reset colony</button></div>
       <h2 class="sub">Art &amp; sound pack</h2>
       <p id="packStatus" class="note"></p>
@@ -694,11 +696,14 @@ const SpriteManager={
   ant(c,a,x,y,s){
     if(a.fz)s*=1+a.fz*.35;   // alates grow as they climb away
     const d=this.dir8(a.ang),al=a.role==='alate',q=a.role==='queen'||al,maj=a.caste==='major';
-    const wk=this.wk,key=al?'alate':a.rival?(maj?'rival_soldier':'rival_worker'):q?'queen':maj?'soldier':(a.age<45&&this.spr.callow?'callow':wk),sp=this.spr[key];
+    const wk=this.wk,key=al?'alate':a.rival?(maj?'rival_soldier':'rival_worker'):q?this.casteKey('queen'):maj?this.casteKey('soldier'):(a.age<45&&this.spr.callow?'callow':wk),sp=this.spr[key];
     if(sp){
-      const fr=a.mv||a.L==='S'?((this.t*8+a.id*.37)|0):0;
-      if(a.L==='U'){s*=.72;this.draw(c,key,x,y,s,1,fr,d,'rim')} // tunnels are 1 cell wide, so packed sprites draw a little smaller underground
-      else{const o=Math.max(1,this.px(s,1));this.draw(c,key,x+o,y+o,s,1,fr,d,'shadow');this.draw(c,key,x,y,s,1,fr,d)}
+      const idle=sp.idle&&(a.L==='U'?!a.mv:a.held>0||a.snip>0||a.tend>0);   // v1.3: optional standing pose when the ant isn't moving
+      const fr=idle?((this.t*1.2+a.id*.37)|0):a.mv||a.L==='S'?((this.t*8+a.id*.37)|0):0,vb=idle?'idle':undefined;
+      if(a.L==='U'){s*=.72;this.draw(c,key,x,y,s,1,fr,d,idle?'idle_rim':'rim')} // tunnels are 1 cell wide, so packed sprites draw a little smaller underground
+      else{const o=Math.max(1,this.px(s,1));this.draw(c,key,x+o,y+o,s,1,fr,d,idle?'idle_shadow':'shadow');
+        if(this.nightRim>.05){c.globalAlpha=this.nightRim;this.draw(c,key,x,y,s,1,fr,d,idle?'idle_rim':'rim');c.globalAlpha=1}
+        this.draw(c,key,x,y,s,1,fr,d,vb)}
       if(a.carry){const o=Math.max(sp.w,sp.h)/6+.35;this.carried(c,a,x+DX8[d]*s*o,y+DY8[d]*s*o,s)}
       return;
     }
@@ -726,12 +731,76 @@ const SpriteManager={
   },
   pellet(c,kind,x,y,s,scale=1){if(this.draw(c,kind,x,y,s,scale))return;c.fillStyle=this.pal[kind]||this.pal.dirt;this.sq(c,x,y,s*.6*scale)},
   corpse(c,x,y,s){if(this.draw(c,'corpse',x,y,s))return;c.fillStyle=this.pal.corpse;this.sq(c,x-s*.25,y,s*.45);this.sq(c,x+s*.25,y,s*.4)},
-  entrance(c,x,y,s,plugged,riv){if(this.draw(c,riv?(this.spr.rival_entrance?'rival_entrance':'_rival_entrance'):plugged?'entrance_plugged':'entrance',x,y,s))return;c.fillStyle=riv?this.pal.rivalRim:this.pal.rim;c.fillRect(Math.round(x-s*1.6),Math.round(y-s*1.6),Math.round(s*3.2),Math.round(s*3.2));c.fillStyle=plugged?this.pal.dirt:this.pal.hole;c.fillRect(Math.round(x-s),Math.round(y-s),Math.round(s*2),Math.round(s*2))}
+  entrance(c,x,y,s,plugged,riv){if(this.draw(c,riv?(this.spr.rival_entrance?'rival_entrance':'_rival_entrance'):this.crater(plugged?'entrance_plugged':'entrance'),x,y,s))return;c.fillStyle=riv?this.pal.rivalRim:this.pal.rim;c.fillRect(Math.round(x-s*1.6),Math.round(y-s*1.6),Math.round(s*3.2),Math.round(s*3.2));c.fillStyle=plugged?this.pal.dirt:this.pal.hole;c.fillRect(Math.round(x-s),Math.round(y-s),Math.round(s*2),Math.round(s*2))}
 };
 
 SpriteManager.reset();
+/* ===================== v1.3 content: sprites (species castes, predators, crater tint) =====================
+   Species soldiers and queens fall back to 'soldier' / 'queen'. Spider, antlion pit and web use the pack's art when it has
+   them, else the tasteful placeholder shapes below. The entrance crater's outer skirt is pre-tinted toward the biome's ground. */
+Object.assign(SpriteManager,{
+  nightRim:0,   // set each surface frame by skyPass(): a faint pale rim so ants stay readable at night
+  casteKey(c){const k=this.species+'_'+c;return this.species!=='harvester'&&this.spr[k]?k:c},
+  spider(c,o,x,y,s){
+    const d=this.dir8(o.ang),eat=o.st==='eat',fr=eat?0:(this.t*(o.st==='lunge'?16:o.st==='flee'?12:5)+o.id)|0;
+    if(this.spr.spider){const of=Math.max(1,this.px(s,1));this.draw(c,'spider',x+of,y+of,s,1,fr,d,'shadow');if(this.nightRim>.05){c.globalAlpha=this.nightRim;this.draw(c,'spider',x,y,s,1,fr,d,'rim');c.globalAlpha=1}this.draw(c,'spider',x,y,s,1,fr,d);return}
+    const wig=eat?0:Math.sin(this.t*(o.st==='lunge'?30:10)+o.id)*.22;s*=1.3;   // placeholder: a little bigger than a soldier
+    c.save();c.translate(Math.round(x),Math.round(y));c.rotate(o.ang);
+    c.fillStyle='rgba(10,6,2,.3)';c.beginPath();c.ellipse(-s*.2+s*.18,s*.18,s*1.45,s*.75,0,0,TAU);c.fill();
+    c.strokeStyle='#24170f';c.lineWidth=Math.max(1,s*.16);c.lineCap='round';c.lineJoin='round';c.beginPath();
+    for(let side=-1;side<=1;side+=2)for(let j=0;j<4;j++){
+      const th=side*(.62+j*.62)+(j%2?wig:-wig)*side,bx=s*(.42-j*.16),by=side*s*.18,kx=bx+Math.cos(th)*s*.95,ky=by+Math.sin(th)*s*.95,t2=th+side*(j<2?-.55:.55);
+      c.moveTo(bx,by);c.lineTo(kx,ky);c.lineTo(kx+Math.cos(t2)*s*.85,ky+Math.sin(t2)*s*.85);
+    }
+    c.stroke();
+    c.fillStyle='#3d2a1c';c.beginPath();c.ellipse(-s*.72,0,s*.86,s*.62,0,0,TAU);c.fill();      // abdomen
+    c.fillStyle='#7a5a3c';c.beginPath();c.ellipse(-s*.72,0,s*.6,s*.14,0,0,TAU);c.fill();         // pale dorsal stripe
+    c.fillStyle='#2e1f14';c.beginPath();c.ellipse(s*.38,0,s*.52,s*.44,0,0,TAU);c.fill();        // cephalothorax
+    c.fillStyle='#8a6a48';c.fillRect(Math.round(s*.1),Math.round(-s*.06),Math.max(1,Math.round(s*.5)),Math.max(1,Math.round(s*.12)));
+    c.fillStyle='#f0e2b0';const e=Math.max(1,Math.round(s*.16));c.fillRect(Math.round(s*.72),Math.round(-s*.2),e,e);c.fillRect(Math.round(s*.72),Math.round(s*.2-e),e,e);
+    c.restore();
+  },
+  pit(c,p,x,y,s){
+    const f=p.fill||0;
+    if(this.spr.antlion_pit){c.globalAlpha=1-f*.75;this.draw(c,'antlion_pit',x,y,s*(1-f*.35));c.globalAlpha=1;return}
+    const T=this.tiles,L=T.litter[1],R=s*1.9*(1-f*.4),g=c.createRadialGradient(x,y,0,x,y,R);
+    g.addColorStop(0,`rgba(28,18,10,${.98-f*.6})`);g.addColorStop(.18,`rgba(${L[0]*.38|0},${L[1]*.32|0},${L[2]*.28|0},${.95-f*.5})`);g.addColorStop(.5,`rgba(${L[0]*.7|0},${L[1]*.64|0},${L[2]*.56|0},${.8-f*.4})`);
+    g.addColorStop(.78,`rgba(${Math.min(255,L[0]*1.12)|0},${Math.min(255,L[1]*1.1)|0},${Math.min(255,L[2]*1.05)|0},.55)`);g.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill();
+    if(f<.6&&s>=4){   // slope ridges and the antlion's jaws at the bottom
+      c.strokeStyle='rgba(30,18,10,.28)';c.lineWidth=Math.max(1,s*.07);c.beginPath();c.arc(x,y,R*.55,.3,2.6);c.moveTo(x+R*.33,y);c.arc(x,y,R*.33,0,TAU*.4);c.stroke();
+      c.strokeStyle='#d9c48e';c.lineWidth=Math.max(1,s*.1);const o=Math.sin(this.t*2+p.id)*.25;c.beginPath();
+      c.arc(x-s*.12,y,s*.2,-1.2-o,.4);c.moveTo(x+s*.12+s*.2*Math.cos(PI-.4),y+s*.2*Math.sin(PI-.4));c.arc(x+s*.12,y,s*.2,PI-.4,PI+1.2+o);c.stroke();
+    }
+  },
+  web(c,w,x,y,s){
+    const a=Math.min(1,w.t/8)*(.2+.1*Math.max(0,w.hp));
+    if(this.spr.web){c.globalAlpha=Math.min(1,a*1.6);this.draw(c,'web',x,y,s);c.globalAlpha=1;return}
+    const R=s*1.45;c.strokeStyle=`rgba(232,238,248,${a.toFixed(3)})`;c.lineWidth=Math.max(1,s*.06);c.beginPath();
+    for(let j=0;j<8;j++){const t=j/8*TAU+w.id;c.moveTo(x,y);c.lineTo(x+Math.cos(t)*R,y+Math.sin(t)*R)}
+    for(const r of [.35,.65,.95]){for(let j=0;j<=8;j++){const t=j/8*TAU+w.id,px=x+Math.cos(t)*R*r,py=y+Math.sin(t)*R*r;j?c.lineTo(px,py):c.moveTo(px,py)}}
+    c.stroke();
+  },
+  /* the entrance crater's outer 1-2 art pixels blend toward this biome's mound and ground colour; built once per pack and biome */
+  crater(key){
+    const sp=this.spr[key];if(!sp||!sp.frames)return key;
+    if(this._crT!==this.tiles||this._crS!==this.spr){this._crT=this.tiles;this._crS=this.spr;delete this.spr._crater_entrance;delete this.spr._crater_entrance_plugged}
+    const ck='_crater_'+key;if(this.spr[ck])return ck;
+    const T=this.tiles,g=T.mound,L=T.litter[0],tc=[mix(g[0],L[0],.35),mix(g[1],L[1],.35),mix(g[2],L[2],.35)],R=Math.max(1,this.res);
+    try{
+      this.spr[ck]={w:sp.w,h:sp.h,gen:true,frames:sp.frames.map(f=>{
+        const d=document.createElement('canvas');d.width=f.width;d.height=f.height;const x=d.getContext('2d');x.drawImage(f,0,0);
+        const w=d.width,h=d.height,im=x.getImageData(0,0,w,h),px=im.data,op=new Uint8Array(w*h);for(let i=0;i<w*h;i++)op[i]=px[i*4+3]>8?1:0;
+        for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const i=yy*w+xx;if(!op[i])continue;let dm=R+2;
+          for(let dy=-R-1;dy<=R+1;dy++)for(let dx=-R-1;dx<=R+1;dx++){const X=xx+dx,Y=yy+dy;if(X<0||Y<0||X>=w||Y>=h||!op[Y*w+X]){const dd=Math.max(Math.abs(dx),Math.abs(dy));if(dd<dm)dm=dd}}
+          if(dm<=R+1){const t=.5*(1-(dm-1)/(R+1));px[i*4]=mix(px[i*4],tc[0],t);px[i*4+1]=mix(px[i*4+1],tc[1],t);px[i*4+2]=mix(px[i*4+2],tc[2],t);if(dm===1)px[i*4+3]*=.86}}
+        x.putImageData(im,0,0);return d})};
+    }catch(e){return key}
+    return ck;
+  }
+});
 /* ===================== settings ===================== */
-const S={foodRate:40,decay:40,moist:25,speed:1,overlay:true,sound:true,aggr:30,map:'S',season:'auto',haptics:true};
+const S={foodRate:40,decay:40,moist:25,speed:1,overlay:true,sound:true,aggr:30,map:'S',season:'auto',haptics:true,predators:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('antsim-v1')||'{}'))}catch(e){}
 if(![.5,1,2,4,8,16].includes(S.speed))S.speed=1;
 if(!['S','M','L'].includes(S.map))S.map='S';
@@ -887,7 +956,8 @@ function growRoot(){
   else if(rnd()<.3)T.splice(k,1);
 }
 function colDefaults(){return{species:'harvester',biome:'forest',leaf:0,leafIn:0,garden:1,gardenMade:0,wither:false,leafCells:0,soilM:.3,
-  roots:0,rootTips:[],rootT:2,honeyT:20,stabT:3,collapses:0,worms:0,wormT:30,wormsSeen:0,raidT:200,lastRaid:-999,raidsOut:0,raid:null,loot:0,raidKills:0,stolen:0,heat:false,heatLogged:false}}
+  roots:0,rootTips:[],rootT:2,honeyT:20,stabT:3,collapses:0,worms:0,wormT:30,wormsSeen:0,raidT:200,lastRaid:-999,raidsOut:0,raid:null,loot:0,raidKills:0,stolen:0,heat:false,heatLogged:false,
+  /* v1.3 predators */spiders:0,spidersDriven:0,spidersSeen:0,spiderKills:0,spiderCD:60,pitCatches:0,pitEscapes:0,pitsFilled:0,webbed:0}}
 function rivalDefaults(){return{morale:.7,raids:0,lastRaid:-999,raidQ:0,raidQT:0,raidOn:null,defeated:false,peaceT:0,defeats:0,corner:1}}
 function init(pk,o={}){
   const PR=PRESETS[pk]||PRESETS.balanced;
@@ -918,6 +988,7 @@ function init(pk,o={}){
   for(let k=0,n=Math.round(5*SC*SC*PR.food);k<n;k++)spawnFood(k<3+SC*2); // a few patches within reach of the nest so big maps don't starve early
   for(let k=0,n=Math.round((2*SC*SC+1)*PR.pastures*Math.min(1.6,BIO().aphid+.3));k<n;k++)spawnPasture();
   for(let k=0,n=Math.round((sp==='leafcutter'?6:2)*SC*SC*Math.max(.5,BIO().leaf));k<n;k++)spawnLeaf(sp==='leafcutter'&&k<4+SC*2);
+  contentInit();   // v1.3: spiders, antlion pits, webs
   events=[];evDirty=true;
   nurseIn=new Int16Array(CH.length);allocate();buildFields();
   if(typeof closeInsp==='function')closeInsp();
@@ -1189,7 +1260,7 @@ function recordFight(x,y){
   fights.push({x,y,t:simT});if(fights.length>10)fights.shift();return true;
 }
 function fight(a,dt){
-  const t=a.target,R=t&&t.kind==='beetle'?2.6:1.8;
+  const t=a.target,R=t&&(t.kind==='beetle'||t.kind==='spider')?2.6:1.8;
   if(!t||t.dead||t.L!=='S'||Math.abs(t.x-a.x)>R||Math.abs(t.y-a.y)>R){a.target=null;return false}
   a.ang=Math.atan2(t.y-a.y,t.x-a.x)+(rnd()-.5)*.6;
   t.hp-=dt*(a.caste==='major'?1:.4)*(.8+rnd()*.4)*(a.rival?1:SPC().dmg);
@@ -1235,6 +1306,7 @@ function encounters(){
   }
 }
 function updS(a,dt){
+  if(a.held>0){a.held-=dt;return}   // v1.3: snagged in a web or sliding into an antlion pit
   if(a.target&&fight(a,dt))return;
   if(tendStep(a,dt))return;
   if(a.snip>0){a.snip-=dt;return}   // a leafcutter snipping a fragment
@@ -1285,6 +1357,7 @@ function updS(a,dt){
 }
 /* ---- rival colony: surface-only agents with their own pheromones ---- */
 function updR(r,dt){
+  if(r.held>0){r.held-=dt;return false}   // v1.3: sliding into an antlion pit
   if(r.target&&fight(r,dt))return false;
   if(tendStep(r,dt))return false;
   r.timer+=dt;r.age+=dt;
@@ -1625,6 +1698,208 @@ function wormTick(dt){
     if(w.t>420){worms.splice(k,1)}
   }
 }
+/* ===================== v1.3 content: predators (wolf spider, antlion pits, webs) =====================
+   Surface predators that thin out careless foragers: a threat, never a colony-killer. Numbers live in PRED.
+   The "Predators" switch in Controls (S.predators) removes them all. Spider: prowls in from the map edges (more at night,
+   in jungle and forest; rare in desert; never in winter), stalks a lone forager off the trails, lunges, eats, and may
+   leave a web that snags ants for a moment. Soldiers and groups fight it: driven off, or killed for meat.
+   Antlion pits sit on sandy ground; an ant that walks in may be caught. Once the colony knows a pit it skirts the rim
+   and marks it with alarm scent. Fill a pit with the Rock tool, or excavators bring soil to known pits near the nest. */
+let spiders=[],pits=[],webs=[],pmask=null,pmDirty=true;
+const PRED={
+  spider:{rate:.004,cd:110,hp:12,prowl:1.2,stalk:2.4,lunge:10,reach:3.4,meals:2,stay:210,bite:1.1},
+  bio:{forest:{spider:1,pits:.6},desert:{spider:.3,pits:3},jungle:{spider:1.7,pits:0}},
+  pit:{r:1.35,catchP:.32,soldierP:.08,hold:2.2,known:90}
+};
+const isNight=()=>col.light<.62,predBio=()=>PRED.bio[col.biome]||PRED.bio.forest,pitCap=()=>Math.round(predBio().pits*1.6*SC*SC);
+function contentInit(){spiders=[];pits=[];webs=[];pmDirty=true;if(S.predators)seedPits()}
+function seedPits(){const n=Math.round(predBio().pits*SC*SC*(.6+rnd()*.6));for(let k=0;k<n;k++)placePit(k===0&&col.biome==='desert');pmDirty=true}
+function placePit(near){
+  const mo=BIO().moss;
+  for(let t=0;t<60;t++){
+    let x=3+rnd()*(W-6),y=3+rnd()*(H-6);
+    if(near){const a=rnd()*TAU,d=(9+rnd()*7)*Math.sqrt(SC);x=clamp(ex+Math.cos(a)*d,3,W-4);y=clamp(ey+Math.sin(a)*d,3,H-4)}
+    const i=(y|0)*W+(x|0);
+    if(tA[i]>mo-.02||Math.hypot(x-ex,y-ey)<8||Math.hypot(x-rival.x,y-rival.y)<6||pits.some(p=>Math.hypot(p.x-x,p.y-y)<6))continue;   // sandy litter, not moss
+    let ok=true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(rock[i+dy*W+dx])ok=false;if(!ok)continue;
+    const p={kind:'pit',id:nid++,x:(x|0)+.5,y:(y|0)+.5,r:PRED.pit.r,fill:0,caught:0,missed:0,known:0,age:0,dead:false,L:'S'};pits.push(p);pmDirty=true;return p;
+  }
+  return null;
+}
+function spawnSpider(x,y){
+  if(x==null){const side=(rnd()*4)|0;x=side===0?2:side===1?W-3:3+rnd()*(W-6);y=side===2?2:side===3?H-3:3+rnd()*(H-6)}
+  const P0=PRED.spider,s={kind:'spider',role:'spider',caste:'spider',id:nid++,x,y,ang:Math.atan2(H/2-y,W/2-x)+(rnd()-.5),hp:P0.hp,maxhp:P0.hp,L:'S',
+    timer:0,age:0,st:'prowl',preyId:0,_p:null,lungeT:0,eatT:0,cool:2,look:0,meals:0,swarmT:0,engaged:false,dead:false,energy:1,carry:0,mv:1};
+  spiders.push(s);col.spidersSeen++;
+  AudioManager.play('spider',{x,y,L:'S'});toast('A wolf spider is hunting near your foragers');
+  logEvent(isNight()?'A wolf spider crept in under cover of night':'A wolf spider crept onto the ground');
+  return s;
+}
+function spinWeb(x,y){
+  if(webs.length>=2+Math.round(SC)||Math.hypot(x-ex,y-ey)<5||x<2||y<2||x>W-3||y>H-3||rock[(y|0)*W+(x|0)])return;
+  webs.push({kind:'web',id:nid++,x,y,t:100+rnd()*60,hp:3});pmDirty=true;
+}
+function preyLone(a){let n=0;for(const b of ants)if(b!==a&&b.L==='S'&&Math.abs(b.x-a.x)<3&&Math.abs(b.y-a.y)<3&&++n>=2)return false;return true}
+function findPrey(s){
+  let best=null,bs=-1e9;
+  for(const a of ants){
+    if(a.L!=='S'||a.caste!=='minor'||a.raid||a.role==='alate')continue;
+    const dx=a.x-s.x,dy=a.y-s.y,d2=dx*dx+dy*dy;if(d2>100)continue;
+    const webbed=a.held>0&&a.heldK==='web',i=(a.y|0)*W+(a.x|0),trail=food[i]+home[i]*.35;
+    if(!webbed&&(trail>.9||Math.hypot(a.x-ex,a.y-ey)<6||!preyLone(a)))continue;   // trail ants are safe in numbers, and so is the crater
+    const sc=(webbed?50:0)-Math.sqrt(d2)-trail*3;if(sc>bs){bs=sc;best=a}
+  }
+  return best;
+}
+function edgeAngle(s){const d=[s.x,W-s.x,s.y,H-s.y],m=d.indexOf(Math.min(...d));return[PI,0,-PI/2,PI/2][m]}
+function catchAnt(s,a){
+  const k=ants.indexOf(a);s._p=null;s.preyId=0;if(k<0){s.st='prowl';return}
+  const x=a.x,y=a.y,n0=sdec.length;die(k);if(sdec.length>n0)sdec.pop();   // the spider carries the body off
+  s.meals++;col.spiderKills++;s.st='eat';s.eatT=5+rnd()*3;
+  burstAlarm(x,y,3,2.5);recordFight(x,y);
+  for(const b of ants)if(b.L==='S'&&b.caste==='minor'&&Math.abs(b.x-x)<4&&Math.abs(b.y-y)<4)b.panic=1.6;
+  AudioManager.play('spider',{x,y,L:'S'});logEvent(`A wolf spider caught a ${a.role==='scout'?'scout':'forager'}`);
+  if(rnd()<.55)spinWeb(x,y);
+}
+function spMove(s,sp,dt){
+  const nx=s.x+Math.cos(s.ang)*sp*dt,ny=s.y+Math.sin(s.ang)*sp*dt;
+  if(nx<1||ny<1||nx>=W-1||ny>=H-1)return false;
+  if(rock[(ny|0)*W+(nx|0)])s.ang+=PI*.5+rnd()*PI;else{s.x=nx;s.y=ny}
+  return true;
+}
+/* one spider's turn; returns true when it is gone (killed, driven off, or left) */
+function spiderStep(s,dt,night){
+  const PS=PRED.spider;s.timer+=dt;s.age+=dt;if(s.cool>0)s.cool-=dt;
+  if(s.hp<=0){
+    for(let q=0;q<6;q++){const a=rnd()*TAU,d=rnd()*1.6,j=Math.round(s.y+Math.sin(a)*d)*W+Math.round(s.x+Math.cos(a)*d);if(j>0&&j<N&&!rock[j]){fAmt[j]=Math.min(14,fAmt[j]+5);fQ[j]=3}}
+    col.spiders++;s.gone='Killed by your ants';AudioManager.play('victory',{x:s.x,y:s.y,L:'S'});toast('Wolf spider killed: meat for the colony');logEvent('Wolf spider killed by the colony (+meat)');return true;
+  }
+  if(!s._p&&s.preyId){s._p=ants.find(a=>a.id===s.preyId)||null;if(!s._p)s.preyId=0}   // after a load
+  let att=0;const near=[];
+  for(const a of ants){if(a.L!=='S')continue;if(a.target===s){att++;continue}const dx=a.x-s.x,dy=a.y-s.y;if(dx*dx+dy*dy<4.4)near.push(a)}
+  if(near.length){const grp=near.length+att;   // soldiers and groups fight; a lone worker backs off and raises the alarm
+    for(const a of near){if(a.target||a.held>0||a.role==='alate'||a.st==='fly')continue;
+      if(a.caste==='major'||(grp>=3&&a.carry!==1&&rnd()<.15)){a.target=s;if(!s.engaged){s.engaged=true;AudioManager.play('fightStart',{x:s.x,y:s.y,L:'S'})}recordFight(s.x,s.y)}
+      else if(rnd()<.2){a.panic=1.4;a.ang=Math.atan2(a.y-s.y,a.x-s.x);burstAlarm(s.x,s.y,2,1)}}}
+  if(att){
+    s.swarmT+=dt;
+    if(rnd()<dt*PS.bite){const vs=ants.filter(a=>a.target===s),v=vs[(rnd()*vs.length)|0];if(v){v.hp-=.8;AudioManager.play('spider',{x:s.x,y:s.y,L:'S'})}}
+    if(rnd()<dt*2){burstAlarm(s.x,s.y,2,1.2);recordFight(s.x,s.y)}
+    if(s.st!=='flee'&&(s.swarmT>3&&att>=2||s.hp<s.maxhp*.2)){s.st='flee';s._p=null;s.preyId=0;col.spidersDriven++;logEvent('Your ants drove the wolf spider off');toast('Wolf spider driven off')}
+  }else{s.engaged=false;s.swarmT=Math.max(0,s.swarmT-dt)}
+  s.hp=Math.min(s.maxhp,s.hp+dt*.15);
+  let sp=PS.prowl;const pr=s._p&&!s._p.dead&&s._p.L==='S'?s._p:null;
+  switch(s.st){
+    case 'prowl':{
+      s.ang+=(rnd()-.5)*.25;
+      if(Math.hypot(s.x-ex,s.y-ey)<8*Math.sqrt(SC))turnTo(s,Math.atan2(s.y-ey,s.x-ex),dt*2);   // keeps clear of the guarded crater
+      if(s.cool<=0&&(s.look-=dt)<=0){s.look=.5;const p=findPrey(s);if(p){s._p=p;s.preyId=p.id;s.st='stalk'}}
+      if(s.timer>PS.stay||(!night&&s.timer>90&&rnd()<dt*.01))s.st='leave';
+      if(night&&rnd()<dt*.04){const i=(s.y|0)*W+(s.x|0);if(food[i]+home[i]*.35>.5)spinWeb(s.x,s.y)}   // webs go across the trails, where prey walks
+      break}
+    case 'stalk':{
+      if(!pr){s.st='prowl';s._p=null;s.preyId=0;break}
+      const d=Math.hypot(pr.x-s.x,pr.y-s.y);
+      if(d>14||(rnd()<dt*.5&&!(pr.held>0)&&!preyLone(pr))){s.st='prowl';s._p=null;s.preyId=0;s.cool=3;break}   // it joined others: too risky
+      turnTo(s,Math.atan2(pr.y-s.y,pr.x-s.x),dt*3);sp=pr.held>0?PS.stalk*1.6:PS.stalk;
+      if(d<PS.reach){s.st='lunge';s.lungeT=.55;AudioManager.play('spider',{x:s.x,y:s.y,L:'S'})}
+      break}
+    case 'lunge':{
+      if(!pr){s.st='prowl';s._p=null;s.preyId=0;break}
+      s.lungeT-=dt;s.ang=Math.atan2(pr.y-s.y,pr.x-s.x);sp=PS.lunge;
+      if(Math.hypot(pr.x-s.x,pr.y-s.y)<.9){catchAnt(s,pr);sp=0;break}
+      if(s.lungeT<=0){s.st='prowl';s.cool=4;s._p=null;s.preyId=0;pr.panic=2;burstAlarm(pr.x,pr.y,2.5,1.5)}   // missed: the forager bolts
+      break}
+    case 'eat':sp=0;if((s.eatT-=dt)<=0){s.st=s.meals>=PS.meals?'leave':'prowl';s.cool=6}break;
+    default:turnTo(s,edgeAngle(s),dt*(s.st==='flee'?4:1.2));sp=s.st==='flee'?3.6:1.8;   // flee / leave
+  }
+  if(att&&s.st!=='flee')sp=Math.min(sp,.5);
+  s.mv=sp>0?1:0;
+  if(sp>0&&!spMove(s,sp,dt)){if(s.st==='flee'||s.st==='leave'){s.gone=s.st==='flee'?'Driven off by your ants':'Left, well fed';return true}s.ang+=PI*.5+rnd()*PI}
+  return false;
+}
+function buildPMask(){
+  if(!pmask||pmask.length!==N)pmask=new Uint8Array(N);else pmask.fill(0);
+  const mark=(x,y,r,b)=>{for(let yy=Math.max(0,Math.floor(y-r));yy<=Math.min(H-1,y+r);yy++)for(let xx=Math.max(0,Math.floor(x-r));xx<=Math.min(W-1,x+r);xx++)pmask[yy*W+xx]|=b};
+  for(const p of pits)mark(p.x,p.y,p.r+2,1);for(const w of webs)mark(w.x,w.y,1.2,2);pmDirty=false;
+}
+const pitById=id=>{for(const p of pits)if(p.id===id)return p;return null};
+function fillPit(p,msg){
+  const k=pits.indexOf(p);if(k<0)return;pits.splice(k,1);p.dead=true;pmDirty=true;col.pitsFilled++;
+  const j=(p.y|0)*W+(p.x|0);if(!rock[j])mound[j]+=.8;   // a little patch of fresh soil where it was
+  for(const a of ants)if(a.pitId===p.id&&a.heldK==='pit'){a.held=0;a.heldK='';a.pitCaught=0}
+  for(const a of rivals)if(a.pitId===p.id&&a.heldK==='pit'){a.held=0;a.heldK='';a.pitCaught=0}
+  logEvent(msg);
+}
+function fillPitAt(x,y){for(const p of pits)if(Math.hypot(p.x-x,p.y-y)<p.r+1){fillPit(p,'You filled in an antlion pit');AudioManager.play('place');buzz(8);return true}return false}
+/* an ant (or rival) that reaches a pit's slope: the colony may already know to skirt it, else it slides in */
+function pitCheck(a,riv){
+  for(const p of pits){const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);if(d>p.r+1.8)continue;
+    if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,Math.atan2(dy,dx),.6);const i=(a.y|0)*W+(a.x|0);if(alarm[i]<.35)alarm[i]=.35;if(d>p.r*.8)return}   // learned: mark the rim and walk round
+    if(d<p.r&&simT>(a.pitFree||0)){
+      const P0=PRED.pit,ch=(a.caste==='major'?P0.soldierP:P0.catchP)*(p.known>0?.5:1)*(col.season==='Winter'?.4:1);
+      a.heldK='pit';a.pitId=p.id;a.pitFree=simT+4;AudioManager.play('antlion',{x:p.x,y:p.y,L:'S'});
+      if(rnd()<ch){a.held=P0.hold;a.pitCaught=1;a.panic=0}
+      else{a.held=.7;a.pitCaught=0;a.ang=Math.atan2(dy,dx);p.missed++;if(!riv){col.pitEscapes++;burstAlarm(p.x,p.y,p.r+1,1.6)}}
+      p.known=P0.known;   // either way, the colony learns where it is
+    }
+    return;
+  }
+}
+/* drags a caught ant to the bottom; returns true if it died */
+function pitHeld(a,k,riv){
+  const p=pitById(a.pitId);if(!p){a.held=0;a.heldK='';a.pitCaught=0;return false}
+  if(!a.pitCaught)return false;
+  a.x+=(p.x-a.x)*.3;a.y+=(p.y-a.y)*.3;a.ang+=(rnd()-.5)*2;
+  if(a.held>.12)return false;
+  p.caught++;a.heldK='';a.pitCaught=0;a.held=0;
+  if(riv){a.hp=0;return false}
+  const n0=sdec.length;die(k);if(sdec.length>n0)sdec.pop();col.pitCatches++;burstAlarm(p.x,p.y,p.r+1,2);
+  logEvent(`An antlion caught a ${a.caste==='major'?'soldier':a.role}`);return true;
+}
+function predContact(dt){
+  for(const a of ants)if(a.fillPit&&a.L==='S'){const p=pitById(a.fillPit);if(!p)continue;   // excavators carry soil to a known pit
+    turnTo(a,Math.atan2(p.y-a.y,p.x-a.x),.8);
+    if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+.4){a.carry=0;a.fillPit=0;a.dumpR=2.5+rnd()*4;a.ang+=PI;p.fill+=.25;AudioManager.play('drop',{x:p.x,y:p.y,L:'S'});if(p.fill>=1)fillPit(p,'Excavators filled in an antlion pit with soil')}}
+  if(!pits.length&&!webs.length)return;
+  if(pmDirty||!pmask||pmask.length!==N)buildPMask();
+  for(let k=ants.length-1;k>=0;k--){const a=ants[k];if(a.L!=='S'||a.st==='fly')continue;
+    if(a.heldK){if(a.held>0||a.pitCaught){if(a.heldK==='pit')pitHeld(a,k,false);continue}a.heldK=''}
+    const m=pmask[(a.y|0)*W+(a.x|0)];if(!m)continue;
+    if(m&2)for(const w of webs)if(Math.abs(a.x-w.x)<.85&&Math.abs(a.y-w.y)<.85&&simT>(a.webFree||0)){a.held=a.caste==='major'?.6:1.8;a.heldK='web';a.webFree=simT+a.held+3;w.hp-=1;col.webbed++;break}
+    if(m&1&&!(a.held>0)&&!a.fillPit)pitCheck(a,false);
+  }
+  for(const r of rivals){
+    if(r.heldK){if(r.held>0||r.pitCaught){if(r.heldK==='pit')pitHeld(r,-1,true);continue}r.heldK=''}
+    if(pmask[(r.y|0)*W+(r.x|0)]&1)pitCheck(r,true);
+  }
+}
+/* known pits close to the nest get soil from excavators on their way out */
+function assignFillers(){
+  const R=18*Math.sqrt(SC);
+  for(const a of ants)if(a.fillPit&&(a.carry!==2||a.L!=='S'||!pitById(a.fillPit))){a.fillPit=0;a.dumpR=2.5+rnd()*4}
+  for(const p of pits){if(!(p.known>0)||Math.hypot(p.x-ex,p.y-ey)>R)continue;
+    let n=0;for(const a of ants)if(a.fillPit===p.id)n++;
+    for(const a of ants){if(n>=2)break;if(a.L==='S'&&a.role==='excavator'&&a.carry===2&&!a.fillPit){a.fillPit=p.id;a.dumpR=99;n++}}}
+}
+function setPredators(on){
+  if(!on){for(const s of spiders)s.dead=true;for(const p of pits)p.dead=true;spiders=[];pits=[];webs=[];
+    for(const L of [ants,rivals])for(const a of L){if(a.heldK){a.held=0;a.heldK='';a.pitCaught=0}if(a.target&&a.target.kind==='spider')a.target=null;if(a.fillPit){a.fillPit=0;a.dumpR=2.5+rnd()*4}}}
+  else if(!pits.length)seedPits();
+  pmDirty=true;
+}
+function predatorTick(dt){
+  if(!S.predators){if(spiders.length||pits.length||webs.length)setPredators(false);return}
+  const PS=PRED.spider,B=predBio(),night=isNight(),winter=col.season==='Winter';
+  if(col.spiderCD>0)col.spiderCD-=dt;
+  if(!winter&&col.spiderCD<=0&&spiders.length<(SC>1.6?2:1)&&rnd()<dt*PS.rate*B.spider*(night?2.4:.45)*Math.sqrt(SC))spawnSpider();
+  if(!winter&&B.pits>0&&pits.length<pitCap()&&rnd()<dt*.0015*B.pits)placePit();
+  for(let k=spiders.length-1;k>=0;k--)if(spiderStep(spiders[k],dt,night)){spiders[k].dead=true;spiders.splice(k,1);col.spiderCD=PS.cd*(.7+rnd()*.6)}
+  for(let k=webs.length-1;k>=0;k--){const w=webs[k];if((w.t-=dt)<=0||w.hp<=0){webs.splice(k,1);pmDirty=true}}
+  for(const p of pits){p.age+=dt;if(p.known>0)p.known-=dt}
+  if(tickN%2===0)predContact(dt*2);
+  if(tickN%30===0)assignFillers();
+}
 function colony(dt){
   const q=col.queen,qc=q.cy*W+q.cx;
   if(water[qc]>.4)q.energy-=dt*.04;
@@ -1714,7 +1989,7 @@ function tick(dt){
   if(rnd()<dt*S.foodRate/100*.07*SC*SC*SP.food*B.food)spawnFood();
   if(tickN%300===0){let n=0;for(let i=0;i<N;i++)if(fQ[i]===4&&fAmt[i]>0)n++;col.leafCells=n}
   if(col.leafCells<(col.species==='leafcutter'?90:30)*SC*SC&&rnd()<dt*(col.species==='leafcutter'?.09:.03)*SC*SC*B.leaf*SP.food*(.3+S.foodRate/100))spawnLeaf();
-  aphidTick(dt);beetleTick(dt);wormTick(dt);
+  aphidTick(dt);beetleTick(dt);wormTick(dt);predatorTick(dt);
   colony(dt);
   if(tickN%2===0)encounters();
   rivalTick(dt);
@@ -1771,26 +2046,29 @@ function drawSurface(c){
     d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
   }
   octS.putImageData(imgS,0,0);c.drawImage(offS,ox,oy,W*k,H*k);
+  groundPass(c);   // v1.3: puddles, antlion pits, webs
   SpriteManager.entrance(c,P(ex+.5),Q(ey+.5),k,col.plugged);
   if(rival.defeated){c.globalAlpha=.35;SpriteManager.entrance(c,P(rival.x+.5),Q(rival.y+.5),k,false,true);c.globalAlpha=1;for(let j=0;j<7;j++)SpriteManager.pellet(c,'dirt',P(rival.x+.5+jit(j,8)*4),Q(rival.y+.5+jit(j,9)*4),k)}
   else SpriteManager.entrance(c,P(rival.x+.5),Q(rival.y+.5),k,false,true);
   for(let i=0;i<N;i++)if(fAmt[i]>0)SpriteManager.food(c,fQ[i],P(i%W+.5+jit(i,1)),Q(((i/W)|0)+.5+jit(i,2)),k);
   for(const ap of aphids){SpriteManager.aphid(c,P(ap.x),Q(ap.y),k);if(ap.hd>=2)SpriteManager.pellet(c,'honeydew',P(ap.x+.6),Q(ap.y-.5),k,.6)}
   for(const s of sdec)SpriteManager.corpse(c,P(s.x),Q(s.y),k);
+  skyPass(c,'pre');   // v1.3: night / dusk / overcast light on the ground, before the creatures
   for(const b of beetles)SpriteManager.beetle(c,b,P(b.x),Q(b.y),k);
+  for(const sd of spiders)SpriteManager.spider(c,sd,P(sd.x),Q(sd.y),k);
   for(const r of rivals)SpriteManager.ant(c,r,P(r.x),Q(r.y),k);
   for(const a of ants)if(a.L==='S'&&a.st!=='fly')SpriteManager.ant(c,a,P(a.x),Q(a.y),k);
-  if(col.light<1){c.fillStyle=`rgba(12,16,40,${((1-col.light)*.75).toFixed(3)})`;c.fillRect(ox,oy,W*k,H*k)}
+  skyPass(c,'post');   // v1.3: lighter light pass over the creatures too, so ants stay readable at night
   if(col.season==='Winter'){c.fillStyle='rgba(205,225,255,.16)';c.fillRect(ox,oy,W*k,H*k)}   // frost
   else if(col.season==='Autumn'){c.fillStyle='rgba(210,120,40,.07)';c.fillRect(ox,oy,W*k,H*k)}
   if(col.temp>34){c.fillStyle=`rgba(255,168,70,${Math.min(.16,(col.temp-34)*.012).toFixed(3)})`;c.fillRect(ox,oy,W*k,H*k)}   // heat haze
   for(const a of ants)if(a.st==='fly')SpriteManager.ant(c,a,P(a.x),Q(a.y),k);   // alates fly above the night/frost tint
-  drawRain(c,oy,H*k);
+  rainPass(c);   // v1.3: slanted streaks and splashes
   drawRing(c,'S');
 }
 function drawRing(c,v){
   if(!insp||insp.dead||insp.flown||insp.home||(insp.L||'S')!==v)return;
-  const r=k*(insp.kind==='beetle'||insp.kind==='worm'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
+  const r=k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
   c.strokeStyle='#f1c75b';c.lineWidth=Math.max(2,Math.round(1.6*dpr));c.beginPath();c.arc(P(insp.x),Q(insp.y),r,0,TAU);c.stroke();
 }
 function drawRain(c,top,h){
@@ -1890,6 +2168,72 @@ function render(now){
   ctx.restore();
 }
 
+/* ===================== v1.3 content: light and weather passes (surface view) =====================
+   A few full-view fills per frame and no per-cell work. Night is a cool multiply, stronger on the ground than on the
+   creatures (which also get a faint moonlit rim), so ants stay readable. Dawn and dusk are warm. Rain greys the light,
+   darkens low ground into puddles, and slants streaks and splashes across the view. Desert noon gets glare and shimmer. */
+let puddleCv=null,puddleSrc=null;
+const WHITE3=[255,255,255],rgbMix=(a,b,t)=>`rgb(${mix(a[0],b[0],t)|0},${mix(a[1],b[1],t)|0},${mix(a[2],b[2],t)|0})`;
+function lightNow(){const L=col.light;return{n:clamp((.72-L)/.32,0,1),w:L<.985?clamp(1-Math.abs(L-.76)/.2,0,1):0,dawn:Math.cos(TAU*simT/240+.3)>0}}
+function viewRect(){const x0=Math.max(ox,0),y0=Math.max(oy,0),x1=Math.min(ox+W*k,cv.width),y1=Math.min(oy+H*k,cv.height);return[x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0)]}
+/* low ground (from the litter noise) holds water: built once per map, drawn smoothed as soft puddles while the ground is wet */
+function puddleMap(){
+  if(puddleCv&&puddleSrc===tB&&puddleCv.width===W&&puddleCv.height===H)return puddleCv;
+  puddleCv=document.createElement('canvas');puddleCv.width=W;puddleCv.height=H;puddleSrc=tB;
+  const x=puddleCv.getContext('2d'),im=x.createImageData(W,H),d=im.data;
+  for(let i=0;i<N;i++){const v=tB[i];if(v<.3&&!rock[i]){d[i*4]=30;d[i*4+1]=44;d[i*4+2]=68;d[i*4+3]=Math.min(1,(.3-v)/.14)*200}}
+  x.putImageData(im,0,0);return puddleCv;
+}
+function groundPass(c){
+  if(col.wet>.15){c.save();c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.75,(col.wet-.15)*1.2);c.drawImage(puddleMap(),ox,oy,W*k,H*k);c.restore()}
+  for(const p of pits)SpriteManager.pit(c,p,P(p.x),Q(p.y),k);
+  for(const w of webs)SpriteManager.web(c,w,P(w.x),Q(w.y),k);
+}
+function skyPass(c,stage){
+  const {n,w,dawn}=lightNow(),pre=stage==='pre';
+  if(pre)SpriteManager.nightRim=n*.35;
+  const [x0,y0,ww,hh]=viewRect();if(!ww||!hh)return;
+  c.save();c.globalCompositeOperation='multiply';
+  if(n>0){c.fillStyle=rgbMix(WHITE3,pre?[132,146,196]:[178,188,226],n);c.fillRect(x0,y0,ww,hh)}
+  if(w>0){c.fillStyle=rgbMix(WHITE3,dawn?[255,224,204]:[255,192,152],w*(pre?1:.6));c.fillRect(x0,y0,ww,hh)}
+  if(pre&&col.rain>.05){c.fillStyle=rgbMix(WHITE3,[178,186,200],Math.min(1,col.rain));c.fillRect(x0,y0,ww,hh)}
+  c.restore();
+  if(pre)return;
+  if(w>0){c.fillStyle=`rgba(255,${dawn?170:132},${dawn?112:72},${(.12*w).toFixed(3)})`;c.fillRect(x0,y0,ww,hh)}
+  if(col.biome==='desert'&&col.light>.97&&col.temp>33&&col.rain<.1){   // noon glare and a slow heat shimmer
+    const h=Math.min(1,(col.temp-33)/9);
+    c.save();c.globalCompositeOperation='screen';c.fillStyle=`rgba(255,236,196,${(.1*h).toFixed(3)})`;c.fillRect(x0,y0,ww,hh);c.restore();
+    const bh=Math.max(1,Math.round(k*.35)),n2=22;
+    for(let j=0;j<n2;j++){const yy=y0+((j/n2+simT*.035+Math.sin(j*1.7)*.02)%1)*hh,a=.03*h*(1+Math.sin(simT*2.5+j*2.1));if(a>.002){c.fillStyle=`rgba(255,248,226,${a.toFixed(3)})`;c.fillRect(x0,Math.round(yy),ww,bh)}}
+  }
+}
+function rainPass(c){
+  const r=col.rain;if(r<.03)return;const [x0,y0,ww,hh]=viewRect();if(!ww||!hh)return;
+  const n=Math.round(r*170),l=clamp(k*1.8,10*dpr,30*dpr),sl=.3;
+  c.strokeStyle=`rgba(196,214,238,${(.28+.25*r).toFixed(2)})`;c.lineWidth=Math.max(1,Math.round(dpr*.75));c.beginPath();
+  for(let j=0;j<n;j++){const x=x0+rnd()*(ww+l*sl),y=y0-l+rnd()*(hh+l);c.moveTo(x,y);c.lineTo(x-l*sl,y+l)}
+  c.stroke();
+  c.strokeStyle=`rgba(214,228,246,${(.35*r).toFixed(2)})`;c.beginPath();   // splashes where drops land
+  for(let j=0,m=Math.round(r*34);j<m;j++){const x=x0+rnd()*ww,y=y0+rnd()*hh,rr=clamp(k*(.2+rnd()*.3),1.5*dpr,6*dpr);c.moveTo(x+rr,y);c.ellipse(x,y,rr,rr*.5,0,0,TAU)}
+  c.stroke();
+}
+/* inspector rows for predators (tap a spider or an antlion pit) */
+function predInsp(a){
+  if(a.kind==='spider'){
+    const att=ants.filter(x=>x.target===a).length,doing=a.dead?(a.gone||'Gone'):att?'Fighting off your ants':{prowl:'Prowling for a lone forager',stalk:'Stalking a forager',lunge:'Lunging!',eat:'Eating its catch',flee:'Driven off: fleeing',leave:'Leaving, well fed'}[a.st]||'';
+    return{title:'Wolf spider',rows:[['Health',`${Math.max(0,Math.round(a.hp))} / ${a.maxhp}`],['Attackers',att],['Ants eaten',a.meals],['Doing',doing],['Where','Surface']]};
+  }
+  if(a.kind==='pit'){
+    const doing=a.dead?'Filled in':a.fill>0?`Being filled with soil (${Math.round(a.fill*100)}%)`:a.known>0?'Known: ants skirt the rim':'Hidden in the sand';
+    return{title:'Antlion pit',rows:[['Caught',a.caught],['Escaped',a.missed],['Filled',`${Math.round((a.fill||0)*100)}%`],['Doing',doing],['Where','Surface']]};
+  }
+  return null;
+}
+function predStats(){
+  if(!S.predators)return[['Predators','off (Controls)']];
+  return[['Spiders',`${col.spidersSeen} seen · ${col.spiders} killed · ${col.spidersDriven} driven off · ${col.spiderKills} ants taken${spiders.length?` · ${spiders.length} hunting now`:''}${webs.length?` · ${webs.length} webs (${col.webbed} snags)`:''}`],
+    ['Antlion pits',`${pits.length} on the map · caught ${col.pitCatches} · ${col.pitEscapes} escaped · ${col.pitsFilled} filled in`]];
+}
 /* ===================== stats ===================== */
 let statsText='',simRate=1;
 const fmtT=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
@@ -1930,6 +2274,7 @@ function stats(fps){
     ['Skirmishes',`${rival.skirm} · lost ${rival.lostP} yours / ${rival.lostR} theirs`],
     ['Aphids',`${aphids.length} in ${pastures.length} pastures · honeydew ${col.honey.toFixed(0)}`],
     ['Beetles defeated',`${col.beetles}${beetles.length?' · one on the map now':''}`],
+    ...predStats(),   // v1.3
     ['Protein',col.protein>.5?`laying +${Math.round(Math.min(1.5,col.protein/8)*100)}%`:'none'],
     ['Alates',`${col.alatesWait} waiting · ${col.alatesFlown} flown`],
     ['Born / died',`${col.born} / ${col.deaths}`],
@@ -1985,6 +2330,9 @@ function describe(a){
   if(a.raid)return a.rival?'Raiding your nest':a.L==='S'?'Marching on the rival nest':'Heading out on a raid';
   if(a.bite>0)return 'Biting the earthworm';
   if(a.snip>0)return 'Snipping a leaf';
+  if(a.held>0&&a.heldK)return a.heldK==='web'?'Snagged in a spider web':a.pitCaught?'Caught by an antlion!':'Slipping on an antlion pit';   // v1.3
+  if(a.target&&a.target.kind==='spider')return 'Fighting the wolf spider';
+  if(a.fillPit)return 'Carrying soil to fill an antlion pit';
   if(a.target)return a.target.kind==='beetle'?'Fighting the beetle':a.rival?'Fighting your ants':'Fighting a rival';
   if(a.tend>0)return a.rival?'Milking your aphids':'Tending aphids';
   if(a.rival){if(a.carry)return 'Carrying food to the rival nest';if(a.caste==='major')return a.raidP?'Raiding an aphid pasture':'Patrolling';return 'Foraging'}
@@ -2022,6 +2370,7 @@ function updInsp(){
   if(gone&&!inspGone)inspGone=performance.now();
   if(inspGone&&performance.now()-inspGone>4000){closeInsp();return}
   $('#inspTitle').textContent=kindName(a);
+  {const pr=predInsp(a);if(pr){$('#inspTitle').textContent=pr.title;$('#inspBody').innerHTML=pr.rows.map(r=>`<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');return}}   // v1.3: spider, antlion pit
   const where=a.kind==='worm'?'Underground':a.kind==='beetle'||a.rival?'Surface':a.L==='S'?'Surface':(cham[a.cy*W+a.cx]>=0&&CH[cham[a.cy*W+a.cx]].name?CH[cham[a.cy*W+a.cx]].name:'Tunnels');
   const rows=a.kind==='beetle'||a.kind==='worm'?[['Health',`${Math.max(0,Math.round(a.hp))} / ${a.maxhp}`],['Attackers',a.kind==='worm'?ants.filter(x=>x.L==='U'&&x.bite>0&&Math.hypot(x.x-a.x,x.y-a.y)<3).length:ants.filter(x=>x.target===a).length],['Doing',gone||describe(a)]]
     :[['Age',`${Math.round(a.age)} s`],['Energy',`${Math.round(clamp(a.energy,0,1)*100)}%`],['Carrying',carryName(a)],['Doing',gone||describe(a)],['Where',where]];
@@ -2129,6 +2478,7 @@ function applyTool(g,first){
       if(foodType===2){fAmt[j]=Math.min(14,fAmt[j]+8);fQ[j]=2}else{fAmt[j]=Math.min(8,fAmt[j]+2);if(fQ[j]!==2)fQ[j]=1}
     }
   }else if(tool==='rock'){
+    if(!erase&&fillPitAt(g.x,g.y))return;   // v1.3: dropping soil on an antlion pit fills it in
     for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){
       if(xx<1||yy<1||xx>=W-1||yy>=H-1)continue;const j=yy*W+xx;
       if(erase)rock[j]=0;else if(Math.hypot(xx-ex,yy-ey)>3&&Math.hypot(xx-rival.x,yy-rival.y)>3){rock[j]=1;fAmt[j]=0;fQ[j]=0;home[j]=food[j]=alarm[j]=0}
@@ -2156,8 +2506,8 @@ cv.addEventListener('pointermove',e=>{
 });
 function handleTap(e){
   const g=toGrid(e);let best=null,bd=2.4;
-  const pool=view==='S'?[...ants.filter(a=>a.L==='S'),...rivals,...beetles]:[...ants.filter(a=>a.L==='U'),...worms];
-  for(const a of pool){const dd=Math.hypot(a.x-g.x,a.y-g.y),d=a.kind==='beetle'||a.kind==='worm'?Math.max(.6,dd-1.2):dd;if(d<bd){bd=d;best=a}}   // ants win ties with the big beetle
+  const pool=view==='S'?[...ants.filter(a=>a.L==='S'),...rivals,...beetles,...spiders,...pits]:[...ants.filter(a=>a.L==='U'),...worms];
+  for(const a of pool){const dd=Math.hypot(a.x-g.x,a.y-g.y),d=a.kind==='beetle'||a.kind==='worm'||a.kind==='spider'?Math.max(.6,dd-1.2):a.kind==='pit'?dd+.4:dd;if(d<bd){bd=d;best=a}}   // ants win ties with the big beetle
   if(best)openInsp(best);else if(insp)closeInsp();
 }
 const endPtr=e=>{
@@ -2198,7 +2548,11 @@ function updatePackStatus(){
 }
 function drawKey(c,kk,x,y,s){
   const SM=SpriteManager;
-  if(kk==='beetle')SM.beetle(c,{ang:0,id:0},x,y,s);
+  if(kk==='spider')SM.spider(c,{ang:0,id:0,st:'prowl'},x,y,s);   // v1.3
+  else if(kk==='antlion_pit')SM.pit(c,{id:0,fill:0},x,y,s);
+  else if(kk==='web')SM.web(c,{id:0,t:99,hp:3},x,y,s);
+  else if(/^(leafcutter|fire)_(soldier|queen)$/.test(kk)){const o=SM.species,[sp2,ca]=kk.split('_');SM.species=sp2;SM.ant(c,{role:ca==='queen'?'queen':'soldier',caste:ca==='queen'?'queen':'major',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);SM.species=o}
+  else if(kk==='beetle')SM.beetle(c,{ang:0,id:0},x,y,s);
   else if(kk==='worm')SM.worm(c,{ang:0,id:0},x,y,s);
   else if(kk==='leafcutter_worker'||kk==='fire_worker'){const o=SM.species;SM.species=kk.split('_')[0];SM.ant(c,{role:'forager',caste:'minor',age:100,ang:0,carry:0,L:'S',mv:0,id:0},x,y,s);SM.species=o}
   else if(kk==='leaf'||kk==='cactus_fruit')SM.food(c,KQ[kk],x,y,s);
@@ -2216,7 +2570,7 @@ function drawKey(c,kk,x,y,s){
 }
 function drawPreview(){
   const pc=$('#preview'),d=Math.min(3,window.devicePixelRatio||1),Wd=(pc.clientWidth||320)*d,s=Math.round(9*d),pad=6*d;
-  const base={queen:5,soldier:3.7,rival_soldier:3.7,worker:3,callow:3,rival_worker:3,entrance:3.2,entrance_plugged:3.2,rival_entrance:3.2,beetle:3.7,alate:4.4,aphid:1.4,meat:1.4,leafcutter_worker:3,fire_worker:3,worm:3,leaf:1.3,fungus_garden:1.4,cactus_fruit:1.4,root:1};
+  const base={queen:5,soldier:3.7,rival_soldier:3.7,worker:3,callow:3,rival_worker:3,entrance:3.2,entrance_plugged:3.2,rival_entrance:3.2,beetle:3.7,alate:4.4,aphid:1.4,meat:1.4,leafcutter_worker:3,fire_worker:3,worm:3,leaf:1.3,fungus_garden:1.4,cactus_fruit:1.4,root:1,spider:4.4,antlion_pit:3,web:3,leafcutter_soldier:3.7,fire_soldier:3.7,leafcutter_queen:5,fire_queen:5};
   let x=pad,y=pad,rowH=0;const pos=[];
   for(const kk of [...ANT_KEYS,...ITEM_KEYS]){
     const sp=SpriteManager.spr[kk],sz=(sp?Math.max(sp.w,sp.h)/3:(base[kk]||1))*s,cw=Math.max(sz,s*1.4)+pad*2;
@@ -2290,6 +2644,7 @@ function snapshot(){
     aphids:aphids.map(ap=>({...ap,p:pi.has(ap.p)?pi.get(ap.p):-1})),
     rivals:rivals.map(r=>({...r,raidP:r.raidP&&pi.has(r.raidP)?pi.get(r.raidP):-1,target:null,tendA:null,tend:0})),
     beetles:beetles.map(b=>({...b,engaged:false})),rival,
+    spiders:spiders.map(o=>({...o,_p:null,engaged:false})),pits,webs,   // v1.3
     col:{...col,queen:ai.get(col.queen),blocked:[]},
     settings:{foodRate:S.foodRate,decay:S.decay,moist:S.moist,aggr:S.aggr,map:S.map,season:S.season},
     cams:JSON.parse(JSON.stringify(cams))};
@@ -2309,6 +2664,7 @@ function checkSave(d){
   if(!d.ants.every(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)))bad('damaged ants');
   if(!d.rival||typeof d.rival!=='object')bad('missing rival');
   for(const k of['simT','entI','ex','ey'])if(!Number.isFinite(d[k]))bad(`missing ${k}`);
+  for(const k of['spiders','pits','webs'])if(d[k]!=null&&!(Array.isArray(d[k])&&d[k].every(o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y))))bad(`damaged ${k}`);   // v1.3, optional in older saves
   return true;
 }
 function restore(d){
@@ -2319,7 +2675,7 @@ function restore(d){
   simT=d.simT;nid=d.nid;allocT=d.allocT;tickN=d.tickN;digT=d.digT;digCh=d.digCh;
   CH=d.CH;brood=d.brood;corpses=d.corpses;sdec=d.sdec||[];fights=d.fights||[];spots=d.spots||[];hist=d.hist||[];events=d.events||[];digPlan=d.digPlan||[];
   pastures=d.pastures;aphids=d.aphids.filter(ap=>ap.p>=0).map(ap=>({...ap,p:pastures[ap.p]}));
-  rivals=d.rivals.map(r=>({...r,raidP:r.raidP>=0?pastures[r.raidP]:null}));beetles=d.beetles;rival={...rivalDefaults(),...d.rival};
+  rivals=d.rivals.map(r=>({...r,raidP:r.raidP>=0?pastures[r.raidP]:null}));beetles=d.beetles;spiders=(d.spiders||[]).map(o=>({...o,_p:null}));pits=d.pits||[];webs=d.webs||[];pmDirty=true;rival={...rivalDefaults(),...d.rival};
   ants=d.ants.map(a=>({...a,item:a.item>=0?brood[a.item]:null}));
   col={...colDefaults(),...d.col,queen:ants[d.col.queen],blocked:new Set()};   // older saves: harvester ants in the forest
   if(!SPECIES[col.species])col.species='harvester';if(!BIOMES[col.biome])col.biome='forest';
@@ -2532,6 +2888,12 @@ document.querySelectorAll('#jump button').forEach(b=>b.addEventListener('click',
   camAnim={px:h.cx+.5,py:h.cy,z:Math.max(cams.U.z,2.4)};toast(h.name);
 }));
 
+/* ===================== v1.3 content: Predators switch and test hooks ===================== */
+const predBtn=$('#predBtn'),syncPred=()=>{predBtn.textContent=S.predators?'Predators on':'Predators off';predBtn.setAttribute('aria-pressed',String(!!S.predators))};
+predBtn.addEventListener('click',()=>{S.predators=!S.predators;saveS();setPredators(S.predators);syncPred();toast(S.predators?'Predators on: spiders and antlion pits can appear':'Predators off: spiders and antlion pits removed');AudioManager.play('place')});
+syncPred();
+Object.defineProperty(window.antsim,'pred',{get(){return{spiders,pits,webs,PRED}}});
+Object.assign(window.antsim,{spawnSpider,placePit,setPredators,fillPitAt,spinWeb});
 /* ===================== loop ===================== */
 init();size();setOverlay(S.overlay);syncSpeed();syncMap();syncSeason();syncDock();syncMute();syncHaptic();syncJump();updateSlotUI();bootSlots();
 {let saved=null;try{saved=JSON.parse(localStorage.getItem('antsim-pack')||'null')}catch(e){}
