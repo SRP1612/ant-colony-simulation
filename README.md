@@ -4,11 +4,13 @@ A living ant farm for the phone browser: a canvas, plain ES modules, no build st
 
 **Play it:** https://srp1612.github.io/ant-colony-simulation/ (on a phone, use Share → Add to Home Screen to install it; it then works offline). Every push to `main` redeploys the site, so merge only tested work.
 
+**Instruction booklet:** https://srp1612.github.io/ant-colony-simulation/docs/booklet/ (also linked from the Controls sheet), or the [PDF](docs/booklet/Ant_Colony_Simulation_Booklet.pdf) (A5, 33 pages).
+
 | Who | Owns |
 |---|---|
 | The Keeper | Direction, play-testing, final say |
 | Gemini | Design bible, **pixel art and sound recipes** (the asset pack) |
-| Claude | Engine, simulation, UI, testing, the brief Gemini works from |
+| Claude | Engine, simulation, UI, testing, the brief Gemini works from, the instruction booklet |
 
 ## Files
 
@@ -24,8 +26,10 @@ A living ant farm for the phone browser: a canvas, plain ES modules, no build st
 | `dist/Ant_Colony_Simulation.html` | The whole game in one file that works offline from `file://` (built, see below) |
 | `handoff/` | Briefs and contracts (`v1.4_contract.md`), and `perf_baseline.md` |
 | `handoff/brief_v3.txt` | Source of the current brief. After editing it, run `node tools/splice_brief.js .` to copy it into `index.html` |
+| `docs/booklet/` | The instruction booklet: `index.html` (the source and the web version), `booklet.css`, the screenshots in `shots/`, the sprites in `sprites/` and the built PDF |
 | `original/` | The published v1.0 files, untouched, for comparison |
 | `tools/build.js` | Builds `dist/` and updates the file list in `sw.js` |
+| `tools/booklet/` | Rebuilds the booklet (needs `npm install` in `tools/test` once, and the network for its fonts). `node tools/booklet/shots.js` retakes every screenshot from the game (seeded, 390×844 @2x); `node tools/booklet/build.js` fills its tables from `src/`, checks that every page fits and renders the PDF (`--png <dir>` also saves the pages as PNG) |
 | `tools/test/` | Tests (headless Chrome and plain Node) |
 | `tools/artcheck/`, `tools/soundcheck/` | Pack validators: `node artcheck/check.js ..\assets.json --draw`, `node soundcheck/check.js ..` (from `tools/`) |
 
