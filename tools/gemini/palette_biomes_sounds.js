@@ -24,10 +24,12 @@ const PALETTE = {
   h: '#d49452', // glossy honey-ochre specular glint
   q: '#4d1b0f', // deep royal mahogany (queen gaster bands)
 
-  // Callow — warm pale translucent-looking amber (3)
+  // Callow — warm pale translucent-looking amber (2; shares 'h' golden-amber base)
   c: '#ad6d2a', // soft amber-brown edge
-  C: '#d69642', // warm golden-amber base
   L: '#f7d486', // pale luminous amber highlight
+
+  // Terrain Prop Soft Contact Shadow (1 — matches engine's rgba(10,6,2,0.32) ant drop shadow)
+  ':': '#0a060252', // translucent contact shadow adapting naturally to moss, sand, and dark humus
 
   // Soldier — bold reddish-brown major (4)
   r: '#6e1a0d', // deep russet shadow

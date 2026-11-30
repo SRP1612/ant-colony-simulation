@@ -392,29 +392,10 @@ const ITEM_SPRITES = {
     ]]
   },
 
-  // 18x18 rival entrance: cooler, greyer, lighter stone-ash crater rim so it pops on leaf litter
+  // 18x18 rival entrance: cooler, greyer, lighter stone-ash crater rim (v1.4 derived from entrance)
   rival_entrance: {
-    w: 18, h: 18,
-    frames: [[
-      '.....OO6666OO.....',
-      '...OO666666OOOO...',
-      '..O6666OOOOOOOoO..',
-      '.O66OOOOooooOOooO.',
-      '.O6OOooNNNNNoOOoo.',
-      'O66OoNN00000NNOooN',
-      'O66ON00000000NOooN',
-      'O6OON000000000OooN',
-      'O6OON000000000OooN',
-      'O6OONN00000000OooN',
-      'OO6ONN0000000NOooN',
-      '.O6OOooN0000oOOoo.',
-      '.OoOOOOooooOOOOoo.',
-      '..OoOOOOOOOOOOoo..',
-      '..OooOOOOOOOoooN..',
-      '...NoooOOOOoooN...',
-      '....NNooooooNN....',
-      '......NNNNNN......'
-    ]]
+    derive: 'entrance',
+    remap: { l: '6', t: '6', S: 'O', s: 'o', D: 'N', K: 'N' }
   },
 
   // 18x18 antlion pit: sunken sand funnel cone with trickling sand grains & waiting jaws at bottom (4 frames)

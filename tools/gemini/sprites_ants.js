@@ -410,24 +410,11 @@ const workerSprite = {
 };
 
 // ============================================================================
-// 2. CALLOW (18x18) — Warm pale translucent-looking amber
+// 2. CALLOW (18x18) — Warm pale translucent-looking amber (v1.4 derived from worker)
 // ============================================================================
-const callowMap = { k: 'd', d: 'c', b: 'C', a: 'L', h: 'e' };
-const callowLegsE = JSON.parse(JSON.stringify(workerLegsE));
-const callowLegsSE = JSON.parse(JSON.stringify(workerLegsSE));
-const callowAntE = JSON.parse(JSON.stringify(workerAntE));
-const callowAntSE = JSON.parse(JSON.stringify(workerAntSE));
-remapPts(callowLegsE, { k: 'c', d: 'C' });
-remapPts(callowLegsSE, { k: 'c', d: 'C' });
-remapPts(callowAntE, { k: 'c', d: 'C' });
-remapPts(callowAntSE, { k: 'c', d: 'C' });
-
 const callowSprite = {
-  w: 18, h: 18,
-  e: buildTripodE(18, 18, remapGrid(workerBodyE, callowMap), callowLegsE, callowAntE, 'c', 'c'),
-  se: buildTripodSE(18, remapGrid(workerBodySE, callowMap), callowLegsSE, callowAntSE, 'c', 'c'),
-  idle: buildIdleE(18, 18, remapGrid(workerBodyE, callowMap), callowLegsE, callowAntE, 'c', 'c'),
-  idle_se: buildIdleSE(18, remapGrid(workerBodySE, callowMap), callowLegsSE, callowAntSE, 'c', 'c')
+  derive: 'worker',
+  remap: { k: 'd', d: 'c', b: 'h', a: 'L', h: 'e' }
 };
 
 // ============================================================================
