@@ -529,159 +529,219 @@ body.photo #stage{border-bottom:0}
   </div>
 </div>
 <script type="text/plain" id="brief">
-ANT COLONY SIMULATION: ART & SOUND ASSET PACK BRIEF
+ANT COLONY SIMULATION: ART & SOUND ASSET PACK BRIEF (v1.7)
 Format id: antsim-assets/3 (packs marked antsim-assets/1 and /2 still load)
 
-Please create the pixel art and sound effects for my ant colony simulation. It runs in a phone browser and loads your work from ONE JSON object that I paste into the game. Key names and sizes must be exact, because the game reads them directly and reports any mismatch.
+Please create the pixel art, sound effects, and ambient soundscapes for my ant colony simulation. It runs in a phone or desktop browser and loads your work from ONE JSON object that I paste into the game (or several ```json blocks pasted together). Key names and sizes must be exact, because the game reads them directly and reports any mismatch.
 
-This is a HIGHER-DETAIL revision. Draw everything at "res": 2, which means twice the pixels in each direction of the old pack (a worker is now 18x18 instead of 9x9) at the same size on screen. Use the extra pixels for real anatomy and texture, not for bigger shapes.
+Draw everything at "res": 2, which means twice the pixels in each direction of a res-1 pack (a worker is 18x18 instead of 9x9) at the same size on screen. Use the extra pixels for real anatomy, crisp silhouettes, and material texture, not for bigger shapes.
 
 == HOW THE GAME DRAWS ==
 - The world is a grid. At res 2, one grid cell = 6x6 art pixels, so an 18x18 sprite covers 3x3 cells. On a phone one art pixel is about 2 screen pixels, more when the player zooms in (up to 8x).
-- Two views share every sprite:
+- Surface and Underground views (shown one at a time or together in Split View) share the pack:
   Surface, seen from above: moss (#5c6e34 to #3e802c), leaf litter (#68503a to #805c38), grey pebbles (#7a7874).
-  Underground, a side cross-section: tunnels #36241a, chambers #442d1f, soil bands #5c402c (topsoil), #7c5a3a (loam), #965e3e (clay), #bc9e6e (sand).
-  Desert: sand litter #cea670, tunnels #4a2c1c. Jungle: emerald moss #2a7036, humus #443424, tunnels #261a12.
-- THE GAME NOW ADDS, so do NOT draw these yourself:
-  - a soft drop shadow under every ant on the surface,
-  - a 1-pixel pale soil rim around every ant underground (dark ants used to vanish in dark tunnels).
+  Underground, a side cross-section beneath a living sky horizon: tunnels #36241a, chambers #442d1f, soil bands #5c402c (topsoil), #7c5a3a (loam), #965e3e (clay), #bc9e6e (sand).
+  Desert: sand litter #cea670, tunnels #4a2c1c, chambers #5c3824. Jungle: emerald moss #2a7036, humus #443424, tunnels #261a12, chambers #322218.
+- Four playable species plus a rival colony: Harvester (dark espresso-chestnut), Leafcutter (matte mahogany with thorax spines), Fire (copper-red head & thorax, dark soot gaster), and Honeypot (golden-amber desert Myrmecocystus with dark-banded amber gasters and hanging ceiling repletes).
+- THE GAME ADDS AUTOMATICALLY, so do NOT draw these on ant sprites yourself:
+  - a soft drop shadow under every directional creature on the surface,
+  - a 1-pixel pale soil rim around every directional creature underground (and faintly on the surface at night).
   Still give each sprite a crisp dark outline; the game's rim goes outside it.
-- Ants are drawn TOP-DOWN in both views. Draw each ant facing east (head pointing right) as "e", and facing south-east (head pointing down-right at 45 degrees) as "se". The game rotates these in quarter turns to get all 8 directions.
-- Light comes from the top-left of the SCREEN, but the game rotates sprites, so keep highlights on the body's centre line (a glossy stripe along head, thorax and gaster). Then nothing looks lit from the wrong side after rotation.
-- Each facing can have 1 to 4 frames. Use 4 walking frames: a true tripod gait. Frame 1: front and back legs on the left plus middle leg on the right swing forward; frame 3 the opposite tripod; frames 2 and 4 are the in-between poses. Antennae tip slightly between frames.
-- The "se" frames must have about the same number of pixels as "e" and every body part the same size. In the last pack the diagonal soldier, queen, alate and beetle were 35-40% smaller than their "e" frames, so they visibly shrank whenever they turned.
-- The game draws carried items (seed, berry, dirt, egg, corpse, leaf) in front of the ant's head, so don't draw them on the ants.
-- Realism: three clearly separated body segments (head, thorax, gaster) with a visible 1-pixel waist (petiole) between thorax and gaster; six legs from the thorax, three per side, each with a visible bend; elbowed antennae (a long first segment, a bend, then a shorter club). Workers are dark brown to black with a warm sheen. Soldiers (majors) are reddish brown with a head much wider than the thorax and clear mandibles that stick out past the head. The queen has a broad, bulky thorax (wider than a worker's head), a much larger gaster, and small wing-scar marks on the thorax.
-- Art direction: earthy and naturalistic, crisp single pixels, no anti-aliasing, no soft gradients inside a sprite. 2-3 shades per material (dark, base, highlight) plus the outline.
+- Ants and surface creatures are drawn TOP-DOWN in both views (except ceiling repletes and underground features, which are side-on in cross-section). Draw each directional sprite facing east (head pointing right) as "e", and facing south-east (head pointing down-right at 45 degrees) as "se". The game rotates these in quarter turns to get all 8 directions.
+- Light comes from the top-left of the SCREEN, but the game rotates directional sprites (and rotates "log" 90 degrees vertically), so keep highlights on the body's centre line (a glossy or warm stripe along head, thorax and gaster). Then nothing looks lit from the wrong side after rotation.
+- Each facing ("e" and "se") can have 1 to 4 walking frames. Use 4 walking frames for a true tripod gait (8-leg alternating 4+4 gait for spider): Frame 1 swings left front/back + right middle forward; Frame 3 swings the opposite tripod; Frames 2 and 4 are neutral passing poses.
+- Optional resting poses ("idle" for east, "idle_se" for south-east, 1 or 2 frames each): used when an ant stands still. Keep legs symmetric across the body axis, with at most a subtle antenna/palp twitch on frame 2.
+- The "se" frames must match "e" in pixel mass (within ~95-105%) and part proportions so creatures never shrink when turning diagonally, with solid filled bodies and zero unintentional enclosed holes.
+- Carried items (seed, berry, dirt, egg, larva, pupa, corpse, leaf, meat, honeydew, cactus_fruit) are drawn in front of the ant's head by the engine, so don't draw them onto the ants.
+- Realism: ants have three clearly separated body segments (head, thorax, gaster) with a visible petiole waist, six bent legs from the thorax, and elbowed antennae. Majors (soldiers) have a broad head and protruding mandibles. Queens have a broad thorax with wing-scar marks and a huge banded gaster. Spiders have two body segments (cephalothorax + abdomen), an eye cluster, and eight legs.
+- Art direction: earthy and naturalistic field-guide pixel art, crisp single pixels, 2-3 shades per material (dark, base, highlight) plus outline.
 
-== SPRITES ==
-Ant sprites use "e" and "se", each a list of frames:
-  "worker": {"w":18, "h":18, "e":[FRAME, FRAME, FRAME, FRAME], "se":[FRAME, FRAME, FRAME, FRAME]}
-Every other sprite uses "frames". Items may now have up to 4 frames: the game plays them as a slow idle animation (about 2 frames a second):
+== SPRITES (58 TOTAL AT RES 2: 14 REQUIRED + 44 OPTIONAL) ==
+Directional sprites (19 total) use "e" and "se" (1-4 frames each) plus optional "idle" and "idle_se" (1-2 frames each):
+  "worker": {"w":18, "h":18, "e":[FRAME, ...], "se":[FRAME, ...], "idle":[FRAME, FRAME], "idle_se":[FRAME, FRAME]}
+Item, prop, underground, and banner sprites (39 total) use "frames" (1-4 frames; multi-frame items idle-animate at ~2 fps, while terrain props & static underground features pick a fixed variant frame per instance):
   "seed": {"w":6, "h":6, "frames":[FRAME]}
 A FRAME is a list of h strings, each exactly w characters long. Each character is a palette key, and "." is transparent.
 
-Every item needs its OWN silhouette. In the last pack berry, dirt, waste, fungus and honeydew were all the same plus shape, and seed/pupa, aphid/leaf and meat/fungus_garden/cactus_fruit shared outlines, so the nest looked like confetti. Do not add a dark "shadow" pixel under items (the game shades them).
+Derived sprites (for true recolours of the exact same shape and size, one level deep — base sprite must be in the same pack and not itself derived):
+  "callow": {"derive": "worker", "remap": {"k": "d", "d": "c", "b": "h", "a": "L", "h": "e"}}
+The loader copies "e", "se", "idle", "idle_se", and "frames" from the base sprite and swaps characters via "remap". Draw full sprites whenever anatomy or silhouette differs.
 
-Required sprites at res 2 (name, width x height, what it is):
-  worker 18x18 (minor worker: nurse, forager, scout, excavator)
-  soldier 22x22 (major worker: big head, mandibles; fill the thorax solidly, no see-through gaps along the body)
-  queen 30x30 (bulky thorax with wing scars, huge gaster, small head)
-  seed 6x6 (oval grain with a visible seam), berry 6x6 (round, glossy red with a pale highlight and a tiny calyx)
-  dirt 6x6 (lumpy soil crumb, two browns)
-  egg 6x6 (small pearly oval), larva 6x6 (curved C-shaped grub with segment lines; 2 frames: a slight wriggle)
-  pupa 6x8 (pale cream elongated cocoon with the folded-limb hint of an ant)
-  corpse 8x6 (dead ant on its back, legs curled up), waste 6x6 (irregular grey-brown refuse flecks)
-  fungus 6x6 (fuzzy green-white mould spot)
-  entrance 18x18 (nest crater from above: a raised soil rim LIGHTER than the surrounding mound, lit on the top edge and shaded on the bottom, around a dark hole with a hint of the shaft wall)
-  entrance_plugged 18x18 (the same crater with the hole filled by a LIGHT, rounded soil plug: it must clearly read as closed, not as the hole)
-Optional (all of these were supplied last time; please supply them again at res 2):
-  callow 18x18 (just-hatched worker, warm pale AMBER, slightly translucent-looking; same pose as worker)
-  rival_entrance 18x18 (the rival's crater: cooler, greyer, lighter rim than yours so it reads on leaf litter)
-  beetle 22x22, directional ("e" and "se"): a tough forest beetle with hard shiny wing cases, a visible seam down the back, six legs
-  alate 26x26, directional: a winged queen or male; two pairs of translucent veined wings folded back over the gaster
-  aphid 8x6 (pear-shaped green sap-sucker with legs and two little rear tubes), honeydew 6x6 (an AMBER teardrop droplet with a white glint, clearly not seed-yellow; 2 frames: the glint moves)
-  meat 8x8 (a chunk of beetle: dark shell piece with pale flesh)
-  rival_worker 18x18 and rival_soldier 22x22 (a rival species: cooler blue-black or grey-black, a different head shape, so it never reads as the player's colony)
-  leafcutter_worker 18x18, directional: mahogany red-brown, matte, with visible spines on the thorax and long legs
-  fire_worker 18x18, directional: copper-red head and thorax with a DARK gaster (not orange)
-  worm 18x18, directional: a pink-brown earthworm with ring segments and a pale saddle band, seen in the underground cross-section
-  leaf 8x6 (a jagged leaf fragment with a midrib vein), fungus_garden 8x8 (a spongy cream-white fungus comb with green leaf flecks; 2 frames: subtle shimmer)
-  cactus_fruit 8x8 (a ripe magenta prickly-pear fruit with a few spine dots), root 6x6 (a short piece of woody root whose ends meet the edges of the sprite at the middle of each side, so roots chain into continuous lines)
+Every non-entrance item, prop, and underground feature needs its OWN distinct silhouette. Do not add dark shadow pixels under carried food/brood items (surface terrain props and rally_flag may use a soft translucent contact shadow).
+
+1. Required sprites at res 2 (14):
+  worker 18x18, directional (harvester minor worker: nurse, forager, scout, excavator; dark espresso-chestnut with warm sheen)
+  soldier 22x22, directional (harvester major: broad heart head, protruding curved mandibles, solid thorax with no gaps)
+  queen 30x30, directional (bulky thorax with wing scars, huge banded gaster, small royal head)
+  seed 6x6 (oval wheat grain with a longitudinal seam)
+  berry 6x6 (round glossy red berry with pale highlight and tiny green calyx)
+  dirt 6x6 (asymmetric lumpy soil crumb in warm earth browns)
+  egg 6x6 (small smooth pearly oval)
+  larva 6x6 (curved C-shaped grub with segment lines; 2 frames: subtle wriggle)
+  pupa 6x8 (pale cream elongated cocoon with folded-limb hint of an ant)
+  corpse 8x6 (dead ant on its back, legs curled upward)
+  waste 6x6 (scattered irregular grey-brown refuse flecks)
+  fungus 6x6 (fuzzy pale green-white mould spot)
+  entrance 18x18 (player nest crater from above: raised soil rim LIGHTER than the mound, lit top-left, around a dark shaft hole)
+  entrance_plugged 18x18 (same crater with the hole completely filled by a bright, rounded soil dome plug so it clearly reads as closed)
+
+2. Optional castes, species & creatures at res 2 (16 directional):
+  callow 18x18, directional (newly hatched worker in warm pale translucent-looking amber; can use "derive" from worker)
+  alate 26x26, directional (winged reproductive: two pairs of translucent veined wings folded back past the gaster)
+  leafcutter_worker 18x18, directional (matte mahogany, notched heart head, visible thorax spines, long legs)
+  leafcutter_soldier 22x22, directional (matte mahogany major: huge bilobed heart head, thorax spines, curved leaf-cutting jaws)
+  leafcutter_queen 30x30, directional (matte mahogany queen with pronotal spines, wing scars, banded mahogany gaster)
+  fire_worker 18x18, directional (vivid copper-red head & thorax, 2-node waist, DARK soot-brown gaster — never orange)
+  fire_soldier 22x22, directional (copper-red major head & thorax, DARK soot-brown gaster)
+  fire_queen 30x30, directional (copper-red royal head & wing-scar thorax, huge DARK soot-brown banded gaster)
+  honeypot_worker 18x18, directional (Myrmecocystus golden-amber worker, crisp dark brown legs/outline, amber gaster with dark tergite stripes & honey-gold sheen)
+  honeypot_soldier 22x22, directional (tall golden-russet major head with curved mandibles, solid thorax, golden-banded gaster)
+  honeypot_queen 30x30, directional (royal amber-chestnut queen, broad thorax with wing-scar sockets, huge golden-amber & mahogany banded gaster)
+  rival_worker 18x18, directional (cool steel-indigo / charcoal-navy rival minor with angular squared head & tapered gaster)
+  rival_soldier 22x22, directional (cool steel-indigo rival major with rectangular armored shield head & straight pincers)
+  beetle 22x22, directional (iridescent forest beetle with hard shiny elytra, crisp central seam, pronotum, 6 legs)
+  spider 26x26, directional (hunting wolf spider: 2 body parts, forward dark eye cluster, pedipalps, 8 banded legs)
+  worm 18x18, directional (pink-brown earthworm with ring segments and pale clitellum saddle, 4-frame sinusoidal wriggle)
+
+3. Optional foods, colony items, entrances & hazards at res 2 (14 items):
+  rival_entrance 18x18 (cooler pebble-grey crater rim so it reads on leaf litter; can use "derive" from entrance)
+  aphid 8x6 (pear-shaped green sap-sucker with legs and rear cornicles; 2 frames)
+  honeydew 6x6 (translucent orange-amber teardrop droplet with shifting white glint, distinct from seed yellow; 2 frames)
+  meat 8x8 (chunk of beetle: dark iridescent shell piece wrapping pale pinkish flesh)
+  leaf 8x6 (jagged green leaf fragment with midrib vein and tiny stem)
+  fungus_garden 8x8 (spongy cream-white fungus comb dotted with green leaf flecks; 2 frames shimmer)
+  cactus_fruit 8x8 (ripe magenta prickly-pear fruit with dimpled crown and pale spine dots)
+  root 6x6 (woody root piece meeting the middle of all 4 edges so root tiles chain continuously)
+  antlion_pit 18x18 (sunken conical sand pit seen from above, concave shading, jaws at bottom; 4 frames of trickling sand)
+  web 18x18 (mostly transparent stretched ground spiderweb of fine silver silk radial spokes and rings)
+  replete 18x18 (living honeypot worker in cross-section hanging upside-down from a chamber ceiling: clinging dark legs at y=0..4, compact downward-hanging head & waist, huge round glowing translucent amber-gold swollen gaster with stretched dark tergite straps and 4-frame glint/breathing shimmer; must pop on #442d1f, #5c3824, #322218)
+  rally_flag 12x18 (Keeper's slender wooden twig/pin planted vertically with a 4-frame fluttering berry-crimson & gold pennant and soft base shadow)
+  sprout 6x8 (pale-green germinating seed sprout in damp granaries: cracked seed hull at bottom, curving green cotyledon shoot above; 2 frames sway)
+  firefly 6x6 (tiny nocturnal lantern beetle: tiny dark pronotum, warm chartreuse-gold lantern abdomen pulsing dim -> bright -> peak -> soft across 4 frames)
+
+4. Optional surface terrain props at res 2 (7 items, up to 4 static variety frames each; scenery/obstacles, must not read as food or ants):
+  log 36x18 (fallen bark-covered branch-log from above; keep crown lighting rotation-invariant for 90-degree vertical logs)
+  stone 18x18 (flat-topped faceted fieldstone/slate from above with soft shadow)
+  pebbles 12x12 (airy scatter of 3-4 small smooth pebbles)
+  twig 24x12 (slender forked dry woodland twig)
+  leaf_litter 18x18 (dry fallen russet/tan autumn leaves — no bright green, red, or yellow food colours)
+  mushrooms 12x12 (small earthy woodland toadstool cluster)
+  grass_tuft 12x12 (open radiating tuft of thin grass blades; lush & dry variants)
+
+5. Optional underground cross-section features at res 2 (6 items, up to 4 frames each; side-on, lit from above, readable across all 3 biomes' strata):
+  buried_stone 18x18 (undiggable cobble/granite block embedded in soil)
+  boulder 36x24 (large deep undiggable rock obstacle)
+  fossil 18x18 (mineralized ammonite, vertebrate bones, fern frond, or trilobite in dark shale)
+  root_mass 24x24 (gnarled descending/braided tree-root tangle that braces chamber ceilings)
+  grub 12x12 (plump curled cream-peach beetle grub with chestnut head capsule — clearly larger and distinct from ant larva)
+  clay 18x18 (smooth horizontal grey-blue lenticular clay seam that pools water above it)
+
+6. Optional title screen banner at res 2 (1 item, 1-4 frames cycled at 2 fps):
+  title_art 192x96 (96x48 at res 1: animated cross-section ant-farm vignette for the title card)
 
 == PALETTE ==
-"palette" maps single characters to hex colours, for example {"k":"#160c07", "r":"#6b2414"}. "." is always transparent. At res 2 you may use up to 64 colours, shared by all sprites. Don't keep near-duplicate colours.
+"palette" maps single characters to hex colours (#rgb, #rrggbb, or #rrggbbaa for translucent wings, silk webs, and soft contact shadows), for example {"k":"#170c06", ":":"#0a060252"}. "." is always transparent. At res 2 you may use up to 64 colours, shared by all 58 sprites. Avoid near-duplicate colours and unused entries.
 
 == TERRAIN COLOURS (optional) ==
-"tiles" recolours the ground. Each colour is [r,g,b] with values 0 to 255. Keep the same shape as these defaults:
-  "moss": [[92,110,52],[62,128,44]]   (two shades blended by noise)
+"tiles" recolours the forest ground, and "biomes" gives one table per biome: {"forest":{...}, "desert":{...}, "jungle":{...}}. Each colour is [r,g,b] (0-255), matching these shapes:
+  "moss": [[92,110,52],[62,128,44]]
   "litter": [[104,78,52],[128,92,56]]
   "rock": [96,94,90], "mound": [168,128,86], "grass": [78,112,46]
-  "strata": [null,[92,64,44],[124,90,58],[150,94,62],[188,158,110]]   (null, then topsoil, loam, clay, sand)
+  "strata": [null,[92,64,44],[124,90,58],[150,94,62],[188,158,110]]   (null, topsoil, loam, clay, sand)
   "tunnel": [54,36,24], "chamber": [68,45,31], "water": [64,118,176], "plug": [150,112,74]
-"biomes" gives one such table per biome: {"forest":{...}, "desert":{...}, "jungle":{...}}. Any key you leave out keeps the built-in colour.
-  forest: temperate moss and leaf litter (the defaults above)
-  desert: sun-baked sand litter, sparse olive scrub as "moss", terracotta and red sandstone strata
-  jungle: emerald moss, very dark wet humus litter, dark rich strata
-  Keep tunnels and chambers clearly darker than the soil bands around them, but not so dark that ants disappear.
+Keep tunnels and chambers clearly darker than surrounding soil strata, while preserving clear readability for ants and underground items.
 
-== SOUNDS ==
-The game has a built-in synthesiser, so each sound is a short recipe, not an audio file.
-  "sounds": {"eventName": RECIPE}
-  or {"eventName": [RECIPE, RECIPE]} to layer several recipes into one sound.
+== SOUNDS (38 EVENTS) ==
+The game has a built-in Web Audio synthesiser, so each sound is a short recipe (or array of layered recipes):
+  "sounds": {"eventName": RECIPE}   or   {"eventName": [RECIPE, ...]}
 RECIPE fields:
   wave: "sine", "square", "triangle", "sawtooth" or "noise"
-  freq: start pitch in Hz (for noise, the centre of its band-pass filter)
-  freqEnd: optional end pitch in Hz, swept across the duration
+  freq: start pitch in Hz (for noise, band-pass centre frequency)
+  freqEnd: optional end pitch in Hz, swept exponentially across dur
   dur: length in seconds, 0.01 to 2
   vol: peak volume, 0 to 1
-  attack: seconds to reach the peak (default 0.005)
-  q: noise filter sharpness, 0.1 to 30 (default 1; higher sounds more tonal)
-  lowpass: optional cut-off in Hz to soften the sound
-  repeat: play it 1 to 8 times; gap: seconds between repeats
-  delay: seconds before this layer starts (for layered sounds)
-A recorded sound also works: {"url":"data:audio/wav;base64,..."}, kept under 30 KB.
+  attack: seconds to reach peak (default 0.005)
+  q: noise filter Q sharpness, 0.1 to 30 (default 1)
+  lowpass: optional low-pass cut-off in Hz to warm/soften the voice
+  repeat: play 1 to 8 times; gap: seconds between repeats
+  delay: seconds before this layer starts
+A short data-URL recording ({"url":"data:audio/wav;base64,..."}, under 30 KB) is also accepted.
 
-The game now does these things itself, so don't try to fake them in the recipes:
-  - it varies the pitch (about ±6%) and volume of every frequent sound each time it plays,
-  - it muffles sounds from the half of the farm the player isn't looking at,
-  - it has a limiter, so peaks are safe, but loud frequent sounds still get tiring.
-
-Sound direction: a warm field-naturalist terrarium, not an 8-bit arcade. Prefer filtered noise, triangle and sine; use square or sawtooth only with a lowpass. Frequent sounds should be soft, short and woody.
+The engine automatically varies pitch (±6%) and gain on frequent sounds, pans by world x-position, muffles sounds from the unviewed layer, and runs a master limiter.
+Sound direction: warm field-naturalist terrarium, never harsh 8-bit arcade. Use filtered noise, triangle, and sine (never use square or sawtooth without a lowpass).
 
 Events (how often each fires, then what it should sound like):
-  dig      very often   gritty scrape, under 0.08 s, vol 0.15 or less
-  pick     very often   tiny mandible click, under 0.04 s, vol 0.08 or less (soft: it can fire 15 times a second)
-  drop     often        soft patter of soil, under 0.08 s, vol 0.15 or less
-  store    often        muted woody thunk as food goes into the granary, vol 0.12 or less, lowpass about 900
-  enter    often        faint tick as an ant goes into the nest, vol 0.05 or less
-  exit     often        faint tick as an ant leaves the nest, vol 0.05 or less
-  eat      often        tiny munch, vol 0.1 or less
-  lay      sometimes    soft wet blip when the queen lays an egg (around 500 Hz)
-  hatch    sometimes    light two-note chirp when a new adult emerges
-  death    sometimes    low, muffled thud with a little grit
-  alarm    on demand    sharp but natural chittering burst (the player taps Nudge; also fights)
-  plug     rare         heavy, earthy thud as the entrance is sealed against rain
-  unplug   rare         lighter shuffle of soil as it reopens
-  rain     on demand    burst of rain hiss, about 1.5 s, with a quieter layer of droplets
-  place    on demand    UI tap when the player drops food or a rock, vol 0.12 or less
-  flip     on demand    card-flip whoosh when switching views, about 0.25 s
-  skirmish often in fights   short scuffle of clashing mandibles, total under 0.1 s, vol 0.15 or less
-  speed    on demand    UI tick when the player changes the simulation speed, vol 0.09 or less
-  carve    on demand    soil scrape as the player hand-digs underground, under 0.1 s
-  cavein   on demand    heavy collapse when the player caves a tunnel in, about 0.25 s
-  heat     on demand    soft warm/cool tone when the player places a temperature spot
-  milk     often        tiny wet blip as a worker strokes honeydew from an aphid (around 1000 Hz), vol 0.1 or less
-  beetle   sometimes    low chitinous rasp when a beetle appears or bites (lowpass about 500)
-  flight   rare         rising flutter when the alates leave on their nuptial flight
-  snip     often        tiny crisp snip as a leafcutter cuts a leaf, under 0.05 s, vol 0.12 or less
-  raid     rare         tense rising call as a raid column sets off, about 0.4 s, warm rather than harsh
-  worm     sometimes    soft wet squelch (noise plus a falling sine), not a beep
-  collapse rare         deep rumble and crumble when a dry chamber ceiling falls in, about 0.4 s
-Keep lay, hatch and milk in different registers so they're easy to tell apart.
+  dig        very often       gritty soil scrape, under 0.08 s, vol 0.15 or less
+  pick       very often       tiny mandible click, under 0.04 s, vol 0.08 or less
+  drop       often            soft patter of soil, under 0.08 s, vol 0.15 or less
+  store      often            muted woody thunk into the granary, vol 0.12 or less, lowpass about 900
+  enter      often            faint tick entering the nest, vol 0.05 or less
+  exit       often            faint tick leaving the nest, vol 0.05 or less
+  eat        often            tiny two-bite munch, vol 0.1 or less
+  lay        sometimes        soft warm blip when a queen lays an egg (around 500 Hz)
+  hatch      sometimes        delicate rising two-note chirp when a callow adult emerges
+  death      sometimes        low muffled thud with a hint of grit
+  alarm      on demand        crisp chittering burst when the player nudges ants
+  plug       rare             heavy earthy thud as the entrance is sealed against rain
+  unplug     rare             lighter upward soil shuffle as the entrance reopens
+  rain       on demand        warm rain hiss, about 1.5 s, with quieter droplet taps
+  place      on demand        woody UI tap when dropping food or stone, vol 0.12 or less
+  flip       on demand        soft card-flip whoosh when switching views, about 0.25 s
+  skirmish   often in fights  short clash of mandibles, under 0.1 s, vol 0.15 or less
+  speed      on demand        crisp UI tick when changing sim speed, vol 0.09 or less
+  carve      on demand        earthen scrape as the player hand-digs underground, under 0.1 s
+  cavein     on demand        heavy collapse when caving a tunnel in, about 0.25 s
+  heat       on demand        gentle warm tone when placing a heat lamp spot
+  milk       often            tiny wet droplet blip stroking honeydew from an aphid (around 1000 Hz), vol 0.1 or less
+  beetle     sometimes        low chitinous rasp when a beetle appears or bites (lowpass about 500)
+  flight     rare             rising papery wing flutter as alates depart on nuptial flight
+  snip       often            crisp leafcutter mandible snip, under 0.05 s, vol 0.12 or less
+  raid       rare             tense warm rising horn/chitter call as a raid column sets off, about 0.4 s
+  worm       sometimes        soft earthy squelch (filtered noise + falling sine)
+  collapse   rare             deep rumble and crumble when a dry chamber ceiling caves in, about 0.4 s
+  fightStart sometimes        tight mandible chitter when a fight begins, vol 0.12 or less
+  victory    rare             warm rising two-note flourish when a predator or rival colony is defeated
+  spider     sometimes        dry creeping lowpass arachnid rasp when a spider prowls or lunges
+  antlion    sometimes        granular sand slide ending in a crisp chitinous jaw snap
+  milestone  rare             gentle rewarding wind-chime pair when a colony goal is reached, vol 0.15 or less
+  warning    rare             soft warm descending two-tone alert for flood, outbreak, or starvation, vol 0.15 or less
+  beacon     on demand        crisp wooden pin tap + warm rising two-note Keeper beacon call, under 0.28 s, vol 0.12 or less
+  replete    sometimes        soft resonant liquid nectar-drop swell (around 680 to 920 Hz), under 0.14 s, vol 0.10 or less
+  sprout     sometimes        tiny crisp botanical seed pop and leaf rustle in damp granaries, under 0.10 s, vol 0.09 or less
+  chime      on demand        soft wooden/glass tap when reassigning or locking a chamber, under 0.12 s, vol 0.10 or less
+Keep lay (~500 Hz), replete (~680-920 Hz), milk (~1000 Hz), and hatch (~1400-2000 Hz) in distinct pitch registers so colony life is legible by ear.
+
+== AMBIENCE BEDS (optional, 6 BEDS) ==
+"ambience" defines quiet procedural soundscape beds for "forest", "desert", "jungle", "underground", "rain", and "night":
+  "ambience": {
+    "forest": {"layers": [LAYER, ...], "chirps": [CHIRP, ...]},
+    "desert": {...}, "jungle": {...}, "underground": {...}, "rain": {...}, "night": {...}
+  }
+- LAYER (1 to 4 per bed): continuous looping voice using wave, freq, q, vol (0.2 or less; keep sum per bed around 0.06-0.18), lowpass, and optional lfo: {"rate": 0.01-8, "depth": 0-1} (use slow rates < 0.25 Hz so beds breathe organically without audible 1-second loops).
+- CHIRP (0 to 6 per bed): occasional panned one-shot {"recipe": RECIPE or [RECIPE, ...], "every": [minSeconds, maxSeconds], "pan": true}.
 
 == OUTPUT RULES ==
-- Reply with one JSON object in a single ```json code block, with nothing else inside the block.
+- Reply with one JSON object in a ```json code block (or multiple ```json part blocks — the game merges palette, sprites, sounds, tiles, biomes, and ambience across blocks automatically).
 - Include "format": "antsim-assets/3" and "res": 2.
-- Every frame has exactly h rows, and every row has exactly w characters. Sizes must match the list above exactly.
-- Use only characters defined in "palette", plus ".".
-- If the JSON is too long for one reply, send it in parts: part 1 with "palette", "res", "format" and the ant sprites; part 2 with items, tiles and sounds. I'll merge them.
-- If I paste back error messages from the game, fix exactly those and send the whole JSON again.
+- Every frame must have exact h rows of exact w palette characters (plus "." for transparent).
 
-== TINY EXAMPLE (shows the format, not the art I want) ==
+== TINY EXAMPLE (shows the structure, not the art style) ==
 {
   "format": "antsim-assets/3",
   "res": 2,
-  "palette": {"k":"#160c07", "y":"#e7c46a", "w":"#fff3c4", "o":"#b8923e"},
+  "palette": {"k":"#170c06", "d":"#381e10", "y":"#e8c34a", "w":"#f7f9fc"},
   "sprites": {
-    "seed": {"w":6, "h":6, "frames":[["..kk..", ".kyyk.", "kywyyk", "kyyyok", ".kyok.", "..kk.."]]}
+    "seed": {"w":6, "h":6, "frames":[["..kk..", ".kyyk.", "kywyyk", "kyyydk", ".kydk.", "..kk.."]]},
+    "callow": {"derive":"worker", "remap":{"k":"d"}}
   },
   "sounds": {
-    "pick": {"wave":"triangle", "freq":2400, "freqEnd":1600, "dur":0.02, "vol":0.07, "lowpass":4000},
-    "alarm": [
-      {"wave":"noise", "freq":3100, "q":6, "dur":0.08, "vol":0.22, "repeat":3, "gap":0.03, "lowpass":5000},
-      {"wave":"triangle", "freq":1200, "freqEnd":1600, "dur":0.1, "vol":0.08, "delay":0.02}
-    ]
+    "chime": {"wave":"sine", "freq":830, "freqEnd":812, "dur":0.09, "vol":0.088, "lowpass":2400}
+  },
+  "ambience": {
+    "night": {
+      "layers": [{"wave":"noise", "freq":540, "q":0.9, "vol":0.04, "lowpass":1300, "lfo":{"rate":0.06, "depth":0.4}}],
+      "chirps": [{"recipe":{"wave":"sine", "freq":4200, "dur":0.03, "vol":0.035, "repeat":3, "gap":0.03}, "every":[3, 7], "pan":true}]
+    }
   }
 }
 
