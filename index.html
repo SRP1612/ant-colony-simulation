@@ -551,7 +551,15 @@ Keep lay, hatch and milk in different registers so they're easy to tell apart.
 'use strict';
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
-const rnd=Math.random,PI=Math.PI,TAU=PI*2,INF=1e9,DT=1/30;
+/* seeded simulation RNG (sfc32): everything that changes the colony draws from rnd(), so a seed replays the same colony.
+   Sound variation and purely cosmetic render jitter use Math.random instead, so they never shift the sim's sequence. */
+let rA=0,rB=0,rC=0,rD=1;
+function rnd(){rD=(rD+1)|0;const t=(((rA+rB)|0)+rD)|0;rA=rB^(rB>>>9);rB=(rC+(rC<<3))|0;rC=(rC<<21)|(rC>>>11);rC=(rC+t)|0;return(t>>>0)/4294967296}
+function seedRnd(seed){let s=seed>>>0;const sm=()=>{s=(s+0x9e3779b9)|0;let z=s;z=Math.imul(z^(z>>>16),0x85ebca6b);z=Math.imul(z^(z>>>13),0xc2b2ae35);return(z^(z>>>16))|0};rA=sm();rB=sm();rC=sm();rD=1;for(let i=0;i<12;i++)rnd()}
+const rndState=()=>[rA>>>0,rB>>>0,rC>>>0,rD>>>0];
+function setRndState(s){rA=s[0]|0;rB=s[1]|0;rC=s[2]|0;rD=s[3]|0}
+const freshSeed=()=>(Math.random()*4294967296)>>>0;
+const PI=Math.PI,TAU=PI*2,INF=1e9,DT=1/30;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
 
 /* ===================== AudioManager =====================
@@ -1190,8 +1198,9 @@ function rivalDefaults(){return{morale:.7,raids:0,lastRaid:-999,raidQ:0,raidQT:0
 function init(pk,o={}){
   const PR=PRESETS[pk]||PRESETS.balanced;
   const sp=SPECIES[o.species]?o.species:col&&SPECIES[col.species]?col.species:'harvester',bi=BIOMES[o.biome]?o.biome:col&&BIOMES[col.biome]?col.biome:'forest';
+  const seed=Number.isFinite(o.seed)?o.seed>>>0:freshSeed();seedRnd(seed);   // o.seed replays a colony exactly (golden-run test); else a fresh one
   SpriteManager.species=sp;SpriteManager.setBiome(bi);
-  const r=stage.getBoundingClientRect(),asp=(r.height||680)/(r.width||390);
+  const r=stage.getBoundingClientRect(),asp=o.aspect>0?o.aspect:(r.height||680)/(r.width||390);   // o.aspect: tests fix the map shape
   W=MAPS[S.map].w;SC=W/64;H=clamp(Math.round(W*asp),Math.round(W*1.25),Math.round(W*2.1));N=W*H;NB4=[1,-1,W,-W];
   ex=W>>1;ey=Math.round(H*.56);entI=G*W+ex;
   home=new Float32Array(N);food=new Float32Array(N);alarm=new Float32Array(N);rHome=new Float32Array(N);rFood=new Float32Array(N);rAlarm=new Float32Array(N);tmp=new Float32Array(N);
@@ -1199,13 +1208,14 @@ function init(pk,o={}){
   soil=new Uint8Array(N);cham=new Int16Array(N).fill(-1);water=new Float32Array(N);dprog=new Float32Array(N);uterr=new Uint8ClampedArray(N*3);tA=new Float32Array(N);tB=new Float32Array(N);tV=new Float32Array(N);uV=new Float32Array(N);
   origS=new Uint8Array(N);traffic=new Float32Array(N);aphidAt=new Int32Array(N).fill(-1);roots=new Uint8Array(N);aphids=[];pastures=[];beetles=[];spots=[];hist=[];worms=[];uFood=[];
   CH=[];brood=[];corpses=[];ants=[];rivals=[];fights=[];sdec=[];fields={};digPlan=[];digT=-1;digCh=-1;dirty=true;lastBuild=-9;simT=0;nid=1;allocT=0;tickN=0;
+  wormE=null;glAcc=0;   // left over from the previous colony, they made a seeded colony depend on what ran before it
   rival={x:Math.round(W*.84),y:Math.max(5,Math.round(H*.11)),pop:Math.round(22*SC),cap:Math.round(34*SC),food:15,spawnT:2,skirm:0,lostP:0,lostR:0,deadT:0,refounds:0,...rivalDefaults()};
   col={food:Math.round(40*Math.sqrt(SC)),foodIn:0,midden:2,disease:0,plugged:false,plugP:0,rain:0,shower:null,burst:0,wantPlug:false,temp:24,light:1,pref:CBS,
     tunnels:6,mound:0,lay:3,deaths:0,born:0,wet:0,dryT:0,uAnts:0,air:1,needDig:false,planCD:0,queen:null,floodT:0,feeder:0,feedT:0,fed:0,threat:false,
     preset:PRESETS[pk]?pk:'balanced',scenario:PR.name,popMark:50,outbreak:false,
     yearT:YEAR*PR.start,season:'',protein:0,beetles:0,beetleEnc:0,alatesFlown:0,alatesMade:0,alatesWait:0,lastRainHi:-99,lastFlightT:-99,widened:0,widenT:8,
     trapped:0,bypasses:0,checkBypass:false,blocked:new Set(),digWiden:false,digBypass:false,honey:0,histT:0,roleT:10,handCarved:0,prefFull:false,
-    ...colDefaults(),species:sp,biome:bi};
+    ...colDefaults(),species:sp,biome:bi,seed};
   genSurface();genUnder();
   col.queen=mkAnt('queen','queen',CH[CQ].cx|0,CH[CQ].cy|0,0);
   if(soil[col.queen.cy*W+col.queen.cx]!==0){const j=pickCell(CQ);col.queen.cx=col.queen.tx=j%W;col.queen.cy=col.queen.ty=(j/W)|0;col.queen.x=col.queen.cx+.5;col.queen.y=col.queen.cy+.5}
@@ -2304,7 +2314,7 @@ function drawRain(c,top,h){
   const n=Math.round(col.rain*140);if(!n)return;
   const x0=Math.max(ox,0),x1=Math.min(ox+W*k,cv.width),y0=Math.max(top,0),y1=Math.min(top+h,cv.height);if(x1<=x0||y1<=y0)return;
   c.fillStyle='rgba(185,210,240,.55)';const w=Math.max(1,Math.round(k*.3)),l=Math.round(k*1.6);
-  for(let j=0;j<n;j++)c.fillRect(Math.round(x0+rnd()*(x1-x0)),Math.round(y0+rnd()*(y1-y0)),w,l);
+  for(let j=0;j<n;j++)c.fillRect(Math.round(x0+Math.random()*(x1-x0)),Math.round(y0+Math.random()*(y1-y0)),w,l);   // cosmetic: Math.random, not the sim's rnd
 }
 /* fill order for stored items: centre of the floor first, so piles grow into heaps */
 function heap(ch){
@@ -2440,10 +2450,10 @@ function rainPass(c){
   const r=col.rain;if(r<.03)return;const [x0,y0,ww,hh]=viewRect();if(!ww||!hh)return;
   const n=Math.round(r*170),l=clamp(k*1.8,10*dpr,30*dpr),sl=.3;
   c.strokeStyle=`rgba(196,214,238,${(.28+.25*r).toFixed(2)})`;c.lineWidth=Math.max(1,Math.round(dpr*.75));c.beginPath();
-  for(let j=0;j<n;j++){const x=x0+rnd()*(ww+l*sl),y=y0-l+rnd()*(hh+l);c.moveTo(x,y);c.lineTo(x-l*sl,y+l)}
+  for(let j=0;j<n;j++){const x=x0+Math.random()*(ww+l*sl),y=y0-l+Math.random()*(hh+l);c.moveTo(x,y);c.lineTo(x-l*sl,y+l)}   // cosmetic: Math.random, not the sim's rnd
   c.stroke();
   c.strokeStyle=`rgba(214,228,246,${(.35*r).toFixed(2)})`;c.beginPath();   // splashes where drops land
-  for(let j=0,m=Math.round(r*34);j<m;j++){const x=x0+rnd()*ww,y=y0+rnd()*hh,rr=clamp(k*(.2+rnd()*.3),1.5*dpr,6*dpr);c.moveTo(x+rr,y);c.ellipse(x,y,rr,rr*.5,0,0,TAU)}
+  for(let j=0,m=Math.round(r*34);j<m;j++){const x=x0+Math.random()*ww,y=y0+Math.random()*hh,rr=clamp(k*(.2+Math.random()*.3),1.5*dpr,6*dpr);c.moveTo(x+rr,y);c.ellipse(x,y,rr,rr*.5,0,0,TAU)}
   c.stroke();
 }
 /* inspector rows for predators (tap a spider or an antlion pit) */
@@ -2872,7 +2882,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* everything a colony needs, with object links turned into indexes */
 function snapshot(){
   const ai=new Map(ants.map((a,i)=>[a,i])),bi=new Map(brood.map((b,i)=>[b,i])),pi=new Map(pastures.map((p,i)=>[p,i]));
-  return {v:2,W,H,SC,ex,ey,entI,simT,nid,allocT,tickN,digT,digCh,
+  return {v:2,W,H,SC,ex,ey,entI,simT,nid,allocT,tickN,digT,digCh,rng:rndState(),
     a:{home,food,alarm,rHome,rFood,rAlarm,rock,fAmt,fQ,mound,soil,cham,water,dprog,tA,tB,tV,uV,origS,traffic,roots},
     CH:CH.map(h=>({name:h.name,cx:h.cx,cy:h.cy,rx:h.rx,ry:h.ry,cells:h.cells,role:h.role,pending:!!h.pending,stress:h.stress||0})),
     worms:worms.map(w=>({...w})),uFood,
@@ -2917,6 +2927,9 @@ function restore(d){
   col={...colDefaults(),...d.col,queen:ants[d.col.queen],blocked:new Set()};   // older saves: harvester ants in the forest
   if(!SPECIES[col.species])col.species='harvester';if(!BIOMES[col.biome])col.biome='forest';
   col.goals=goalsClean(col.goals);   // v1.3: older saves have no goals; damaged ones are trimmed, never refused
+  /* v1.4: the save carries the RNG state, so a loaded colony carries on with the same random sequence; older (or damaged) ones get a fresh seed */
+  if(!Number.isFinite(col.seed))col.seed=freshSeed();
+  if(Array.isArray(d.rng)&&d.rng.length===4&&d.rng.every(Number.isFinite))setRndState(d.rng);else seedRnd(col.seed);
   SpriteManager.species=col.species;SpriteManager.setBiome(col.biome);
   Object.assign(S,d.settings);saveS();
   fields={};dirty=true;lastBuild=-9;nurseIn=new Int16Array(CH.length);evDirty=true;
@@ -3162,13 +3175,13 @@ function goalsClean(g){
 function goalsState(){if(!col.goals||!col.goals.done||!col.goals.m)col.goals=goalsClean(col.goals);return col.goals}
 const goalsDone=()=>GOALS.filter(x=>goalsState().done[x.id]!=null).length;
 const goalsNext=n=>GOALS.filter(x=>goalsState().done[x.id]==null).slice(0,n);
-let glAcc=0,glCol=null,glEggT=0,glSeeded=false;
+let glAcc=0,glCol=null,glEggT=0,glSeeded=false,headless=false;   // headless: tests skip the alerts (UI: their log lines are timed by the wall clock)
 const glAl={};   // per alert: {on, t: sim time last shown, r: real time last shown}
 function goalsTick(dt){
   if((glAcc+=dt)<1)return;glAcc=0;
   try{
     if(glCol!==col){glCol=col;glEggT=simT;for(const k in glAl)delete glAl[k];checkGoals(true);syncGoalsBtn();return}   // new or loaded colony: goals already met are filed quietly
-    checkGoals(false);checkAlerts();
+    checkGoals(false);if(!headless)checkAlerts();
   }catch(e){console.error(e)}
 }
 function checkGoals(quiet){
@@ -3320,6 +3333,7 @@ $('#coachSkip').addEventListener('click',()=>coachEnd(true));
 $('#coachAgain').addEventListener('click',()=>{$('#sheet').classList.remove('open');$('#handle').setAttribute('aria-expanded','false');coachStart(true)});
 setInterval(syncGoalsBtn,1000);
 Object.defineProperty(window.antsim,'goals',{get:()=>({total:GOALS.length,done:{...goalsState().done},m:{...goalsState().m}})});
+Object.defineProperty(window.antsim,'headless',{get:()=>headless,set:v=>{headless=!!v}});
 window.antsim.goalsUI={openGoals,raiseAlert:id=>raiseAlert(ALERTS.find(a=>a.id===id)),coachStart,checkGoals,alerts:glAl};
 
 /* ===================== loop ===================== */
