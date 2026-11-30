@@ -21,7 +21,7 @@ export const GOALS=[
   {id:'flight',title:'First nuptial flight',hint:'A big, well-fed colony raises winged alates in spring and summer; they fly after rain.',test:c=>c.alatesFlown>=1},
   {id:'repel',title:'Survive a rival raid',hint:'Rivals raid at 25%+ aggression. Soldiers meet them at the entrance.',test:()=>sim.rival.raids>=1&&!sim.rival.raidOn},
   {id:'raid',title:'March on the rivals',hint:'With 6+ soldiers and a bigger colony, your ants raid the rival nest.',test:c=>c.raidsOut>=1},
-  {id:'pop200',title:'Grow to 200 ants',hint:'Nurseries near 27°C raise brood fastest. Use Warm or Cool on them.',test:()=>sim.ants.length>=200},
+  {id:'pop200',title:'Grow to 200 ants',hint:'Nurseries near 81°F raise brood fastest. Use Warm or Cool on them.',test:()=>sim.ants.length>=200},
   {id:'rival',title:'Defeat the rival colony',hint:'Win skirmishes and raids until their crater collapses.',test:()=>sim.rival.defeats>=1},
   {id:'year3',title:'Reach year III',hint:'Keep the colony going through two full years.',test:c=>c.yearT>=YEAR*2}
 ];

@@ -34,8 +34,9 @@ import {setup as setup_pack} from './ui/pack.js';
 import {setup as setup_slots} from './ui/slots.js';
 import {setup as setup_goals} from './ui/goals.js';
 import {drawMini,setup as setup_mini} from './ui/minimap.js';
+import {openTitle,setup as setup_title,titleWanted} from './ui/title.js';
 /* the page's UI modules: their top-level statements run here, in the order they had in the single-file game */
-setup_stats();setup_inspector();setup_sheet();setup_hud();setup_tools();setup_pack();setup_slots();setup_goals();setup_mini();
+setup_stats();setup_inspector();setup_sheet();setup_hud();setup_tools();setup_pack();setup_slots();setup_goals();setup_mini();setup_title();
 window.SpriteManager=SpriteManager;
 window.AudioManager=AudioManager;
 /* window.antsim: test and debug hooks. Commands go through the bridge, so they work in both modes; tick, snapshot and
@@ -43,7 +44,7 @@ window.AudioManager=AudioManager;
 const C=n=>(...a)=>cmd(n,...a);
 window.antsim={get statsText(){return statsText},fieldsDbg:()=>sim.fields,get perf(){return{fps,simRate:page.simRate,worker:mode.worker}},S,PRESETS,get extra(){return{worms:sim.worms,uFood:sim.uFood,roots:sim.roots,wormE:sim.wormE}},
   collapse:C('collapse'),stability:C('stability'),launchRaid:C('launchRaid'),rivalDefeated:C('rivalDefeated'),refoundRival:C('refoundRival'),
-  saveSlot:k=>saveSlot(k),loadSlot:k=>loadSlot(k),get slot(){return{activeSlot,slotMeta}},snapshot:()=>mode.worker?getSnapshot():snapshot(),restoreForTest:d=>restoreSave(d),inspect:o=>openInsp(o),get audio(){return AudioManager},
+  saveSlot:k=>saveSlot(k),loadSlot:k=>loadSlot(k),get slot(){return{activeSlot,slotMeta}},snapshot:()=>mode.worker?getSnapshot():snapshot(),restoreForTest:d=>restoreSave(d),inspect:o=>openInsp(o),openTitle:()=>openTitle(),get audio(){return AudioManager},
   get state(){return{ants:sim.ants,brood:sim.brood,col:sim.col,CH:sim.CH,simT:sim.simT,rivals:sim.rivals,rival:sim.rival,W:sim.W,H:sim.H,cams,aphids:sim.aphids,pastures:sim.pastures,beetles:sim.beetles,spots:sim.spots,hist:sim.hist,digPlan:sim.digPlan}},
   tick:dt=>{if(mode.worker)throw new Error('antsim.tick: the sim runs in a worker (open with ?worker=0)');tick(dt)},setSpeed,init:C('init'),openInsp,blockCell:C('blockCell'),handCarve:C('handCarve'),bypass:C('bypass'),setView:v=>{if(v!==page.view)$('#flip').click()},
   get mode(){return{worker:mode.worker,error:mode.error}},query,
@@ -84,11 +85,13 @@ async function boot(){
   syncHaptic();
   syncJump();
   updateSlotUI();
-  bootSlots();
+  const slotsReady=bootSlots();
   {let saved=null;try{saved=JSON.parse(localStorage.getItem('antsim-pack')||'null')}catch(e){}
    if(saved)applyPack(saved);else{updatePackStatus();drawPreview();fetch('assets.json').then(r=>r.ok?r.json():null).then(p=>{if(p)applyPack(p)}).catch(()=>{})}}
   requestAnimationFrame(frame);
-  setTimeout(()=>{if(!coachStart(false)&&(firstRun||!activeSlot))toast('Colony founded. Tap “Underground” to see the nest')},900);   // v1.3: first run gets the 3-step coach instead
+  const hello=()=>{if(!coachStart(false)&&(firstRun||!activeSlot))toast('Colony founded. Tap “Underground” to see the nest')};   // v1.3: first run gets the 3-step coach instead
+  if(titleWanted)slotsReady.then(()=>openTitle(()=>setTimeout(hello,400)));   // v1.6: the title screen first; the coach once it closes
+  else setTimeout(hello,900);
 }
 let last=performance.now(),acc=0,fpsN=0,fpsT=last;
 export let fps=60;

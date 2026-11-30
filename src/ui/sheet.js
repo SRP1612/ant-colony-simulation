@@ -22,7 +22,7 @@ export const setSound=v=>{S.sound=v;AudioManager.mute(!v);sndBtn.textContent=v?'
 const hapBtn=$('#hapticBtn');
 export const syncHaptic=()=>{hapBtn.textContent=S.haptics?'Haptics on':'Haptics off';hapBtn.setAttribute('aria-pressed',String(S.haptics))};
 /* ===================== v1.3 content: Predators switch and test hooks ===================== */
-const predBtn=$('#predBtn'),syncPred=()=>{predBtn.textContent=S.predators?'Predators on':'Predators off';predBtn.setAttribute('aria-pressed',String(!!S.predators))};
+const predBtn=$('#predBtn');export const syncPred=()=>{predBtn.textContent=S.predators?'Predators on':'Predators off';predBtn.setAttribute('aria-pressed',String(!!S.predators))};
 /* this module's top-level statements, in their original order; main.js runs every setup() in turn */
 export function setup(){
 for(const [id,key,vid] of SLIDERS){

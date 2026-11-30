@@ -1,4 +1,5 @@
 /* Frame rendering: the surface and underground views, heaps, labels, the inspector ring. */
+import {fmtDeg} from '../util/units.js';
 import {CMI,G,S} from '../config.js';
 import {cams,clampCam,dpr,k,ox,oy,P,Q,setCam,updateFit} from './camera.js';
 import {groundPass,rainPass,skyPass} from './overlays.js';
@@ -102,7 +103,7 @@ function drawUnder(c){
   const placed=[],fs=Math.round(13*dpr);   // labels never overlap: try above the chamber, then below, else skip
   sim.CH.forEach((ch,j)=>{
     if(!ch.name||ch.cells.length<4)return;
-    const isP=j===sim.col.pref,t=ch.name+(isP?' (brood)':'')+(heat?` · ${Math.round(heat[j])}°C`:''),w=c.measureText(t).width,lx=P(ch.cx+.5);
+    const isP=j===sim.col.pref,t=ch.name+(isP?' (brood)':'')+(heat?` · ${fmtDeg(heat[j])}`:''),w=c.measureText(t).width,lx=P(ch.cx+.5);
     for(const ly of [Q(ch.cy-ch.ry-.2),Q(ch.cy+ch.ry+1.4)+fs]){
       const r={x0:lx-w/2-4,x1:lx+w/2+4,y0:ly-fs-2,y1:ly+2};
       if(placed.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0))continue;

@@ -228,6 +228,32 @@ body.photo #stage{border-bottom:0}
 .gItem.next .gMark{border-color:var(--gold)}
 .gItem.done .gMark{background:var(--moss);border-color:#c9e39a;color:#18210d}
 @media (prefers-reduced-motion:reduce){.ncard,.coachPulse{animation:none}.gProg i{transition:none}}
+/* ===== title screen (v1.6) — layout and look owned by the art stream; ids and data-v values are the contract ===== */
+#titleScr{position:fixed;inset:0;z-index:30;display:flex;align-items:stretch;justify-content:center;background:radial-gradient(120% 80% at 50% 20%,rgba(58,40,26,.82),rgba(14,9,6,.96));padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+#titleScr[hidden]{display:none}
+#titleScr [hidden]{display:none!important}
+#titleScr.setup .tsLogo{display:none}
+.tsBox{width:min(520px,100%);display:flex;flex-direction:column;gap:12px;min-height:0}
+.tsLogo{text-align:center;padding:8px 0 0}
+.tsLogo canvas{display:block;margin:0 auto 6px;image-rendering:pixelated;image-rendering:crisp-edges;width:192px;height:96px}
+.tsLogo h1{font:700 34px/1 var(--px);margin:0;color:var(--gold);text-shadow:3px 3px 0 #000}
+.tsVer{font:500 13px var(--px);color:var(--mute);margin-top:6px}
+.tsMenu{display:flex;flex-direction:column;gap:10px;margin-top:auto;margin-bottom:auto}
+.tsMenu button,.tsMenu a{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 18px var(--px);text-decoration:none;color:var(--ink);background:var(--frame2);border:2px solid var(--edge);border-radius:8px}
+.tsMenu small{font:13px system-ui,sans-serif;font-weight:400;opacity:.85}
+.tsMenu .primary{background:var(--moss);border-color:#c9e39a;color:#18210d}
+#tsSetup{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+#tsSetup[hidden]{display:none}
+#tsSetup .scroll1{flex:1;min-height:0;overflow:auto;padding-right:2px}
+.tsRow{display:flex;gap:8px}
+.tsRow button{flex:1}
+.seg4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+.seg4 button,.seg2 button{padding:0 2px;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:48px}
+.seg4 small,.seg2 small,.segSlot small{font:11px system-ui,sans-serif;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.seg2{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
+.segSlot{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:6px}
+.segSlot button{padding:0 2px;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:48px}
+/* ===== end title screen ===== */
 </style>
 </head>
 <body>
@@ -265,7 +291,7 @@ body.photo #stage{border-bottom:0}
     </div>
     <button id="fitBtn" hidden>Fit view</button>
     <div id="jump" role="group" aria-label="Jump to a chamber" hidden><button data-r="queen">Queen</button><button data-r="nursery">Nursery</button><button data-r="granary">Granary</button><button data-r="midden">Midden</button></div>
-    <div id="legendU" hidden><span>Chamber heat</span><i class="heatbar"></i><span>cold · 27°C · hot</span></div>
+    <div id="legendU" hidden><span>Chamber heat</span><i class="heatbar"></i><span>cold · 81°F · hot</span></div>
     <div id="insp" class="insp" hidden role="dialog" aria-label="Ant inspector">
       <div class="inspHead"><b id="inspTitle"></b><button id="inspFollow" aria-pressed="true">Follow</button><button id="inspClose" aria-label="Close inspector">×</button></div>
       <div id="inspBody"></div>
@@ -319,6 +345,7 @@ body.photo #stage{border-bottom:0}
       <p class="note">Auto-slow drops 8× and 16× to 2× when something serious happens: an outbreak, a flood, starvation, a raid.</p>
       <!-- the instruction booklet (docs/booklet/, built by tools/booklet/build.js) -->
       <a id="bookletLink" href="docs/booklet/" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;font:500 15px var(--px);color:var(--ink);background:var(--frame2);border:2px solid var(--edge);border-radius:6px;text-decoration:none">Instruction booklet</a>
+      <button id="toTitle" class="full" style="margin-top:8px">Title screen</button>
     </section>
   </div>
   <div id="dock">
@@ -367,6 +394,47 @@ body.photo #stage{border-bottom:0}
       <div id="newPresets" class="presets"></div>
     </div>
     <button id="newStart" class="primary full">Found the colony</button>
+  </div>
+</div>
+<!-- title screen (v1.6): shown at launch; src/ui/title.js -->
+<div id="titleScr" hidden role="dialog" aria-modal="true" aria-labelledby="titleH">
+  <div class="tsBox">
+    <div class="tsLogo"><canvas id="tsArt" width="192" height="96" aria-hidden="true"></canvas><h1 id="titleH">Ant Colony Simulation</h1><div class="tsVer" id="tsVer"></div></div>
+    <div id="tsMain" class="tsMenu">
+      <button id="tsContinue" class="primary" hidden>Continue<small id="tsContMeta"></small></button>
+      <button id="tsNew">New colony<small>Choose the map and how it starts</small></button>
+      <button id="tsSlots">Saved colonies</button>
+      <a id="tsBook" href="docs/booklet/" target="_blank" rel="noopener">Instruction booklet</a>
+    </div>
+    <div id="tsSetup" hidden>
+      <div class="dlgHead"><h2>New colony</h2><button id="tsBack">Back</button></div>
+      <div class="scroll1">
+        <label class="lab2" for="tsName">Name</label>
+        <input id="tsName" class="txt" maxlength="28" autocomplete="off">
+        <div class="lab2">Map size</div>
+        <div class="seg segMap" id="tsMap"><button data-v="S">Small<small>Terrarium</small></button><button data-v="M">Medium<small>Backyard</small></button><button data-v="L">Large<small>Forest floor</small></button><button data-v="XL">XL<small>Meadow</small></button><button data-v="XXL">XXL<small>Woodland</small></button></div>
+        <div class="lab2">Species</div>
+        <div class="seg seg3" id="tsSpecies"></div>
+        <div class="lab2">Biome</div>
+        <div class="seg seg3" id="tsBiome"></div>
+        <p class="note" id="tsSpDesc"></p>
+        <div class="lab2">Scenario</div>
+        <div class="seg seg4" id="tsPreset"></div>
+        <p class="note" id="tsPresetDesc"></p>
+        <div class="lab2">Starting season</div>
+        <div class="seg segMap" id="tsSeason"><button data-v="auto">Scenario<small>default</small></button><button data-v="Spring">Spring</button><button data-v="Summer">Summer</button><button data-v="Autumn">Autumn</button><button data-v="Winter">Winter</button></div>
+        <div class="lab2">Rival colony</div>
+        <div class="seg seg4" id="tsRival"><button data-v="0">Peaceful<small>0%</small></button><button data-v="10">Mild<small>10%</small></button><button data-v="30">Normal<small>30%</small></button><button data-v="80">Fierce<small>80%</small></button></div>
+        <div class="lab2">Predators</div>
+        <div class="seg seg2" id="tsPred"><button data-v="1">On<small>Spiders and antlions</small></button><button data-v="0">Off<small>A safer start</small></button></div>
+        <label class="lab2" for="tsSeed">World seed <span class="note">blank for a new world; share a seed to share a world</span></label>
+        <input id="tsSeed" class="txt" maxlength="20" autocomplete="off" placeholder="Random" inputmode="text">
+        <div class="lab2">Save in slot</div>
+        <div class="seg segSlot" id="tsSlot"></div>
+        <p class="note" id="tsSlotNote"></p>
+      </div>
+      <button id="tsStart" class="primary full">Found the colony</button>
+    </div>
   </div>
 </div>
 <div id="ioDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="ioTitle">

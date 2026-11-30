@@ -20,12 +20,14 @@ export const ITEM_KEYS=['seed','berry','dirt','egg','larva','pupa','corpse','was
   /* v1.4 contract: terrain props scattered by world generation on bigger maps */
   'log','stone','pebbles','twig','leaf_litter','mushrooms','grass_tuft',
   /* v1.5 contract: things buried in the soil, placed by underground world generation */
-  'buried_stone','boulder','fossil','root_mass','grub','clay'];
+  'buried_stone','boulder','fossil','root_mass','grub','clay',
+  /* v1.6: the title screen's banner art (up to 4 frames, cycled at 2 fps) */
+  'title_art'];
 /* sizes at res 1, from the brief; a res-N pack multiplies both by N */
 const SPR_SIZE={worker:[9,9],callow:[9,9],soldier:[11,11],queen:[15,15],rival_worker:[9,9],rival_soldier:[11,11],beetle:[11,11],alate:[13,13],leafcutter_worker:[9,9],fire_worker:[9,9],worm:[9,9],
   spider:[13,13],leafcutter_soldier:[11,11],fire_soldier:[11,11],leafcutter_queen:[15,15],fire_queen:[15,15],antlion_pit:[9,9],web:[9,9],
   log:[18,9],stone:[9,9],pebbles:[6,6],twig:[12,6],leaf_litter:[9,9],mushrooms:[6,6],grass_tuft:[6,6],
-  buried_stone:[9,9],boulder:[18,12],fossil:[9,9],root_mass:[12,12],grub:[6,6],clay:[9,9],
+  title_art:[96,48],buried_stone:[9,9],boulder:[18,12],fossil:[9,9],root_mass:[12,12],grub:[6,6],clay:[9,9],
   seed:[3,3],berry:[3,3],dirt:[3,3],egg:[3,3],larva:[3,3],pupa:[3,4],corpse:[4,3],waste:[3,3],fungus:[3,3],entrance:[9,9],entrance_plugged:[9,9],rival_entrance:[9,9],aphid:[4,3],honeydew:[3,3],meat:[4,4],leaf:[4,3],fungus_garden:[4,4],cactus_fruit:[4,4],root:[3,3]};
 export const REQ_KEYS=['worker','soldier','queen','seed','berry','dirt','egg','larva','pupa','corpse','waste','fungus','entrance','entrance_plugged'];
 function same(a,b){if(b===null)return a===null;if(typeof b==='number')return typeof a==='number'&&a>=0&&a<=255;return Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]))}

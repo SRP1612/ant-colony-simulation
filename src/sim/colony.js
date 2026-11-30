@@ -1,4 +1,5 @@
 /* Colony setup (init) and the fixed-step tick: seasons, weather, brood, roles, and every system in order. */
+import {fmtDeg} from '../util/units.js';
 import {BIOMES,CBD,CBS,CGR,CQ,G,MAPS,PRESETS,S,SEAS,SEASONS,SPECIES,YEAR} from '../config.js';
 import {brainU,die,mkAnt,uMove,updS} from './ants.js';
 import {encounters} from './combat.js';
@@ -41,7 +42,7 @@ export function init(pk,o={}){
   sim.col={food:Math.round(40*Math.sqrt(sim.SC)*popB()),foodIn:0,midden:2,disease:0,plugged:false,plugP:0,rain:0,shower:null,burst:0,wantPlug:false,temp:24,light:1,pref:CBS,
     tunnels:6,mound:0,lay:3,deaths:0,born:0,wet:0,dryT:0,uAnts:0,air:1,needDig:false,planCD:0,queen:null,floodT:0,feeder:0,feedT:0,fed:0,threat:false,
     preset:PRESETS[pk]?pk:'balanced',scenario:PR.name,popMark:50,outbreak:false,
-    yearT:YEAR*PR.start,season:'',protein:0,beetles:0,beetleEnc:0,alatesFlown:0,alatesMade:0,alatesWait:0,lastRainHi:-99,lastFlightT:-99,widened:0,widenT:8,
+    yearT:YEAR*(Number.isFinite(o.start)&&o.start>=0&&o.start<1?o.start:PR.start),season:'',protein:0,beetles:0,beetleEnc:0,alatesFlown:0,alatesMade:0,alatesWait:0,lastRainHi:-99,lastFlightT:-99,widened:0,widenT:8,
     trapped:0,bypasses:0,checkBypass:false,blocked:new Set(),digWiden:false,digBypass:false,honey:0,histT:0,roleT:10,handCarved:0,prefFull:false,
     ...colDefaults(),species:sp,biome:bi,seed};
   sim.props=[];sim.propGone=[];genSurface();rebuildProps();sim.propsDirty=true;genUnder();
@@ -180,7 +181,7 @@ export function tick(dt){
     if(best!==sim.col.pref){sim.col.pref=best;sim.dirty=true}
     let n=0;for(const b of sim.brood)if(!b.carried&&b.ch===sim.col.pref)n++;sim.col.prefFull=n>sim.CH[sim.col.pref].cells.length*1.3;
   }
-  if(!sim.col.heat&&sim.col.temp>40){sim.col.heat=true;if(sim.col.heatLogged!==sim.col.season+Math.floor(sim.col.yearT/YEAR)){sim.col.heatLogged=sim.col.season+Math.floor(sim.col.yearT/YEAR);logEvent(`Midday heat ${Math.round(sim.col.temp)}°C: foragers shelter underground until dusk`)}}
+  if(!sim.col.heat&&sim.col.temp>40){sim.col.heat=true;if(sim.col.heatLogged!==sim.col.season+Math.floor(sim.col.yearT/YEAR)){sim.col.heatLogged=sim.col.season+Math.floor(sim.col.yearT/YEAR);logEvent(`Midday heat ${fmtDeg(sim.col.temp)}: foragers shelter underground until dusk`)}}
   else if(sim.col.heat&&sim.col.temp<37)sim.col.heat=false;
   for(let k2=sim.spots.length-1;k2>=0;k2--)if((sim.spots[k2].t-=dt)<=0){sim.spots.splice(k2,1);sim.dirty=true}
   if(sim.tickN%30===0){const f=dexp(-.03*30*dt);for(let i=G*sim.W;i<sim.N;i++)if(sim.traffic[i])sim.traffic[i]*=f}

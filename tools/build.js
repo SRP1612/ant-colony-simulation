@@ -23,6 +23,8 @@ const EDITS={
 };
 
 async function main(){
+  {const sw=(rd('sw.js').match(/VERSION='([^']+)'/)||[])[1],cf=(rd('src/config.js').match(/VERSION='([^']+)'/)||[])[1];
+   if(sw!==cf)throw new Error(`build: sw.js VERSION ${sw} and src/config.js VERSION ${cf} differ: bump both`)}
   const seen=new Set();
   const plugin={name:'offline',setup(b){b.onLoad({filter:/[\\/]src[\\/].*\.js$/},a=>{
     const rel=path.relative(root,a.path).split(path.sep).join('/');let s=fs.readFileSync(a.path,'utf8').replace(/\r\n/g,'\n');
@@ -43,7 +45,8 @@ async function main(){
   h=rep(h,'<link rel="manifest" href="manifest.json">\n','','index.html');
   h=rep(h,'<link rel="icon" href="icon.svg" type="image/svg+xml">',`<link rel="icon" href="${icon}" type="image/svg+xml">`,'index.html');
   h=rep(h,'<link rel="apple-touch-icon" href="icon.svg">',`<link rel="apple-touch-icon" href="${icon}">`,'index.html');
-  h=rep(h,'href="docs/booklet/"','href="https://srp1612.github.io/ant-colony-simulation/docs/booklet/"','index.html');   // file:// has no docs/ beside it
+  {const a='href="docs/booklet/"',n=h.split(a).length-1;if(n<1)throw new Error('build: no booklet link in index.html');
+   h=h.split(a).join('href="https://srp1612.github.io/ant-colony-simulation/docs/booklet/"')}   // file:// has no docs/ beside it
   h=rep(h,'<script type="module" src="src/main.js"></script>',
     `<script>window.__ANTSIM_ASSETS=${pack};window.__ANTSIM_WORKER=${wjs};</script>\n<script>\n${js}</script>`,'index.html');
   fs.mkdirSync(path.join(root,'dist'),{recursive:true});

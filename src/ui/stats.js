@@ -1,4 +1,5 @@
 /* The Stats panel: key numbers, the full table, sparklines, telemetry text. */
+import {fmtDeg} from '../util/units.js';
 import {MAPS,ROMAN,S,YEAR} from '../config.js';
 import {fps} from '../main.js';
 import {summary} from '../bridge.js';
@@ -38,7 +39,8 @@ export function stats(fps){
     ['Digging',sm.digging?'active':'idle'],
     ['Midden',`${Math.round(sim.col.midden)} / ${capM} · ${sm.corpses} uncollected`],
     ['Disease',`${Math.round(sim.col.disease*100)}%`],
-    ['Surface',`${sim.col.temp.toFixed(0)}°C · rain ${Math.round(sim.col.rain*100)}%`],
+    ['Surface',`${fmtDeg(sim.col.temp)} · rain ${Math.round(sim.col.rain*100)}%`],
+    ['World seed',String(sim.col.seed)],
     ['Entrance',sim.col.plugged?'plugged':sim.col.wantPlug?`plugging ${Math.round(sim.col.plugP*100)}%`:'open'],
     ['Flooded cells',sim.col.flood],
     ['Soil moisture',`${Math.round(sim.col.soilM*100)}%${sim.col.soilM<.15?' · dry: wide ceilings can fall in':''}`],
@@ -98,7 +100,7 @@ export function statsKey(){
     ['Brood',nb,bs[0]?`${bs[0]} eggs`:'no eggs',(nb===0&&sim.col.season!=='Winter')||st('queen')],
     ['Disease',`${dis}%`,sim.col.outbreak?'outbreak':dis>=15?'rising':'healthy',sim.col.disease>=.25],
     ['Moisture',`${moi}%`,sim.col.soilM<.15?'dry: cracks':sim.col.soilM>.6?'wet':'damp',sim.col.soilM<.15],
-    ['Season',sim.col.season,`${S.season==='auto'?'year '+(ROMAN[Math.floor(sim.col.yearT/YEAR)+1]||Math.floor(sim.col.yearT/YEAR)+1):'held'} · ${Math.round(sim.col.temp)}°C`,sim.col.heat]
+    ['Season',sim.col.season,`${S.season==='auto'?'year '+(ROMAN[Math.floor(sim.col.yearT/YEAR)+1]||Math.floor(sim.col.yearT/YEAR)+1):'held'} · ${fmtDeg(sim.col.temp)}`,sim.col.heat]
   ];
   $('#statsKey').innerHTML=T.map(t=>`<div class="kt${t[3]?' bad':''}"><span>${esc(t[0])}</span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></div>`).join('');
 }

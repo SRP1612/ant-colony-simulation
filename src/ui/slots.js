@@ -6,7 +6,7 @@ import {checkSave} from '../sim/save.js';
 import {BIO,sim,SPC} from '../sim/state.js';
 import {$,esc} from './dom.js';
 import {toast} from './hud.js';
-import {syncMap,syncSeason,syncSliders} from './sheet.js';
+import {syncMap,syncPred,syncSeason,syncSliders} from './sheet.js';
 import {fmtT} from './stats.js';
 /* ===================== persistence: five IndexedDB save slots ===================== */
 const IDB={db:null,
@@ -112,6 +112,27 @@ function openNew(k){
   const used=new Set(Object.values(slotMeta).map(m=>m.name));$('#newName').value=NAMES.find(n=>!used.has(n))||`Colony ${k}`;
   $('#newTitle').textContent=`New colony in slot ${k}`;$('#newDlg').hidden=false;
 }
+/* founds a colony and saves it in a slot (the New colony dialog and the title screen). o: {slot,name,map,preset,species,biome}
+   and, from the title screen, optional starting conditions: season ('Spring'..'Winter' starts there; seasons still turn),
+   aggr (rival aggression %), predators (bool), seed (uint32: the same seed and settings give the same world) */
+const START={Spring:.02,Summer:.27,Autumn:.52,Winter:.77};
+export async function foundColony(o){
+  const k=o.slot;if(activeSlot&&activeSlot!==k)await saveSlot(activeSlot,true);
+  const pk=PRESETS[o.preset]?o.preset:'balanced',P=PRESETS[pk];
+  Object.assign(S,P.s,{map:MAPS[o.map]?o.map:S.map});
+  if(Number.isFinite(o.aggr))S.aggr=o.aggr;
+  if(typeof o.predators==='boolean')S.predators=o.predators;
+  saveS();
+  const io={species:o.species,biome:o.biome};
+  if(START[o.season]!=null)io.start=START[o.season];
+  if(Number.isFinite(o.seed))io.seed=o.seed>>>0;
+  cmd('init',pk,io);syncSliders();syncMap();syncSeason();syncPred();
+  const name=String(o.name||'').trim()||`Colony ${k}`;
+  logEvent(`${name} founded: ${SPECIES[o.species]?SPECIES[o.species].name:''}, ${BIOMES[o.biome]?BIOMES[o.biome].name:''}, ${P.name}, ${MAPS[S.map].name} map`);
+  slotMeta[k]={name};await saveSlot(k,true);setActive(k);
+  return name;
+}
+export {SLOTS,NAMES};
 /* ---- export / import (.json, gzip-compressed when the browser can) ---- */
 const TA={Float32Array,Uint8Array,Int16Array,Int32Array,Uint8ClampedArray};
 function b64(u8){let s2='';for(let i=0;i<u8.length;i+=0x8000)s2+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s2)}
@@ -185,12 +206,7 @@ newMapBtns.forEach(b=>b.addEventListener('click',()=>{newMap=b.dataset.v;newMapB
 presetBtns.forEach(b=>b.addEventListener('click',()=>{newPreset=b.dataset.k;presetBtns.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
 $('#newClose').addEventListener('click',()=>{$('#newDlg').hidden=true});
 $('#newStart').addEventListener('click',async()=>{
-  if(activeSlot&&activeSlot!==newSlot)await saveSlot(activeSlot,true);
-  const P=PRESETS[newPreset];Object.assign(S,P.s,{map:newMap});saveS();
-  cmd('init',newPreset,{species:newSpecies,biome:newBiome});syncSliders();syncMap();syncSeason();
-  const name=$('#newName').value.trim()||`Colony ${newSlot}`;
-  logEvent(`${name} founded: ${SPECIES[newSpecies].name}, ${BIOMES[newBiome].name}, ${P.name}, ${MAPS[newMap].name} map`);
-  slotMeta[newSlot]={name};await saveSlot(newSlot,true);setActive(newSlot);
+  const name=await foundColony({slot:newSlot,name:$('#newName').value,map:newMap,preset:newPreset,species:newSpecies,biome:newBiome});
   $('#newDlg').hidden=true;$('#slotsDlg').hidden=true;toast(`${name} founded`);
 });
 $('#ioFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();$('#ioTxt').value=t;e.target.value='';doImport()});

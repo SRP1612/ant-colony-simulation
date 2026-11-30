@@ -1,4 +1,5 @@
 /* Goals panel and cards, alerts, the tool hint and the first-run coach. */
+import {fmtDeg} from '../util/units.js';
 import {AudioManager} from '../audio.js';
 import {CQ,S,saveS} from '../config.js';
 import {GOALS,goalsDone,goalsNext,goalsState} from '../sim/goals.js';
@@ -65,7 +66,7 @@ export const ALERTS=[
   {id:'plug',sev:1,cd:300,on:c=>c.plugged,off:c=>!c.plugged,title:'Entrance plugged',
     sub:()=>'Workers sealed it against the rain. Foragers wait inside until it dries.'},
   {id:'heat',sev:1,cd:400,on:c=>c.heat,off:c=>!c.heat,title:'Midday heat',
-    sub:()=>`${Math.round(sim.col.temp)}°C on the sand: foragers shelter underground until it cools.`},
+    sub:()=>`${fmtDeg(sim.col.temp)} on the sand: foragers shelter underground until it cools.`},
   {id:'wither',sev:1,cd:300,on:c=>c.species==='leafcutter'&&c.wither,off:c=>!c.wither,title:'Fungus garden withering',
     sub:()=>'Keep the soil damp and the midden from overflowing.'}
 ];
