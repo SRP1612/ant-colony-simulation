@@ -141,6 +141,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   const G=require('./golden.js');
   for(const c of quick?G.CASES.slice(0,3):G.CASES)await run('golden_'+c.name,async pg=>{const r=await G.runInPage(pg,c);return{...r,...G.compare(c.name,r.hash)}});
 
+  // 3f. v1.5 save/load drift: save -> load -> continue runs exactly like just continuing, with the sim on the page and in its worker (drift.js)
+  const D=require('./drift.js');
+  for(const c of quick?D.BROWSER.slice(0,1):D.BROWSER)for(const wk of [0,1])
+    await run(`${c.name}_${wk?'worker':'local'}`,async pg=>{const r=await D.runInPage(pg,c,wk);return{...r,ok:r.match}},`?worker=${wk}`);
+
   // 4. screenshot both views
   await run('shots',async pg=>{const A='window.antsim';await pg.evaluate(()=>{for(let i=0;i<1800*2;i++)window.antsim.tick(1/30)});await new Promise(r=>setTimeout(r,800));
     await pg.screenshot({path:path.join(__dirname,'shot_surface.png')});await pg.evaluate(()=>window.antsim.setView('U'));await new Promise(r=>setTimeout(r,1200));

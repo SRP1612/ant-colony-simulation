@@ -26,8 +26,9 @@ export const GOALS=[
 ];
 export function goalsClean(g){
   const o={done:{},m:{}};if(!g||typeof g!=='object')return o;
-  if(g.done&&typeof g.done==='object')for(const x of GOALS){const t=+g.done[x.id];if(g.done[x.id]!=null&&Number.isFinite(t))o.done[x.id]=t}
-  if(g.m&&typeof g.m==='object')for(const k of['winter','storm'])if(g.m[k]===true)o.m[k]=true;
+  /* v1.5 rival-scale: kept in the saved order (the order they were reached), so a loaded colony's state is the same object */
+  if(g.done&&typeof g.done==='object')for(const id of Object.keys(g.done)){const t=+g.done[id];if(GOALS.some(x=>x.id===id)&&g.done[id]!=null&&Number.isFinite(t))o.done[id]=t}
+  if(g.m&&typeof g.m==='object')for(const k of Object.keys(g.m))if((k==='winter'||k==='storm')&&g.m[k]===true)o.m[k]=true;
   return o;
 }
 export function goalsState(){if(!sim.col.goals||!sim.col.goals.done||!sim.col.goals.m)sim.col.goals=goalsClean(sim.col.goals);return sim.col.goals}

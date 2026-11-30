@@ -1,5 +1,5 @@
 /* The rival colony: its ants, raids on your nest, your raids on theirs, defeat and refounding. */
-import {CORNER_NAMES,CORNERS,S} from '../config.js';
+import {CORNER_NAMES,CORNERS,S,SEAS,YEAR} from '../config.js';
 import {moveS,sense,steer,tendStep,tryAphid,tryFood,turnTo} from './ants.js';
 import {fight,recordFight} from './combat.js';
 import {burstAlarm,scented} from './fields.js';
@@ -8,6 +8,32 @@ import {logEvent,popB,sim,SPC} from './state.js';
 import {clamp,datan2,dexp,PI,TAU} from '../util/math.js';
 import {clearPropsNear} from '../world/props.js';
 import {rnd} from '../util/rng.js';
+/* ===================== v1.5 rival-scale: the rival on big maps =====================
+   v1.4 grew the player's colony on XL/XXL (popB 1.5 / 2) but not the rival's economy: its foragers cover the same few
+   cells on a map 4-9x larger, every 3 food became an ant at once so its stores (and so its morale) never rose, it never
+   raided, and a 50-90 strong raid column wiped it out in a few minutes. Every lever below is multiplied by s = popB()-1,
+   which is exactly 0 on Small, Medium and Large (and 0.5 on XL, 1 on XXL), so those maps play exactly as before.
+   - cap      the rival colony can grow to cap x (1 + cap*s)
+   - forage   its territory feeds it: food per second = forage*s*SC x the season's food x its morale, plus each forager's haul x (1 + haul*s)
+   - reserve  it keeps reserve*2s food back before growing, so stores and morale can rise and it can raid
+   - raid     raid columns are (1 + raid*s) larger and each raider steals 1.5 x popB
+   - grace    no rival raid before grace x the first year (a young colony would not recover)
+   - vs       a raid column is at most vs x your colony (at least 12)
+   - (always) raids need popB x the old gap between them and are 1/popB as likely: long marches, big columns
+   - loot     a raid carries off at most loot x the food in your granary when it set out (it can't empty a store before winter)
+   - counter  while your raid column is out (your soldiers away), a raid is counter x as likely and needs a shorter gap
+   - front    at its crater only front*popB of your raiders can fight at once; the rest wait their turn
+   - guard    your raiders at the crater take (1 + R.pop / (guard x raiders there)) x the damage: a big colony bites back
+   - defend   up to defend*popB defenders pour out of the crater (6 before)
+   - econ     cap, forage, haul and reserve (the economy), front and guard are x (econ - Rival aggression)/.6, within 0..1.2: 1 at the Balanced 30%,
+              .17 at the Turf War 80% (a warlike rival spends on war, not growth: near the v1.4 economy), 1.2 at 18% or less
+   - out      only 1/popB^out of the share it used to send out forages on the surface
+   - refound  a refounded rival starts at refound x its cap, after peace x the old 300 s of peace */
+export const RIVAL={cap:.5,forage:.08,haul:1,reserve:8,raid:.5,counter:6,front:8,guard:4,defend:9,refound:.25,peace:.7,out:1,grace:.4,vs:.2,loot:.35,econ:.9};
+const bigS=()=>popB()-1;
+const econ=()=>clamp((RIVAL.econ-S.aggr/100)/.6,0,1.2);   // 1 at the Balanced 30%, .17 at the Turf War 80%
+export const rivalCap=()=>Math.round(sim.rival.cap*(1+RIVAL.cap*bigS()*econ()));
+let atCrater=0;   // your raiders fighting at the rival crater, counted afresh every tick (never carried between ticks)
 export function rivalDefaults(){return{morale:.7,raids:0,lastRaid:-999,raidQ:0,raidQT:0,raidOn:null,defeated:false,peaceT:0,defeats:0,corner:1}}
 /* ---- rival colony: surface-only agents with their own pheromones ---- */
 function updR(r,dt){
@@ -22,7 +48,7 @@ function updR(r,dt){
     else{
       const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y,d=Math.hypot(dx,dy);scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
       if(d>1.8){turnTo(r,datan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
-      if(r.caste!=='major'&&!sim.col.plugged&&sim.col.food>=1.5){sim.col.food-=1.5;sim.col.stolen+=1.5;if(R.raidOn)R.raidOn.stole+=1.5;r.carry=1;r.cq=1.5;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(sim.ex,sim.ey,3,1.5);return false}
+      const take=1.5*popB(),room=!R.raidOn||R.raidOn.cap==null||R.raidOn.stole+take<=R.raidOn.cap;if(r.caste!=='major'&&!sim.col.plugged&&sim.col.food>=take&&room){sim.col.food-=take;sim.col.stolen+=take;if(R.raidOn)R.raidOn.stole+=take;r.carry=1;r.cq=take;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(sim.ex,sim.ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
     }
   }
@@ -47,31 +73,35 @@ function updR(r,dt){
     if(sim.alarm[i]>.3&&ag<.5)steer(r,sim.alarm,-.25);
     steer(r,sim.rFood,.12);r.ang+=(rnd()-.5)*.2;if(!tryFood(r))tryAphid(r);
   }
-  if(goHome&&dn<1.4){R.food+=r.carry===1?r.cq:0;r.home=true;return true}
+  if(goHome&&dn<1.4){R.food+=r.carry===1?r.cq*(1+RIVAL.haul*bigS()*econ()):0;r.home=true;return true}
   moveS(r,sp,dt);return false;
 }
 export function rivalTick(dt){
   const R=sim.rival,ag=S.aggr/100;
+  atCrater=0;if(sim.col.raid&&bigS()>0)for(const a of sim.ants)if(a.raid&&a.L==='S'&&a.caste==='major'&&Math.abs(a.x-R.x-.5)<2.2&&Math.abs(a.y-R.y-.5)<2.2)atCrater++;
   if(R.pop>0&&!R.defeated){
     R.morale=clamp(R.morale+dt*(R.food>8?.004:-.003),.05,1);
     R.food-=dt*R.pop*.0012;if(R.food<0){R.food=0;if(rnd()<dt*.02)R.pop--}
-    if(R.food>=3&&R.pop<R.cap&&R.morale>.3){R.pop++;R.food-=3}
+    const s=bigS();if(s>0)R.food+=dt*RIVAL.forage*s*sim.SC*SEAS[sim.col.season].food*R.morale*econ();   // v1.5: big maps, the territory's yield (a beaten colony forages less)
+    if(R.food>=3+RIVAL.reserve*s*2*econ()&&R.pop<rivalCap()&&R.morale>.3){R.pop++;R.food-=3}
     R.food=Math.min(R.food,30*sim.SC*popB());   // the rival granary is small: stores can't outrun losses
-    const want=Math.min(R.pop,Math.round(R.pop*(sim.col.season==='Winter'?.15:.6))+2);
+    const want=Math.min(R.pop,Math.round(R.pop*(sim.col.season==='Winter'?.15:.6)/popB()**RIVAL.out)+2);   // v1.5: big maps, fewer of a bigger colony forage (it lives off its territory), so it doesn't strip the map
     if((R.spawnT-=dt)<=0&&sim.rivals.length<want&&sim.col.rain<.4){
       R.spawnT=1.1+rnd();const maj=rnd()<.1+ag*.2;
       sim.rivals.push({raidP:maj&&sim.pastures.length&&rnd()<ag?sim.pastures[(rnd()*sim.pastures.length)|0]:null,id:sim.nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:rnd()*TAU,carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.2:1,target:null,panic:0,mv:0});
     }
     /* coordinated rival raid on your nest */
-    if(!R.raidOn&&R.pop>=12*sim.SC&&R.morale>.5&&R.food>6&&ag>=.25&&sim.col.season!=='Winter'&&sim.col.rain<.3&&sim.simT-R.lastRaid>Math.max(150,420-ag*300)&&rnd()<dt*.012*ag){
-      const n=Math.min(Math.round(R.pop*.35),Math.round((6+6*sim.SC)*popB()));R.raidQ=n;R.raidOn={n,lost:0,stole:0,t0:sim.simT};R.raids++;R.lastRaid=sim.simT;
+    const away=s>0&&!!sim.col.raid;   // v1.5: big maps, your soldiers are off raiding: the rival strikes back
+    if(!R.raidOn&&R.pop>=12*sim.SC&&R.morale>.5&&R.food>6&&ag>=.25&&sim.col.season!=='Winter'&&sim.col.rain<.3&&sim.simT-R.lastRaid>(away?150:Math.max(150,420-ag*300)*popB())&&(s===0||sim.simT>YEAR*RIVAL.grace)&&rnd()<dt*.012*ag*(away?RIVAL.counter:1)/popB()){
+      let n=Math.min(Math.round(R.pop*.35),Math.round((6+6*sim.SC)*popB()*(1+RIVAL.raid*s)));
+      if(s>0)n=Math.min(n,Math.max(12,Math.round(sim.ants.length*RIVAL.vs)));   /* v1.5: a raid in proportion to the colony it hits */R.raidQ=n;R.raidOn={n,lost:0,stole:0,t0:sim.simT};if(s>0)R.raidOn.cap=Math.max(6,sim.col.food*RIVAL.loot);R.raids++;R.lastRaid=sim.simT;
       logEvent(`Rival raid! ${n} rivals are marching on your nest`);hooks.audio.play('raid');hooks.buzz(35);
     }
     if(R.raidQ>0&&(R.raidQT-=dt)<=0){R.raidQT=.35;R.raidQ--;const maj=rnd()<.45;
       sim.rivals.push({raidP:null,raid:sim.simT,id:sim.nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:datan2(sim.ey-R.y,sim.ex-R.x),carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.4:1.1,target:null,panic:0,mv:0})}
     /* defenders pour out when your raiders reach the crater */
     if(sim.col.raid&&R.pop>2&&rnd()<dt*.9){let at=null;for(const a of sim.ants)if(a.raid&&a.L==='S'&&Math.hypot(a.x-R.x,a.y-R.y)<4){at=a;break}
-      if(at&&sim.rivals.filter(r=>Math.hypot(r.x-R.x,r.y-R.y)<5).length<6)sim.rivals.push({raidP:null,id:sim.nid++,rival:true,role:'rival_soldier',caste:'major',L:'S',x:R.x+.5,y:R.y+.5,ang:rnd()*TAU,carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:2.2,target:at,panic:0,mv:0})}
+      if(at&&sim.rivals.filter(r=>Math.hypot(r.x-R.x,r.y-R.y)<5).length<(s>0?Math.round(RIVAL.defend*popB()):6))sim.rivals.push({raidP:null,id:sim.nid++,rival:true,role:'rival_soldier',caste:'major',L:'S',x:R.x+.5,y:R.y+.5,ang:rnd()*TAU,carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:2.2,target:at,panic:0,mv:0})}
   }else if(R.pop<=0&&!R.defeated)rivalDefeated();
   else if(R.defeated&&(R.peaceT-=dt)<=0&&!sim.rivals.length)refoundRival();
   if(R.raidOn&&R.raidQ<=0&&!sim.rivals.some(r=>r.raid)){const o=R.raidOn;R.raidOn=null;
@@ -83,7 +113,7 @@ export function rivalTick(dt){
   }
 }
 export function rivalDefeated(){
-  const R=sim.rival;R.defeated=true;R.pop=0;R.peaceT=300;R.defeats++;R.raidQ=0;
+  const R=sim.rival;R.defeated=true;R.pop=0;R.peaceT=bigS()>0?Math.round(300*RIVAL.peace):300;R.defeats++;R.raidQ=0;
   for(const r of sim.rivals)r.raid=0;for(const a of sim.ants)a.raid=0;
   logEvent('Rival colony defeated! Their crater collapsed. Peace for a while');hooks.toast('The rival colony is defeated: their crater has collapsed');hooks.audio.play('collapse',{x:R.x,y:R.y,L:'S'});hooks.audio.play('victory',{delay:.35});hooks.buzz(40);
 }
@@ -93,7 +123,7 @@ export function refoundRival(){
   clearPropsNear(R.x,R.y,4);   // v1.4: generation keeps every nest site clear already; this is the safety net
   for(let y=R.y-3;y<=R.y+3;y++)for(let x=R.x-3;x<=R.x+3;x++)if(x>0&&y>0&&x<sim.W-1&&y<sim.H-1)sim.rock[y*sim.W+x]=0;
   sim.rHome.fill(0);sim.rFood.fill(0);sim.rAlarm.fill(0);
-  R.pop=Math.round(6*sim.SC*popB());R.food=10;R.morale=.6;R.defeated=false;R.refounds++;R.lastRaid=sim.simT;R.spawnT=3;
+  R.pop=bigS()>0?Math.round(rivalCap()*RIVAL.refound):Math.round(6*sim.SC*popB());R.food=10;R.morale=.6;R.defeated=false;R.refounds++;R.lastRaid=sim.simT;R.spawnT=3;
   logEvent(`A new rival queen founded a nest on the ${CORNER_NAMES[c]} edge`);hooks.toast(`A new rival colony has appeared in the ${CORNER_NAMES[c]}`);
 }
 /* your own raid column: soldiers fight at the rival crater, foragers carry off its stores */
@@ -113,8 +143,9 @@ export function raidS(a,dt){
   if(d>2.2){turnTo(a,datan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){
-    if(rnd()<dt*.2*SPC().dmg){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);sim.col.raid.kills++;sim.col.raidKills++;sim.sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});hooks.audio.play('skirmish',{x:R.x,y:R.y,L:'S'});if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
-    a.hp-=dt*.025*(.5+R.morale);
+    const s=bigS(),e=Math.min(1,econ()),front=s>0&&atCrater>0?1-(1-Math.min(1,RIVAL.front*popB()/atCrater))*e:1;   // v1.5: big maps, only so many fit round the crater
+    if(rnd()<dt*.2*SPC().dmg*front){R.pop=Math.max(0,R.pop-1);R.lostR++;R.morale=Math.max(.05,R.morale-.02);sim.col.raid.kills++;sim.col.raidKills++;sim.sdec.push({x:R.x+.5+(rnd()-.5)*2.5,y:R.y+.5+(rnd()-.5)*2.5,t:30});hooks.audio.play('skirmish',{x:R.x,y:R.y,L:'S'});if(rnd()<.5)recordFight(R.x,R.y);if(R.pop<=0)rivalDefeated()}
+    a.hp-=dt*.025*(.5+R.morale)*(s>0?1+e*R.pop/(RIVAL.guard*Math.max(1,atCrater)):1);
   }else if(R.food>=1.5){R.food-=1.5;R.morale=Math.max(.05,R.morale-.01);sim.col.loot+=1.5;sim.col.raid.loot+=1.5;a.carry=1;a.cq=1.5;a.ck='seed';a.fs=1.2;a.timer=0;a.raid=0;a.ang+=PI;hooks.audio.play('pick',{x:a.x,y:a.y,L:'S'})}
   else{a.raid=0;a.st='home'}
   return true;

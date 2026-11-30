@@ -28,7 +28,8 @@ export function snapshot(){
     spiders:sim.spiders.map(o=>({...o,_p:null,engaged:false})),pits:sim.pits,webs:sim.webs,   // v1.3
     col:{...sim.col,queen:ai.get(sim.col.queen),blocked:[]},
     settings:{foodRate:S.foodRate,decay:S.decay,moist:S.moist,aggr:S.aggr,map:S.map,season:S.season},
-    cams:hooks.cams(),props:propsSave()};
+    cams:hooks.cams(),props:propsSave(),
+    ...resumeSave()};   // v1.5 rival-scale: run + F, see the block below
 }
 function dropGen(a){if(sim.col&&sim.col.wg)for(const k of GEN_LAYERS)delete a[k];return a}
 /* checks a save before any of it is applied, so a damaged or hand-edited file can never leave the farm half-replaced */
@@ -52,16 +53,16 @@ export function checkSave(d){
   return true;
 }
 export function restore(d){
-  checkSave(d);resetGrid();
+  checkSave(d);d=cloneSave(d);resetGrid();   // v1.5 rival-scale: the sim never runs on the caller's copy, so the same save restores the same way twice
   sim.W=d.W;sim.H=d.H;sim.N=sim.W*sim.H;sim.SC=d.SC;sim.NB4=[1,-1,sim.W,-sim.W];sim.ex=d.ex;sim.ey=d.ey;sim.entI=d.entI;
   ({home:sim.home,food:sim.food,alarm:sim.alarm,rHome:sim.rHome,rFood:sim.rFood,rAlarm:sim.rAlarm,rock:sim.rock,fAmt:sim.fAmt,fQ:sim.fQ,mound:sim.mound,soil:sim.soil,cham:sim.cham,water:sim.water,dprog:sim.dprog,tA:sim.tA,tB:sim.tB,tV:sim.tV,uV:sim.uV,origS:sim.origS,traffic:sim.traffic}=d.a);sim.roots=d.a.roots||new Uint8Array(sim.N);sim.worms=d.worms||[];sim.uFood=d.uFood||[];sim.wormE=null;
   sim.tmp=new Float32Array(sim.N);hooks.alloc();sim.aphidAt=new Int32Array(sim.N).fill(-1);
   sim.simT=d.simT;sim.nid=d.nid;sim.allocT=d.allocT;sim.tickN=d.tickN;sim.digT=d.digT;sim.digCh=d.digCh;
   sim.CH=d.CH;sim.brood=d.brood;sim.corpses=d.corpses;sim.sdec=d.sdec||[];sim.fights=d.fights||[];sim.spots=d.spots||[];sim.hist=d.hist||[];sim.events=d.events||[];sim.digPlan=d.digPlan||[];
-  sim.pastures=d.pastures;sim.aphids=d.aphids.filter(ap=>ap.p>=0).map(ap=>({...ap,p:sim.pastures[ap.p]}));
-  sim.rivals=d.rivals.map(r=>({...r,raidP:r.raidP>=0?sim.pastures[r.raidP]:null}));sim.beetles=d.beetles;sim.spiders=(d.spiders||[]).map(o=>({...o,_p:null}));sim.pits=d.pits||[];sim.webs=d.webs||[];sim.pmDirty=true;sim.rival={...rivalDefaults(),...d.rival};
+  sim.pastures=d.pastures;sim.aphids=(d.run?d.aphids:d.aphids.filter(ap=>ap.p>=0)).map(ap=>({...ap,p:ap.p>=0?sim.pastures[ap.p]:null}));   // v1.5: with a run block, an aphid whose pasture is gone keeps it (run links it)
+  sim.rivals=d.rivals.map(r=>({...r,raidP:r.raidP>=0?sim.pastures[r.raidP]:null}));sim.beetles=d.beetles;sim.spiders=(d.spiders||[]).map(o=>({...o,_p:null}));sim.pits=d.pits||[];sim.webs=d.webs||[];sim.pmDirty=true;sim.rival=withDefaults(d.rival,rivalDefaults());
   sim.ants=d.ants.map(a=>({...a,item:a.item>=0?sim.brood[a.item]:null}));
-  sim.col={...colDefaults(),...d.col,queen:sim.ants[d.col.queen],blocked:new Set()};   // older saves: harvester ants in the forest
+  sim.col={...withDefaults(d.col,colDefaults()),queen:sim.ants[d.col.queen],blocked:new Set()};   // older saves: harvester ants in the forest
   if(!SPECIES[sim.col.species])sim.col.species='harvester';if(!BIOMES[sim.col.biome])sim.col.biome='forest';
   sim.col.goals=goalsClean(sim.col.goals);   // v1.3: older saves have no goals; damaged ones are trimmed, never refused
   /* v1.4: the save carries the RNG state, so a loaded colony carries on with the same random sequence; older (or damaged) ones get a fresh seed */
@@ -70,8 +71,9 @@ export function restore(d){
   hooks.look(sim.col.species,sim.col.biome);
   restoreProps(d);
   Object.assign(S,d.settings);saveS();
-  sim.fields={};sim.dirty=true;sim.lastBuild=-9;sim.nurseIn=new Int16Array(sim.CH.length);sim.evDirty=true;
-  hooks.paintSurface();hooks.paintUnder();buildFields();
+  sim.fields={};sim.dirty=true;sim.lastBuild=-9;sim.nurseIn=new Int16Array(sim.CH.length);sim.evDirty=true;sim.glAcc=0;
+  const resumed=resumeRestore(d);   // v1.5 rival-scale: timers, links and fields; older saves rebuild the fields as before
+  hooks.paintSurface();hooks.paintUnder();if(!resumed)buildFields();
   hooks.restored(d);   // the page: offscreen canvases, saved cameras, inspector, sliders
 }
 /* v1.4 worldgen: props and the generated layers. A save made by an older generator version gets today's surface:
@@ -84,4 +86,65 @@ function restoreProps(d){
   for(let i=0;i<sim.N;i++)if(sim.rock[i]===2)sim.rock[i]=0;
   sim.col.wg=PV;const base=regenWorld(need);if(!need){/* keep the saved layers */}
   propsRestore({dyn:d.props&&d.props.dyn},base);for(const p of sim.props)if(PROPS[p.k].block)stamp(p);validateReach();rebuildProps();
+}
+
+/* ===================== v1.5 rival-scale: resume state (feat/rival-scale) =====================
+   Everything a load used to miss, so that save -> load -> continue runs exactly like just continuing (the drift test in
+   tools/test/drift.js). It lives in two keys of its own, `run` (plain data) and `F` (the navigation fields, as grids that
+   savefile.js packs like `a`), and leaves every older key byte-identical, so the golden hashes (which leave run and F
+   out) did not change. Older saves have neither and load as before.
+   - glAcc: the goals' once-a-second timer; lastBuild and dirty: when the fields were last rebuilt and whether they are due
+   - F: the fields themselves. They can be stale by design (a rebuild waits for `dirty` and the 0.35 s throttle, and the
+     brood field follows chamber temperatures without `dirty`), so a rebuild on load gave different routes
+   - aphidAt: the cell -> aphid lookup, rebuilt only every 5th tick
+   - nurseIn: nurses per chamber, counted in the ant loop and read by the brood step of the next tick
+   - wormE (the exposed earthworm the nest swarms) and col.blocked (cells the Block tool is drawing over)
+   - object links: ants' and rivals' fight target, tended aphid and the soldiers' guarded pasture, plus `tend` (snapshot()
+     writes them as null/0 for the golden format), beetles' and spiders' `engaged`, spiders' prey. A link to something no
+     longer in a list (a rival that went home, a dead beetle still being bitten) is kept as a detached copy, as in the sim
+   - km: which of those keys an ant or rival did not have yet, so a loaded object keeps the same keys in the same order */
+const LINKS=['target','tendA','guardP','item','_p','raidP','p'],KEYS=['item','target','tendA','tend','guardP','_p','engaged','raidP'];
+const withDefaults=(o,def)=>{const r={...o};for(const k in def)if(!(k in r))r[k]=def[k];return r};   // keeps the saved key order
+const cloneSave=d=>typeof structuredClone==='function'?structuredClone(d):d;
+/* aphidAt (cell -> aphid index) is rebuilt every 5th tick, so between rebuilds it can be out of date: it is saved as it is */
+function aphidAtSave(){const o=[],A=sim.aphidAt;if(A)for(let j=0;j<A.length;j++)if(A[j]>=0)o.push([j,A[j]]);return o}
+function resumeSave(){
+  const M=new Map(),put=(arr,k)=>{if(arr)for(let i=0;i<arr.length;i++)M.set(arr[i],k+i)};
+  put(sim.ants,'a');put(sim.rivals,'r');put(sim.beetles,'b');put(sim.spiders,'s');put(sim.worms,'w');put(sim.aphids,'f');put(sim.pastures,'p');put(sim.brood,'B');
+  const ghosts=[],enc=o=>{let c=M.get(o);if(c===undefined){c='g'+ghosts.length;M.set(o,c);const g={...o};for(const k of LINKS)if(k in g)g[k]=null;ghosts.push(g)}return c};
+  const ent=[];
+  for(const [arr,k,extra] of [[sim.ants,'a',['tend']],[sim.rivals,'r',['tend']],[sim.beetles,'b',['engaged']],[sim.spiders,'s',['engaged']],[sim.aphids,'f',[]]]){
+    if(!arr)continue;
+    for(let i=0;i<arr.length;i++){const o=arr[i];let e=null,km=0;
+      for(const l of LINKS){const v=o[l];if(v&&typeof v==='object')(e||(e={}))[l]=enc(v)}
+      for(const x of extra)if(o[x]!==undefined&&o[x]!==0&&o[x]!==false)(e||(e={}))[x]=o[x];
+      if(k==='a'||k==='r')KEYS.forEach((x,j)=>{if(!(x in o))km|=1<<j});
+      if(km)(e||(e={})).km=km;
+      if(e)ent.push([k+i,e]);
+    }
+  }
+  const F={};for(const [key,v] of Object.entries(sim.fields||{}))F[key]=v?v.slice():null;
+  return{run:{v:1,glAcc:sim.glAcc||0,lastBuild:sim.lastBuild,dirty:!!sim.dirty,nurseIn:Array.from(sim.nurseIn||[]),wormE:sim.wormE?(M.get(sim.wormE)||null):null,
+    blocked:sim.col&&sim.col.blocked?[...sim.col.blocked]:[],ent,ghosts,aphidAt:aphidAtSave()},F};
+}
+/* applies `run` and `F` after restore() has rebuilt the lists; false for an older save (no run block), which then rebuilds its fields */
+function resumeRestore(d){
+  const r=d.run;if(!r||typeof r!=='object'||r.v!==1||!d.F||typeof d.F!=='object')return false;
+  const L={a:sim.ants,r:sim.rivals,b:sim.beetles,s:sim.spiders,w:sim.worms,f:sim.aphids,p:sim.pastures,B:sim.brood,g:Array.isArray(r.ghosts)?r.ghosts:[]};
+  const dec=c=>{if(typeof c!=='string')return null;const arr=L[c[0]];return arr&&arr[+c.slice(1)]||null};
+  for(const [key,v] of Object.entries(d.F))if(v!=null&&!(ArrayBuffer.isView(v)&&v.length===sim.N))return false;   // damaged fields: rebuild instead
+  if(Number.isFinite(r.glAcc))sim.glAcc=r.glAcc;
+  if(Array.isArray(r.nurseIn)&&r.nurseIn.length===sim.CH.length)sim.nurseIn=Int16Array.from(r.nurseIn);
+  if(Array.isArray(r.aphidAt))for(const [j,i] of r.aphidAt)if(j>=0&&j<sim.N)sim.aphidAt[j]=i;
+  if(Array.isArray(r.blocked))sim.col.blocked=new Set(r.blocked.filter(Number.isInteger));
+  sim.wormE=dec(r.wormE);
+  for(const e of Array.isArray(r.ent)?r.ent:[]){
+    if(!Array.isArray(e)||typeof e[0]!=='string'||!e[1])continue;const o=dec(e[0]);if(!o)continue;const x=e[1];
+    for(const l of LINKS)if(l in x)o[l]=dec(x[l]);
+    for(const k of ['tend','engaged'])if(k in x)o[k]=x[k];
+    if(x.km)KEYS.forEach((k,j)=>{if(x.km&1<<j)delete o[k]});
+  }
+  sim.fields=d.F;sim.dirty=!!r.dirty;sim.lastBuild=Number.isFinite(r.lastBuild)?r.lastBuild:-9;
+  if(sim.col.checkBypass&&!sim.dirty){/* nothing: buildFields would run bypass() at the next rebuild, as on the running path */}
+  return true;
 }

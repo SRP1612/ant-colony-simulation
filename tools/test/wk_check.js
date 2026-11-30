@@ -44,6 +44,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   // save and load a slot
   const sv=await pg.evaluate(async()=>{const A=window.antsim;const ok1=await A.saveSlot(3);const n=A.state.ants.length;const ok2=await A.loadSlot(3);await new Promise(r=>setTimeout(r,800));return{ok1,ok2,n,n2:A.state.ants.length,active:A.slot.activeSlot}});
   ok('saveload',{ok:sv.ok1&&sv.ok2&&sv.n2>0&&sv.active===3,...sv});
+  // v1.5: save -> load -> continue in the worker runs exactly like just continuing (drift.js)
+  {const D=require('./drift.js'),r=await D.runInPage(pg,D.BROWSER[0],true);ok('drift',{ok:r.match,...r})}
   // snapshot query
   const sn=await pg.evaluate(async()=>{const d=await window.antsim.snapshot();return{W:d.W,ants:d.ants.length,a:Object.keys(d.a).length,soil:d.a.soil.constructor.name}});ok('snapshot',{ok:sn.W>0&&sn.ants>0&&sn.soil==='Uint8Array',...sn});
   // grow an XL colony
