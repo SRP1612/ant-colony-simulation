@@ -7,7 +7,7 @@ const path=require('path'),fs=require('fs'),{pathToFileURL}=require('url'),inspe
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:d};
 const root=path.resolve(process.argv[2]||'../..'),TICKS=+arg('--ticks',900),OUT=arg('--json',null);
 const SETTINGS={foodRate:60,decay:40,moist:25,speed:1,aggr:30,season:'auto',predators:true,overlay:true};
-const CASES=[];for(const map of ['L','XL'])for(const n of [300,1000,3000])CASES.push({map,n});
+const CASES=arg('--cases',null)?arg('--cases').split(',').map(s=>{const [map,n]=s.split(':');return{map,n:+n}}):[];if(!CASES.length)for(const map of ['L','XL','XXL'])for(const n of [300,1000,3000])CASES.push({map,n});
 
 // function -> phase. Anything not listed is "other" and is shown by name in the top list.
 const PHASE={
@@ -36,7 +36,7 @@ function selfTimes(profile){
 (async()=>{
   const mod=f=>import(pathToFileURL(path.join(root,'src',f)).href);
   const {api,sim,MAPS}=await mod('sim/index.js');const {mkAnt}=await mod('sim/ants.js');const {pickCell}=await mod('world/terrain.js');const {buildFields}=await mod('sim/fields.js');
-  MAPS.XL={w:256,name:'XL (test only)'};
+  if(!MAPS.XL)MAPS.XL={w:192,name:'XL (test only)'};if(!MAPS.XXL)MAPS.XXL={w:256,name:'XXL (test only)'};   // phase 1 had no XL/XXL (its XL was 256 wide)
   const S=api.S;api.headless=true;
   const s=new inspector.Session();s.connect();await post(s,'Profiler.enable');await post(s,'Profiler.setSamplingInterval',{interval:200});
   const results=[];

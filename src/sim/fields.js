@@ -53,26 +53,33 @@ function pherInit(){
   refs={};for(const k of ['home','food','alarm','rHome','rFood','rAlarm']){refs[k]=sim[k];act[k]=new Uint8Array(nb).fill(1)}   // a new colony or a load: everything once
 }
 /* the blocks to work on for one grid: active or written, plus their neighbours; returns how many (in blist) */
-function blocks(has){
+function blocks(has,has2){
   dil.fill(0);
-  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const b=by*bw+bx;if(!has[b]&&!pw[b])continue;
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const b=by*bw+bx;if(!has[b]&&!pw[b]&&!(has2&&has2[b]))continue;
     for(let y=Math.max(0,by-1);y<=Math.min(bh-1,by+1);y++)for(let x=Math.max(0,bx-1);x<=Math.min(bw-1,bx+1);x++)dil[y*bw+x]=1}
   let n=0;for(let b=0;b<bw*bh;b++)if(dil[b])blist[n++]=b;return n;
 }
-function diffuse(a,d,f,has){
-  const W=sim.W,H=sim.H,tmp=sim.tmp,rock=sim.rock,n=blocks(has),dd=1-d,d4=d*.25;
+let tmp2=null;
+/* diffuses one grid, or two with the same rate in one sweep (home and food): cells are computed exactly as one at a time */
+function diffuse(a,f,b,fb,d,hasA,hasB){
+  const W=sim.W,H=sim.H,tmp=sim.tmp,rock=sim.rock,two=!!b,dd=1-d;
+  if(two&&(!tmp2||tmp2.length!==sim.N))tmp2=new Float32Array(sim.N);
+  const t2=tmp2,n=blocks(hasA,hasB);
   for(let q=0;q<n;q++){
-    const b=blist[q],bx=b%bw,by=(b/bw)|0,x0=bx*BS,y0=by*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);let nz=0;
-    for(let y=y0;y<y1;y++){let i=y*W+x0;
-      if(y===0||y===H-1){for(let x=x0;x<x1;x++,i++)tmp[i]=0;continue}
-      for(let x=x0;x<x1;x++,i++){
-        if(x===0||x===W-1||rock[i]){tmp[i]=0;continue}
-        const v=(a[i]*(1-d)+(a[i-1]+a[i+1]+a[i-W]+a[i+W])*d*.25)*f;if(v<1e-4)tmp[i]=0;else{tmp[i]=v;nz=1}
+    const k=blist[q],x0=(k%bw)*BS,y0=((k/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS),xa=Math.max(x0,1),xb=Math.min(x1,W-1);let nzA=0,nzB=0;
+    for(let y=y0;y<y1;y++){const r=y*W;
+      if(y===0||y===H-1){for(let i=r+x0;i<r+x1;i++){tmp[i]=0;if(two)t2[i]=0}continue}
+      if(x0===0){tmp[r]=0;if(two)t2[r]=0}
+      if(x1===W){tmp[r+W-1]=0;if(two)t2[r+W-1]=0}
+      for(let i=r+xa,e=r+xb;i<e;i++){
+        if(rock[i]){tmp[i]=0;if(two)t2[i]=0;continue}
+        const v=(a[i]*dd+(a[i-1]+a[i+1]+a[i-W]+a[i+W])*d*.25)*f;if(v<1e-4)tmp[i]=0;else{tmp[i]=v;nzA=1}
+        if(two){const u=(b[i]*dd+(b[i-1]+b[i+1]+b[i-W]+b[i+W])*d*.25)*fb;if(u<1e-4)t2[i]=0;else{t2[i]=u;nzB=1}}
       }}
-    has[b]=nz;
+    hasA[k]=nzA;if(two)hasB[k]=nzB;
   }
-  for(let q=0;q<n;q++){const b=blist[q],x0=(b%bw)*BS,y0=((b/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);
-    for(let y=y0;y<y1;y++){const i=y*W;a.set(tmp.subarray(i+x0,i+x1),i+x0)}}
+  for(let q=0;q<n;q++){const k=blist[q],x0=(k%bw)*BS,y0=((k/bw)|0)*BS,x1=Math.min(W,x0+BS),y1=Math.min(H,y0+BS);
+    for(let y=y0;y<y1;y++){const i=y*W;a.set(tmp.subarray(i+x0,i+x1),i+x0);if(two)b.set(t2.subarray(i+x0,i+x1),i+x0)}}
 }
 function evap(a,f,has){
   const W=sim.W,H=sim.H,n=blocks(has);
@@ -85,9 +92,8 @@ function evap(a,f,has){
 export function pher(dt){
   if(!refs||bw!==Math.ceil(sim.W/BS)||bh!==Math.ceil(sim.H/BS)||refs.home!==sim.home||refs.food!==sim.food||refs.alarm!==sim.alarm||refs.rHome!==sim.rHome||refs.rFood!==sim.rFood||refs.rAlarm!==sim.rAlarm)pherInit();
   const e=.006+(S.decay/100)**2*.3,w=sim.col.rain*1.2;
-  diffuse(sim.home,.06,dexp(-(e+w)*dt),act.home);
-  diffuse(sim.food,.06,dexp(-(e*1.2+w)*dt),act.food);
-  diffuse(sim.alarm,.3,dexp(-(1.1+w)*dt),act.alarm);
+  diffuse(sim.home,dexp(-(e+w)*dt),sim.food,dexp(-(e*1.2+w)*dt),.06,act.home,act.food);
+  diffuse(sim.alarm,dexp(-(1.1+w)*dt),null,0,.3,act.alarm,null);
   evap(sim.rHome,dexp(-(e+w)*dt),act.rHome);evap(sim.rFood,dexp(-(e*1.2+w)*dt),act.rFood);evap(sim.rAlarm,dexp(-(1.4+w)*dt),act.rAlarm);
   pw.fill(0);
 }
