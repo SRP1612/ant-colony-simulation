@@ -6,6 +6,7 @@ import {foodList,lay,rootList,syncLayers} from './layers.js';
 import {SpriteManager} from './sprites.js';
 import {capOf,midCap} from '../sim/fields.js';
 import {drawProps,propRing} from './props.js';
+import {drawUG,ugRing} from './underground.js';
 import {sim} from '../sim/state.js';
 import {digProg,temps} from '../bridge.js';
 import {ctx,cv} from '../ui/dom.js';
@@ -46,7 +47,7 @@ function drawSurface(c){
 }
 function drawRing(c,v){
   if(!insp||insp.dead||insp.flown||insp.home||(insp.L||'S')!==v)return;
-  const r=insp.kind==='prop'?propRing(insp.p):k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
+  const r=insp.kind==='prop'?propRing(insp.p):insp.kind==='ug'?ugRing(insp.it):k*(insp.kind==='beetle'||insp.kind==='worm'||insp.kind==='spider'||insp.kind==='pit'?3.2:insp.role==='queen'||insp.role==='alate'?2.8:2);
   c.strokeStyle='#f1c75b';c.lineWidth=Math.max(2,Math.round(1.6*dpr));c.beginPath();c.arc(P(insp.x),Q(insp.y),r,0,TAU);c.stroke();
 }
 function drawRain(c,top,h){
@@ -66,6 +67,7 @@ function drawUnder(c){
   const heat=S.overlay?temps():null;
   c.drawImage(lay.U.c,ox,oy,sim.W*k,sim.H*k);
   c.drawImage(lay.sky.c,ox,oy,sim.W*k,G*k);
+  drawUG(c);   // v1.5: buried stones, clay, roots, grubs and fossils the tunnels have reached, behind everything that moves
   c.drawImage(lay.oU.c,ox,oy,sim.W*k,sim.H*k);
   if(sim.digT>=0&&sim.soil[sim.digT]){const t=.25+(digProg()||0)*.4,x=sim.digT%sim.W,y=(sim.digT/sim.W)|0;c.fillStyle=`rgba(230,200,150,${t.toFixed(3)})`;c.fillRect(Math.round(P(x)),Math.round(Q(y)),Math.round(P(x+1))-Math.round(P(x)),Math.round(Q(y+1))-Math.round(Q(y)))}   // the cell being dug
   for(const sp of sim.spots){   // warm / cool spots glow through the soil

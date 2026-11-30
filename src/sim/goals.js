@@ -11,6 +11,7 @@ export const GOALS=[
   {id:'chamber',title:'Dig a new chamber',hint:'A crowded nest digs: as the colony grows, excavators carve a new room.',test:()=>sim.CH.some((h,i)=>i>CMI&&!h.pending&&h.cells.length>=4)},
   {id:'honey',title:'Milk the aphids',hint:'Ants stroke aphids in the green pastures for honeydew.',test:c=>c.honey>=10},
   {id:'carve',title:'Carve a tunnel by hand',hint:'Underground, pick Carve and drag through 20 cells of soil.',test:c=>c.handCarved>=20},
+  {id:'fossil',title:'Unearth a fossil',hint:'Fossils lie deep in the soil. Excavators dig towards one they glimpse; carve down to help.',test:c=>(c.fossils||0)>=1},
   {id:'granary',title:'Fill the granary',hint:'Store food up to the granary’s limit. A bigger colony digs more granaries.',test:c=>{const cap=capOf('granary')*5;return cap>0&&c.food>=cap*.95}},
   {id:'pop100',title:'Grow to 100 ants',hint:'A stocked granary keeps the queen laying.',test:()=>sim.ants.length>=100},
   {id:'beetle',title:'Swarm a beetle',hint:'Beetles wander in from the edges. Too tough for one ant, but not for a crowd.',test:c=>c.beetles>=1},

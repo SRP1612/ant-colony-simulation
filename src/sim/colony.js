@@ -3,7 +3,7 @@ import {BIOMES,CBD,CBS,CGR,CQ,G,MAPS,PRESETS,S,SEAS,SEASONS,SPECIES,YEAR} from '
 import {brainU,die,mkAnt,uMove,updS} from './ants.js';
 import {encounters} from './combat.js';
 import {aphidTick,beetleTick,spawnPasture,wormTick} from './creatures.js';
-import {assignRole,findWiden,neededRole,planDig,setRole,stability} from './dig.js';
+import {assignRole,findWiden,lureDig,neededRole,planDig,setRole,stability} from './dig.js';
 import {resetGrid} from './grid.js';
 import {buildFields,burstAlarm,capOf,midCap,nurseries,pher,waterStep} from './fields.js';
 import {goalsTick} from './goals.js';
@@ -17,7 +17,8 @@ import {genSurface,genUnder,growRoot,pickCell,spawnFood,spawnLeaf} from '../worl
 import {propTick,rebuildProps,shadeAt} from '../world/props.js';
 export function colDefaults(){return{species:'harvester',biome:'forest',leaf:0,leafIn:0,garden:1,gardenMade:0,wither:false,leafCells:0,soilM:.3,
   roots:0,rootTips:[],rootT:2,honeyT:20,stabT:3,collapses:0,worms:0,wormT:30,wormsSeen:0,raidT:200,lastRaid:-999,raidsOut:0,raid:null,loot:0,raidKills:0,stolen:0,heat:false,heatLogged:false,
-  /* v1.3 predators */spiders:0,spidersDriven:0,spidersSeen:0,spiderKills:0,spiderCD:60,pitCatches:0,pitEscapes:0,pitsFilled:0,webbed:0}}
+  /* v1.3 predators */spiders:0,spidersDriven:0,spidersSeen:0,spiderKills:0,spiderCD:60,pitCatches:0,pitEscapes:0,pitsFilled:0,webbed:0,
+  /* v1.5 underground */ugv:0,ugOld:0,fossils:0,grubs:0}}
 /* v1.4: on big maps the queen lays faster while food is stored (up to popB^3: 3.4x on XL, 8x on XXL), so a hungry
    colony isn't outrun by its own brood; exactly 1 on Small, Medium and Large */
 const layBoost=()=>{const B=popB();return B>1?1+(B**3-1)*clamp((sim.col.food-20)/(60*B),0,1):1};
@@ -139,7 +140,7 @@ function colony(dt){
   sim.col.planCD-=dt;
   const winter=sim.col.season==='Winter';
   if(sim.digT<0&&sim.col.planCD<=0&&!winter&&(sim.col.needDig||rnd()<dt*.03))planDig(); // crowding drives digging, plus slow exploratory tunnels
-  if((sim.col.widenT-=dt)<=0){sim.col.widenT=6;if(!winter&&sim.digPlan.filter(p=>p.widen).length<2&&sim.col.widened<60*sim.SC)findWiden()}
+  if((sim.col.widenT-=dt)<=0){sim.col.widenT=6;if(!winter)lureDig();if(!winter&&sim.digPlan.filter(p=>p.widen).length<2&&sim.col.widened<60*sim.SC)findWiden()}
   if((sim.col.roleT-=dt)<=0){sim.col.roleT=10;
     sim.CH.forEach((h,i)=>{if(h.pending&&i!==sim.digCh&&!sim.digPlan.some(p=>p.ch===i))assignRole(i)});
     const nr=neededRole();if(nr){const sp=sim.CH.findIndex(h=>h.role==='spare');if(sp>=0)setRole(sp,nr)}}

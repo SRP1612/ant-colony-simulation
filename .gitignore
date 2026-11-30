@@ -7,3 +7,4 @@ tools/test/pack_shots/
 tools/gemini/ingame_shots/
 tools/test/*.txt
 tools/test/worldgen_shots/
+tools/test/ug_shots/

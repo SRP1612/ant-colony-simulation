@@ -5,16 +5,13 @@ import {BIO,sim} from '../sim/state.js';
 import {clamp,datan2,dcos,dsin,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
 import {genWorld} from './worldgen.js';
-function noise(sc){
-  const gw=Math.ceil(sim.W/sc)+2,gh=Math.ceil(sim.H/sc)+2,g=new Float32Array(gw*gh).map(()=>rnd());
-  return(x,y)=>{const fx=x/sc,fy=y/sc,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1],sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
-}
+import {nestLayout,ugBegin,ugBlock,ugCarve,ugFinish} from './underground.js';
 export const inb=j=>{const x=j%sim.W,y=(j/sim.W)|0;return x>=2&&x<=sim.W-3&&y>=G+3&&y<=sim.H-3};
 export const adjAir=j=>sim.NB4.some(o=>sim.soil[j+o]===0);
 /* v1.4: the surface (ground fields, logs, stones and scenery) comes from worldgen.js, on its own seeded stream.
    The old scattered rock blobs are gone: stones and logs are the obstacles now, and the Rock tool still adds rocks. */
 export function genSurface(){const r=genWorld();hooks.paintSurface();return r}
-export function carve(x,y,ch=-1){const i=y*sim.W+x;sim.soil[i]=0;if(sim.roots&&sim.roots[i]){if(sim.roots[i]===1&&sim.col)sim.col.roots--;sim.roots[i]=0}if(ch>=0&&sim.cham[i]!==ch){sim.cham[i]=ch;sim.CH[ch].cells.push(i)}sim.dirty=true}
+export function carve(x,y,ch=-1){const i=y*sim.W+x;sim.soil[i]=0;if(sim.roots&&sim.roots[i]){if(sim.roots[i]===1&&sim.col)sim.col.roots--;sim.roots[i]=0}if(ch>=0&&sim.cham[i]!==ch){sim.cham[i]=ch;sim.CH[ch].cells.push(i)}sim.dirty=true;ugCarve(i)}   // v1.5: reveals and reaches buried things
 /* quadratic curve rasterised as a 4-connected path, so ants can always walk it */
 function curve(x0,y0,x1,y1,bend){
   const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,cx=(x0+x1)/2-dy/L*bend,cy=(y0+y1)/2+dx/L*bend,n=Math.ceil(L*2)+2;
@@ -32,20 +29,13 @@ function addChamber(name,cx,cy,rx,ry,role){
   }
   return c;
 }
+/* v1.5: the strata, their brightness and moisture, and the buried things come from underground.js on the generator's own
+   stream (ugBegin); the founding chambers are carved as before; then the buried things are settled round them (ugFinish) */
 export function genUnder(){
-  const nb=noise(9);
-  for(let y=0;y<sim.H;y++)for(let x=0;x<sim.W;x++){
-    const i=y*sim.W+x;
-    if(y<G){sim.soil[i]=9;continue}
-    const d=(y-G)/(sim.H-G)+(nb(x,y*.3)-.5)*.06,s=d<.14?1:d<.38?2:d<.7?3:4;
-    sim.soil[i]=s;sim.origS[i]=s;sim.uV[i]=.84+nb((x*1.7)%sim.W,(y*1.7)%sim.H)*.18+rnd()*.1;
-  }
-  const D=sim.H-G,Y=f=>Math.round(G+f*D),X=o=>Math.round(sim.ex+o*sim.SC),R=v=>v*Math.sqrt(sim.SC);
-  addChamber('Queen',X(-7),Y(.8),R(5),R(2.6),'queen');
-  addChamber('Nursery, shallow',X(-14),Y(.2),R(5),R(2.4),'nursery');
-  addChamber('Nursery, deep',X(13),Y(.6),R(5),R(2.4),'nursery');
-  addChamber('Granary',X(14),Y(.34),R(6),R(2.6),'granary');
-  addChamber('Midden',X(-25),Y(.47),R(4),R(2.4),'midden');
+  for(let i=0;i<G*sim.W;i++)sim.soil[i]=9;
+  ugBegin();
+  const D=sim.H-G,Y=f=>Math.round(G+f*D),X=o=>Math.round(sim.ex+o*sim.SC);
+  for(const c of nestLayout())addChamber(...c);   // v1.5: the layout lives in underground.js, which seeds finds round it
   const bend=()=>(rnd()<.5?-1:1)*(2.5+rnd()*3)*Math.sqrt(sim.SC);
   const sh=[[sim.ex,G],[sim.ex,Y(.2)],[X(2),Y(.34)],[X(-1),Y(.46)],[X(2),Y(.6)],[X(-1),Y(.8)]];
   for(let k=0;k<sh.length-1;k++)curve(sh[k][0],sh[k][1],sh[k+1][0],sh[k+1][1],k?bend():bend()*.4);
@@ -54,6 +44,7 @@ export function genUnder(){
   if(sim.col.species==='leafcutter')sim.CH[CGR].name='Fungus garden';
   sim.col.rootTips=[];for(let k=0,n=Math.round((3+4*sim.SC)*BIO().roots);k<n;k++){const x=3+((rnd()*(sim.W-6))|0);if(Math.abs(x-sim.ex)<4)continue;const i=(G+1)*sim.W+x;if(sim.soil[i]>=1&&sim.soil[i]<=2){sim.roots[i]=1;sim.col.roots++;sim.col.rootTips.push(i)}}
   for(let t=0;t<Math.round(40*sim.SC*BIO().roots);t++)growRoot();
+  sim.ugGen=ugFinish();
   hooks.paintUnder();
 }
 export function pickCell(c){const cs=sim.CH[c]&&sim.CH[c].cells;if(!cs||!cs.length){for(const h of sim.CH)if(h.cells.length)return h.cells[(rnd()*h.cells.length)|0];const j=nearAir(sim.entI);return j<0?sim.entI:j}return cs[(rnd()*cs.length)|0]}
@@ -88,7 +79,7 @@ export function growRoot(){
   const T=sim.col.rootTips;if(!T.length||sim.col.roots>=Math.round(70*sim.SC*BIO().roots))return;
   const k=(rnd()*T.length)|0,i=T[k],x=i%sim.W,dx=rnd()<.6?0:rnd()<.5?-1:1,j=i+sim.W+dx;
   const jx=j%sim.W,jy=(j/sim.W)|0;
-  if(sim.soil[j]>=1&&sim.soil[j]<=2&&jx>1&&jx<sim.W-2&&jy>G&&jy<sim.H-2&&!sim.roots[j]&&sim.cham[j]<0){sim.roots[j]=1;sim.col.roots++;if(rnd()<.12&&T.length<40)T.push(j);else T[k]=j}
+  if(sim.soil[j]>=1&&sim.soil[j]<=2&&jx>1&&jx<sim.W-2&&jy>G&&jy<sim.H-2&&!sim.roots[j]&&sim.cham[j]<0&&!ugBlock(j)){sim.roots[j]=1;sim.col.roots++;if(rnd()<.12&&T.length<40)T.push(j);else T[k]=j}
   else if(rnd()<.3)T.splice(k,1);
 }
 /* ---- underground tools ---- */

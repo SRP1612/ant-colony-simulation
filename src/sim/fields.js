@@ -4,6 +4,7 @@ import {chT} from './colony.js';
 import {bypass} from './dig.js';
 import {popB,sim} from './state.js';
 import {dexp,INF} from '../util/math.js';
+import {ugAbs} from '../world/underground.js';
 /* ===================== underground navigation ===================== */
 /* reuses the previous field's buffer and one shared queue: rebuilding fields used to allocate ~200 KB per pass on big maps */
 let bfsQ=null;
@@ -108,7 +109,7 @@ export function waterStep(dt){
       if(w<.002||sim.soil[i]!==0){sim.water[i]=0;continue}
       const b=i+sim.W;
       if(sim.soil[b]===0&&sim.water[b]<1){const t=Math.min(w,1-sim.water[b]);sim.water[b]+=t;w-=t}
-      else w-=dt*ABS[sim.soil[b]]*m*(sim.roots[b]?.4:1);
+      else w-=dt*ABS[sim.soil[b]]*m*(sim.roots[b]?.4:1)*ugAbs(b);   // v1.5: clay holds water (puddles pool above), damp soil takes less
       if(w>.01)for(let s=-1;s<=1;s+=2){const j=i+s;if(sim.soil[j]===0&&sim.water[j]<w){const t=(w-sim.water[j])*.25;sim.water[j]+=t;w-=t}}
       sim.water[i]=w>0?w:0;if(w>.3)fl++;
     }
