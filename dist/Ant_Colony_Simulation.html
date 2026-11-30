@@ -670,7 +670,7 @@ Keep lay, hatch and milk in different registers so they're easy to tell apart.
 <script>
 (() => {
   // src/config.js
-  var VERSION = "1.6.0";
+  var VERSION = "1.6.1";
   var QKEY = [null, "seed", "berry", "meat", "leaf", "cactus_fruit"];
   var KQ = { seed: 1, berry: 2, meat: 3, leaf: 4, cactus_fruit: 5, honeydew: 2 };
   var S = { foodRate: 40, decay: 40, moist: 25, speed: 1, overlay: true, sound: true, aggr: 30, map: "S", season: "auto", haptics: true, predators: true };
@@ -1455,6 +1455,7 @@ Keep lay, hatch and milk in different registers so they're easy to tell apart.
        plus randomly timed chirps. Mix: biome bed on the surface; underground bed below, with the biome bed muffled under it;
        rain fades with col.rain; night with darkness (col.light); winter is quieter. */
     ambVol: 0.7,
+    ambHold: false,
     _beds: [],
     _amb: null,
     _ambBuiltin: null,
@@ -1558,7 +1559,7 @@ Keep lay, hatch and milk in different registers so they're easy to tell apart.
         c = sim.col;
       } catch (e) {
       }
-      if (!c || this.ambVol < 5e-3) return {};
+      if (!c || this.ambVol < 5e-3 || this.ambHold) return {};
       const U = v === "U", wi = c.season === "Winter", bio = ["forest", "desert", "jungle"].includes(c.biome) ? c.biome : "forest";
       const dk = clamp((0.85 - (Number.isFinite(c.light) ? c.light : 1)) / 0.45, 0, 1), night = dk * dk * (3 - 2 * dk), rain = clamp(+c.rain || 0, 0, 1);
       return {
@@ -11602,6 +11603,7 @@ Keep lay, hatch and milk in different registers so they're easy to tell apart.
     wasPaused = page.paused;
     page.paused = true;
     syncSpeed();
+    AudioManager.ambHold = true;
     $("#tsVer").textContent = `v${VERSION}`;
     showMain();
     scr.hidden = false;
@@ -11609,6 +11611,7 @@ Keep lay, hatch and milk in different registers so they're easy to tell apart.
   }
   function closeTitle() {
     scr.hidden = true;
+    AudioManager.ambHold = false;
     page.paused = wasPaused;
     syncSpeed();
     const f = onClose;

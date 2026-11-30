@@ -154,7 +154,7 @@ export const AudioManager={
      Pack beds (AudioManager.ambience, see handoff/v1.3_contract.md) or the built-in ones below play as looping layers
      plus randomly timed chirps. Mix: biome bed on the surface; underground bed below, with the biome bed muffled under it;
      rain fades with col.rain; night with darkness (col.light); winter is quieter. */
-  ambVol:.7,_beds:[],_amb:null,_ambBuiltin:null,_ambNoise:null,_ambT:null,_ambLast:0,
+  ambVol:.7,ambHold:false,_beds:[],_amb:null,_ambBuiltin:null,_ambNoise:null,_ambT:null,_ambLast:0,
   BUILTIN_AMB:{
     forest:{layers:[{wave:'noise',freq:900,q:.5,vol:.07,lowpass:3000,lfo:{rate:.07,depth:.6}},{wave:'noise',freq:320,q:.7,vol:.045,lfo:{rate:.13,depth:.5}}],
       chirps:[{recipe:{wave:'sine',freq:3300,freqEnd:4300,dur:.07,vol:.035,attack:.01,repeat:2,gap:.05},every:[4,11]},
@@ -193,7 +193,7 @@ export const AudioManager={
   /* bed key -> {g: level 0..1, m: muffled} for the current view, biome, weather and time of day */
   _ambTargets(){
     let v='S',c=null;try{v=page.view;c=sim.col}catch(e){}
-    if(!c||this.ambVol<.005)return{};
+    if(!c||this.ambVol<.005||this.ambHold)return{};   // ambHold: the title screen keeps the beds silent
     const U=v==='U',wi=c.season==='Winter',bio=['forest','desert','jungle'].includes(c.biome)?c.biome:'forest';
     const dk=clamp((.85-(Number.isFinite(c.light)?c.light:1))/.45,0,1),night=dk*dk*(3-2*dk),rain=clamp(+c.rain||0,0,1);
     return{[bio]:{g:(U?.6:1)*(wi?.55:1)*(1-.45*night),m:U},underground:{g:U?1:0,m:false},

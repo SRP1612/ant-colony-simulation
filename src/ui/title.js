@@ -1,6 +1,7 @@
 /* The title screen (v1.6): Continue, New colony (map size and starting conditions), Saved colonies, the booklet.
    It shows at launch over the paused farm. Under automation (navigator.webdriver) it is skipped unless the page is
    opened with ?title=1, so the tests drive the game as before; ?title=0 skips it anywhere. */
+import {AudioManager} from '../audio.js';
 import {BIOMES,MAPS,PRESETS,S,SPECIES,VERSION} from '../config.js';
 import {SpriteManager} from '../render/sprites.js';
 import {page} from '../view.js';
@@ -78,11 +79,11 @@ function drawArt(now){
 
 export function openTitle(cb){
   onClose=cb||null;T.fresh=!!firstRun;
-  wasPaused=page.paused;page.paused=true;syncSpeed();
+  wasPaused=page.paused;page.paused=true;syncSpeed();AudioManager.ambHold=true;   // no ambience until the game starts
   $('#tsVer').textContent=`v${VERSION}`;
   showMain();scr.hidden=false;if(!raf)raf=requestAnimationFrame(drawArt);
 }
-function closeTitle(){scr.hidden=true;page.paused=wasPaused;syncSpeed();const f=onClose;onClose=null;if(f)f()}
+function closeTitle(){scr.hidden=true;AudioManager.ambHold=false;page.paused=wasPaused;syncSpeed();const f=onClose;onClose=null;if(f)f()}
 
 export function setup(){
   $('#tsContinue').addEventListener('click',closeTitle);
