@@ -232,7 +232,7 @@ function reach(it,i){
   }else if(it.k==='fossil'){
     sim.col.fossils=(sim.col.fossils||0)+1;const nm=fossilName(it);
     hooks.audio.play('victory',{x:c.x,y:c.y,L:'U'});hooks.toast(`A find! The diggers unearthed ${nm.toLowerCase()}`);
-    logEvent(`Fossil unearthed: ${nm.toLowerCase()}, ${Math.round((it.y-G)/(sim.H-G)*100)}% of the way down`);
+    logEvent(`Fossil unearthed: ${nm.toLowerCase()}, ${Math.round((c.y-G)/(sim.H-G)*100)}% of the way down`);
   }
 }
 export const FOSSILS=['An ammonite shell','Tiny fossil bones','A fossil leaf','A coiled ammonite'];
