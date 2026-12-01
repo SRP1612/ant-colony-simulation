@@ -24,7 +24,7 @@ export function drawMini(now){
   if(!on||now-lastT<66)return;lastT=now;
   fit();const d=mw/76;
   mc.imageSmoothingEnabled=true;mc.fillStyle='#1b120c';mc.fillRect(0,0,mw,mh);
-  if(v==='S')mc.drawImage(lay.S.c,0,0,mw,mh);else{mc.drawImage(lay.U.c,0,0,mw,mh);mc.drawImage(lay.sky.c,0,0,mw,G*mh/sim.H)}
+  if(v==='S')mc.drawImage(lay.S.c,0,0,mw,mh);else{mc.drawImage(lay.U.c,0,0,mw,mh);mc.drawImage(lay.sky.c,0,0,mw,G*mh/sim.H);if(lay.skyFg)mc.drawImage(lay.skyFg.c,0,0,mw,G*mh/sim.H)}
   const r=Math.max(1,Math.round(d));
   if(v==='S'){
     const fl=foodList,step=fl.n>600?Math.ceil(fl.n/600):1;mc.globalAlpha=.7;for(let k=0;k<fl.n;k+=step){const i=fl.a[k];dot(i%sim.W+.5,(i/sim.W|0)+.5,r*.5,'#e8c04a')}mc.globalAlpha=1;
