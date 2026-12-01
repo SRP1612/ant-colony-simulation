@@ -11,7 +11,7 @@ import {clamp,mix,TAU} from '../util/math.js';
 let puddleCv=null,puddleSrc=null;
 const WHITE3=[255,255,255],rgbMix=(a,b,t)=>`rgb(${mix(a[0],b[0],t)|0},${mix(a[1],b[1],t)|0},${mix(a[2],b[2],t)|0})`;
 function lightNow(){const L=sim.col.light;return{n:clamp((.72-L)/.32,0,1),w:L<.985?clamp(1-Math.abs(L-.76)/.2,0,1):0,dawn:Math.cos(TAU*sim.simT/240+.3)>0}}
-function viewRect(){const b=viewBounds('S'),x0=Math.max(ox,0),y0=Math.max(oy,b.y0),x1=Math.min(ox+sim.W*k,cv.width),y1=Math.min(oy+sim.H*k,b.y0+b.h);   // v1.7: the surface's own pane in split view
+export function viewRect(){const b=viewBounds('S'),x0=Math.max(ox,0),y0=Math.max(oy,b.y0),x1=Math.min(ox+sim.W*k,cv.width),y1=Math.min(oy+sim.H*k,b.y0+b.h);   // v1.7: the surface's own pane in split view
   return[x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0)]}
 /* low ground (from the litter noise) holds water: built once per map, drawn smoothed as soft puddles while the ground is wet */
 function puddleMap(){
@@ -21,10 +21,10 @@ function puddleMap(){
   for(let i=0;i<sim.N;i++){const v=sim.tB[i];if(v<.3&&!sim.rock[i]){d[i*4]=30;d[i*4+1]=44;d[i*4+2]=68;d[i*4+3]=Math.min(1,(.3-v)/.14)*200}}
   x.putImageData(im,0,0);return puddleCv;
 }
-export function groundPass(c){
+export function groundPass(c,vis){   // vis: render.js's on-screen test (pits and webs are under 2 cells across, inside its margin)
   if(sim.col.wet>.15){c.save();c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.75,(sim.col.wet-.15)*1.2);c.drawImage(puddleMap(),ox,oy,sim.W*k,sim.H*k);c.restore()}
-  for(const p of sim.pits)SpriteManager.pit(c,p,P(p.x),Q(p.y),k);
-  for(const w of sim.webs)SpriteManager.web(c,w,P(w.x),Q(w.y),k);
+  for(const p of sim.pits)if(!vis||vis(p.x,p.y))SpriteManager.pit(c,p,P(p.x),Q(p.y),k);
+  for(const w of sim.webs)if(!vis||vis(w.x,w.y))SpriteManager.web(c,w,P(w.x),Q(w.y),k);
 }
 export function skyPass(c,stage){
   const {n,w,dawn}=lightNow(),pre=stage==='pre';

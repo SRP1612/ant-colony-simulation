@@ -1,10 +1,11 @@
 /* v1.4 worldgen: drawing the terrain props on the surface view (one call, after the ground and puddles, before food,
    entrances and creatures, so the night, dusk and overcast passes that follow tint them like the ground).
    Each prop draws its own fixed frame (SpriteManager.draw would idle-cycle a frame-0 item, so it isn't used here),
-   turned and mirrored as generation chose. Turned, mirrored and rain-darkened copies are built once and cached.
+   turned and mirrored as generation chose. Turned, mirrored and rain-darkened copies are built once and cached
+   (v1.8: frames may be atlas cells, so they are read through blitFrame / frameW / frameH).
    Until the art pack is loaded, simple placeholder shapes stand in. */
 import {k,ox,oy,P,Q,viewBounds} from './camera.js';
-import {SpriteManager} from './sprites.js';
+import {blitFrame,frameH,frameW,SpriteManager,SW_CANVAS} from './sprites.js';
 import {sim} from '../sim/state.js';
 import {cv} from '../ui/dom.js';
 import {clamp,TAU} from '../util/math.js';
@@ -15,11 +16,12 @@ const cache=new Map();let cacheSpr=null;
 const WETC=w=>`rgb(${Math.round(255*(1-.28*w))},${Math.round(255*(1-.2*w))},${Math.round(255*(1-.06*w))})`;
 function variant(p,fr,wb){
   if(cacheSpr!==SpriteManager.spr){cache.clear();cacheSpr=SpriteManager.spr}
-  const f=(p.f|0)%fr.length,rot=p.r&3,key=`${p.k}${f}${rot}${p.m?1:0}${wb}`;let c=cache.get(key);if(c)return c;
-  const src=wb?variant(p,fr,0):fr[f],w=!wb&&rot&1?src.height:src.width,h=!wb&&rot&1?src.width:src.height;
-  c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
-  if(wb){x.drawImage(src,0,0);x.globalCompositeOperation='multiply';x.fillStyle=WETC(wb/4);x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(src,0,0)}
-  else{x.translate(w/2,h/2);x.rotate(rot*Math.PI/2);if(p.m)x.scale(-1,1);x.drawImage(src,-src.width/2,-src.height/2)}
+  const f=(p.f|0)%fr.length,rot=p.r&3;if(!wb&&!rot&&!p.m)return fr[f];   // v1.8: unturned and dry, straight from the atlas
+  const key=`${p.k}${f}${rot}${p.m?1:0}${wb}`;let c=cache.get(key);if(c)return c;
+  const src=wb?variant(p,fr,0):fr[f],sw=frameW(src),sh=frameH(src),w=!wb&&rot&1?sh:sw,h=!wb&&rot&1?sw:sh;
+  c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',SW_CANVAS);x.imageSmoothingEnabled=false;
+  if(wb){blitFrame(x,src,0,0);x.globalCompositeOperation='multiply';x.fillStyle=WETC(wb/4);x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';blitFrame(x,src,0,0)}
+  else{x.translate(w/2,h/2);x.rotate(rot*Math.PI/2);if(p.m)x.scale(-1,1);blitFrame(x,src,-sw/2,-sh/2)}
   cache.set(key,c);return c;
 }
 /* how visible a prop is: toadstools fade in after rain and out as they wither, and hide in winter */
@@ -36,7 +38,7 @@ export function drawProps(c){
     if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;
     const a=alphaOf(p);if(a<=0)continue;if(a<1)c.globalAlpha=a;
     const sp=spr[p.k];
-    if(sp&&sp.frames&&sp.frames.length){const im=variant(p,sp.frames,wb),dw=Math.max(1,Math.round(im.width*px)),dh=Math.max(1,Math.round(im.height*px));c.drawImage(im,Math.round(P(p.x)-dw/2),Math.round(Q(p.y)-dh/2),dw,dh)}
+    if(sp&&sp.frames&&sp.frames.length){const im=variant(p,sp.frames,wb),dw=Math.max(1,Math.round(frameW(im)*px)),dh=Math.max(1,Math.round(frameH(im)*px));blitFrame(c,im,Math.round(P(p.x)-dw/2),Math.round(Q(p.y)-dh/2),dw,dh)}
     else placeholder(c,p,P(p.x),Q(p.y),k,1-.25*wet);
     if(a<1)c.globalAlpha=1;
   }

@@ -5,9 +5,9 @@
 import {fmtDeg} from '../util/units.js';
 import {CMI,G,S} from '../config.js';
 import {cams,checkSplit,clampCam,dpr,k,ox,oy,P,Q,setCam,updateFit,viewBounds} from './camera.js';
-import {beaconPass,fireflyPass,groundPass,rainPass,skyPass} from './overlays.js';
+import {beaconPass,fireflyPass,groundPass,rainPass,skyPass,viewRect} from './overlays.js';
 import {foodList,lay,rootList,skyState,syncLayers,waterAt} from './layers.js';
-import {SpriteManager} from './sprites.js';
+import {drawGlow,radialGlow,SpriteManager} from './sprites.js';
 import {capOf,midCap} from '../sim/fields.js';
 import {drawProps,propRing} from './props.js';
 import {drawUG,ugRing} from './underground.js';
@@ -22,13 +22,15 @@ import {page} from '../view.js';
 let vx0=0,vy0=0,vx1=0,vy1=0;   // the visible world rectangle, with a margin for sprite size
 function viewWorld(v){const m=3,b=viewBounds(v);vx0=-ox/k-m;vy0=(b.y0-oy)/k-m;vx1=(cv.width-ox)/k+m;vy1=(b.y0+b.h-oy)/k+m}
 const vis=(x,y)=>x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1;
+/* v1.8: whole-view tints fill only the part of the map that is on screen (the surface's own pane in split view) */
+function tintView(c,col){const [x0,y0,w,h]=viewRect();if(w&&h){c.fillStyle=col;c.fillRect(x0,y0,w,h)}}
 function drawSurface(c){
   setCam('S');viewWorld('S');
   c.drawImage(lay.S.c,ox,oy,sim.W*k,sim.H*k);
   const wet=sim.col.wet;
-  if(wet>.01){c.save();c.globalCompositeOperation='multiply';c.fillStyle=`rgb(${Math.round(255*(1-.28*wet))},${Math.round(255*(1-.2*wet))},${Math.round(255*(1-.06*wet))})`;c.fillRect(ox,oy,sim.W*k,sim.H*k);c.restore()}   // damp ground darkens
+  if(wet>.01){c.save();c.globalCompositeOperation='multiply';tintView(c,`rgb(${Math.round(255*(1-.28*wet))},${Math.round(255*(1-.2*wet))},${Math.round(255*(1-.06*wet))})`);c.restore()}   // damp ground darkens
   if(S.overlay)c.drawImage(lay.oS.c,ox,oy,sim.W*k,sim.H*k);
-  groundPass(c);   // v1.3: puddles, antlion pits, webs
+  groundPass(c,vis);   // v1.3: puddles, antlion pits, webs
   drawProps(c);   // v1.4: logs, stones and scenery, under everything that moves
   SpriteManager.entrance(c,P(sim.ex+.5),Q(sim.ey+.5),k,sim.col.plugged);
   if(sim.rival.defeated){c.globalAlpha=.35;SpriteManager.entrance(c,P(sim.rival.x+.5),Q(sim.rival.y+.5),k,false,true);c.globalAlpha=1;for(let j=0;j<7;j++)SpriteManager.pellet(c,'dirt',P(sim.rival.x+.5+jit(j,8)*4),Q(sim.rival.y+.5+jit(j,9)*4),k)}
@@ -42,9 +44,9 @@ function drawSurface(c){
   for(const r of sim.rivals)if(vis(r.x,r.y))SpriteManager.ant(c,r,P(r.x),Q(r.y),k);
   for(const a of sim.ants)if(a.L==='S'&&a.st!=='fly'&&vis(a.x,a.y))SpriteManager.ant(c,a,P(a.x),Q(a.y),k);
   skyPass(c,'post');   // v1.3: lighter light pass over the creatures too, so ants stay readable at night
-  if(sim.col.season==='Winter'){c.fillStyle='rgba(205,225,255,.16)';c.fillRect(ox,oy,sim.W*k,sim.H*k)}   // frost
-  else if(sim.col.season==='Autumn'){c.fillStyle='rgba(210,120,40,.07)';c.fillRect(ox,oy,sim.W*k,sim.H*k)}
-  if(sim.col.temp>34){c.fillStyle=`rgba(255,168,70,${Math.min(.16,(sim.col.temp-34)*.012).toFixed(3)})`;c.fillRect(ox,oy,sim.W*k,sim.H*k)}   // heat haze
+  if(sim.col.season==='Winter')tintView(c,'rgba(205,225,255,.16)');   // frost
+  else if(sim.col.season==='Autumn')tintView(c,'rgba(210,120,40,.07)');
+  if(sim.col.temp>34)tintView(c,`rgba(255,168,70,${Math.min(.16,(sim.col.temp-34)*.012).toFixed(3)})`);   // heat haze
   beaconPass(c,vis);   // v1.7: the Keeper's beacon, above the night tint so it reads in the dark
   fireflyPass(c,vis);   // v1.7: fireflies glow over the dark forest and jungle floor
   for(const a of sim.ants)if(a.st==='fly'&&vis(a.x,a.y))SpriteManager.ant(c,a,P(a.x),Q(a.y),k);   // alates fly above the night/frost tint
@@ -82,9 +84,9 @@ function celestial(c,dl){
     if(xw<vx0-3||xw>vx1+3)continue;
     const x=P(xw),y=Q(yw),R=(n+.5)*z;
     c.globalAlpha=1-rn;
-    if(sun){const gr=c.createRadialGradient(x,y,0,x,y,R*3.2),w=1-dl;gr.addColorStop(0,`rgba(255,${(236-60*w)|0},${(150-60*w)|0},.55)`);gr.addColorStop(1,'rgba(255,200,120,0)');c.fillStyle=gr;c.fillRect(x-R*3.2,y-R*3.2,R*6.4,R*6.4);
+    if(sun){const w=Math.round((1-dl)*16)/16;drawGlow(c,radialGlow('sun'+w,[[0,`rgba(255,${(236-60*w)|0},${(150-60*w)|0},.55)`],[1,'rgba(255,200,120,0)']],64),x,y,R*3.2);   // v1.8: cached glows
       c.fillStyle=dl>.6?'#fff4c2':'#ffcf7a';disc(c,x,y,n,z,0);c.fillStyle=dl>.6?'#ffe48a':'#ffad5c';disc(c,x+z,y+z,n-2,z,0)}
-    else if(dl<.7){c.globalAlpha*=clamp((.7-dl)/.25,0,1);const gr=c.createRadialGradient(x,y,0,x,y,R*2.4);gr.addColorStop(0,'rgba(200,210,255,.25)');gr.addColorStop(1,'rgba(200,210,255,0)');c.fillStyle=gr;c.fillRect(x-R*2.4,y-R*2.4,R*4.8,R*4.8);
+    else if(dl<.7){c.globalAlpha*=clamp((.7-dl)/.25,0,1);drawGlow(c,radialGlow('moon',[[0,'rgba(200,210,255,.25)'],[1,'rgba(200,210,255,0)']],64),x,y,R*2.4);
       c.fillStyle='#e8ecf6';disc(c,x,y,n,z,2)}
   }
   c.globalAlpha=1;
@@ -153,7 +155,7 @@ function horizon(c,b){
 }
 /* soft warm light round the brood nursery and the chambers hung with repletes */
 let repC=new Float32Array(8);
-function glow(c,x,y,R,a){const g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(255,190,95,${a.toFixed(3)})`);g.addColorStop(1,'rgba(255,190,95,0)');c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2)}
+function glow(c,x,y,R,a){c.globalAlpha=a;drawGlow(c,radialGlow('chamber',[[0,'rgb(255,190,95)'],[1,'rgba(255,190,95,0)']]),x,y,R);c.globalAlpha=1}   // v1.8: a cached glow, not a gradient per frame
 function chamberGlow(c){
   const t=sim.simT,CH=sim.CH,near=ch=>ch&&ch.cells.length&&ch.cx>=vx0-12&&ch.cx<=vx1+12&&ch.cy>=vy0-8&&ch.cy<=vy1+8;
   const pc=CH[sim.col.pref];if(near(pc))glow(c,P(pc.cx+.5),Q(pc.cy+.5),k*(Math.max(pc.rx||3,pc.ry||2)+2.2),.085+.025*Math.sin(t*.9));
@@ -181,28 +183,29 @@ function drawUnder(c){
     if(vis(x,y)){const st=SpriteManager.tiles.strata[sim.soil[sim.digT]]||[176,134,88],z=Math.max(1,Math.round(k*.16));c.fillStyle=rgb(st,1.12);   // v1.7: crumbs falling from the face
       for(let j=0;j<4;j++){const ph=(t*1.4+j*.27)%1;c.globalAlpha=1-ph;c.fillRect(Math.round(P(x+.5+jit(sim.digT,j+11)*1.6)),Math.round(Q(y+.6+ph*1.3)),z,z)}c.globalAlpha=1}}
   for(const sp of sim.spots){   // warm / cool spots glow through the soil
-    const R=k*7,gx=P(sp.x),gy=Q(sp.y),a=Math.min(1,sp.t/10)*.6,gr2=c.createRadialGradient(gx,gy,0,gx,gy,R);
-    gr2.addColorStop(0,sp.k>0?`rgba(255,140,40,${a})`:`rgba(160,100,240,${a})`);gr2.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr2;c.fillRect(gx-R,gy-R,R*2,R*2);
+    if(sp.x<vx0-7||sp.x>vx1+7||sp.y<vy0-7||sp.y>vy1+7)continue;
+    c.globalAlpha=Math.min(1,sp.t/10)*.6;drawGlow(c,sp.k>0?radialGlow('warm',[[0,'rgb(255,140,40)'],[1,'rgba(0,0,0,0)']]):radialGlow('cool',[[0,'rgb(160,100,240)'],[1,'rgba(0,0,0,0)']]),P(sp.x),Q(sp.y),k*7);c.globalAlpha=1;
   }
   {const L=rootList.a,W=sim.W;for(let n=0;n<rootList.n;n++){const i=L[n],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.root(c,P(x+.5),Q(y+.5),k)}}
   const lc=sim.col.species==='leafcutter',gf=Math.min(1,(sim.col.food+sim.col.leaf)/Math.max(1,capOf('granary')*5)),mf=Math.min(1,sim.col.midden/Math.max(1,midCap()));
+  const W=sim.W;   // v1.8: stored items, fungus and cracks off screen are skipped
   for(const ch of sim.CH){   // every granary and midden fills to the same level, as heaps
     if(ch.role!=='granary'&&ch.role!=='midden'||!ch.cells.length)continue;
     const hp=heap(ch),gr=ch.role==='granary',n=Math.round((gr?(lc?Math.max(.12,gf):gf):mf)*hp.length),kind=gr?(lc?'fungus_garden':'seed'):'waste';
-    if(gr&&lc){c.globalAlpha=.4+.6*sim.col.garden;for(let j=0;j<n;j+=2){const i=hp[j];SpriteManager.pellet(c,kind,P(i%sim.W+.5+jit(i,1)),Q(((i/sim.W)|0)+.4+jit(i,2)*.4),k)}c.globalAlpha=1;
-      const nl=Math.min(n,Math.round(sim.col.leaf/2));for(let j=1;j<nl;j+=3){const i=hp[j];SpriteManager.food(c,4,P(i%sim.W+.5+jit(i,3)),Q(((i/sim.W)|0)+.3),k)}}
-    else for(let j=0;j<n;j++){const i=hp[j];SpriteManager.pellet(c,kind,P(i%sim.W+.5+jit(i,1)),Q(((i/sim.W)|0)+.5+jit(i,2)*.6),k)}
+    if(gr&&lc){c.globalAlpha=.4+.6*sim.col.garden;for(let j=0;j<n;j+=2){const i=hp[j],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.pellet(c,kind,P(x+.5+jit(i,1)),Q(y+.4+jit(i,2)*.4),k)}c.globalAlpha=1;
+      const nl=Math.min(n,Math.round(sim.col.leaf/2));for(let j=1;j<nl;j+=3){const i=hp[j],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.food(c,4,P(x+.5+jit(i,3)),Q(y+.3),k)}}
+    else for(let j=0;j<n;j++){const i=hp[j],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.pellet(c,kind,P(x+.5+jit(i,1)),Q(y+.5+jit(i,2)*.6),k)}
   }
   for(const sp of sim.sprouts||[])if(vis(sp.x,sp.y))SpriteManager.sprout(c,P(sp.x+.5+jit(sp.y*sim.W+sp.x,6)),Q(sp.y+.45),k);   // v1.7: damp seeds sprouting in the granary
   c.lineWidth=Math.max(1,Math.round(k*.16));
-  for(const ch of sim.CH){if(!(ch.stress>.3))continue;   // cracks spread across a ceiling that is about to give
+  for(const ch of sim.CH){if(!(ch.stress>.3)||!ch.cells.length)continue;   // cracks spread across a ceiling that is about to give
     c.strokeStyle=`rgba(22,12,6,${Math.min(.95,ch.stress).toFixed(2)})`;c.beginPath();
-    for(const i of ch.cells){if(sim.soil[i-sim.W]===0)continue;const x=i%sim.W,y=(i/sim.W)|0,j=jit(i,7);c.moveTo(P(x+.1),Q(y+.05));c.lineTo(P(x+.5+j),Q(y+.25+ch.stress*.35));c.lineTo(P(x+.9),Q(y+.1))}
+    for(const i of ch.cells){if(sim.soil[i-sim.W]===0)continue;const x=i%sim.W,y=(i/sim.W)|0;if(!vis(x,y))continue;const j=jit(i,7);c.moveTo(P(x+.1),Q(y+.05));c.lineTo(P(x+.5+j),Q(y+.25+ch.stress*.35));c.lineTo(P(x+.9),Q(y+.1))}
     c.stroke();
     if(ch.stress>.6&&(sim.simT*3|0)%2){c.fillStyle='rgba(176,134,88,.9)';const i=ch.cells[(sim.simT*7|0)%ch.cells.length];c.fillRect(Math.round(P(i%sim.W+.5)),Math.round(Q(((i/sim.W)|0)+.2+(sim.simT*2)%1)),Math.max(1,Math.round(k*.3)),Math.max(1,Math.round(k*.3)))}
   }
   const md=heap(sim.CH[CMI]);
-  if(sim.col.disease>.08){const nf=Math.round(sim.col.disease*md.length);for(let j=0;j<nf;j++){const i=md[(j*7)%md.length];SpriteManager.pellet(c,'fungus',P(i%sim.W+.25),Q(((i/sim.W)|0)+.3),k,.6)}}
+  if(sim.col.disease>.08&&md.length){const nf=Math.round(sim.col.disease*md.length);for(let j=0;j<nf;j++){const i=md[(j*7)%md.length],x=i%W,y=(i/W)|0;if(vis(x,y))SpriteManager.pellet(c,'fungus',P(x+.25),Q(y+.3),k,.6)}}
   for(const bb of sim.brood)if(!bb.carried&&vis(bb.x,bb.y)){const i=bb.y*sim.W+bb.x;SpriteManager.brood(c,bb,P(bb.x+.5+jit(i,4)),Q(bb.y+.5+jit(i,5)*.5),k)}
   for(const o of sim.corpses)if(vis(o.x,o.y))SpriteManager.corpse(c,P(o.x+.5),Q(o.y+.5),k);
   for(const u of sim.uFood){if(!vis(u.x,u.y))continue;if(u.k==='meat')SpriteManager.food(c,3,P(u.x+.5),Q(u.y+.5),k);else SpriteManager.pellet(c,'honeydew',P(u.x+.5),Q(u.y+.55),k,.8)}

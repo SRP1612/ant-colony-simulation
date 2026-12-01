@@ -9,7 +9,7 @@
    Works the same in both modes: sim.ug is the sim's list (local) or the page's mirror of it (worker: bridge.js). */
 import {G} from '../config.js';
 import {k,ox,oy,P,Q,viewBounds} from './camera.js';
-import {SpriteManager} from './sprites.js';
+import {blitFrame,frameH,frameW,SpriteManager,SW_CANVAS} from './sprites.js';
 import {sim} from '../sim/state.js';
 import {cv} from '../ui/dom.js';
 import {TAU} from '../util/math.js';
@@ -42,7 +42,7 @@ const PX=6,ph=new Map();
 function ell(c,x,y,rx,ry,col,rot=0){c.fillStyle=col;c.beginPath();c.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),rot,0,TAU);c.fill()}
 function placeholder(key,f){
   const id=key+f;let cv0=ph.get(id);if(cv0)return cv0;
-  const U=UG[key],w=U.w*PX,h=U.h*PX;cv0=document.createElement('canvas');cv0.width=w;cv0.height=h;const c=cv0.getContext('2d');
+  const U=UG[key],w=U.w*PX,h=U.h*PX;cv0=document.createElement('canvas');cv0.width=w;cv0.height=h;const c=cv0.getContext('2d',SW_CANVAS);
   const j=(n)=>((f*7+n*13)%5)/5-.4;   // small per-frame variety
   switch(key){
     case 'buried_stone':
@@ -79,7 +79,7 @@ function placeholder(key,f){
   ph.set(id,cv0);return cv0;
 }
 
-/* ---- the source image of an item: the pack's frame or a placeholder, mirrored as generated ---- */
+/* ---- the source image of an item: the pack's frame (an atlas cell or a canvas) or a placeholder, mirrored as generated ---- */
 const vcache=new Map();let vSpr=null;
 function source(it){
   if(vSpr!==SpriteManager.spr){vcache.clear();mcache.clear();vSpr=SpriteManager.spr}
@@ -87,7 +87,7 @@ function source(it){
   let c=vcache.get(key);if(c)return[c,key];
   const src=fr?fr[f]:placeholder(it.k,f);
   if(!it.m){vcache.set(key,src);return[src,key]}
-  c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');x.translate(src.width,0);x.scale(-1,1);x.drawImage(src,0,0);
+  const sw=frameW(src),sh=frameH(src);c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',SW_CANVAS);x.translate(sw,0);x.scale(-1,1);blitFrame(x,src,0,0);
   vcache.set(key,c);return[c,key];
 }
 /* the same, with the cells that are open (dug) cut out */
@@ -95,8 +95,8 @@ const mcache=new Map();
 function masked(it,src,key,mask){
   const mk=`${it.id}|${key}|${mask}`;let c=mcache.get(mk);if(c)return c;
   if(mcache.size>600)mcache.clear();
-  const U=UG[it.k],cw=src.width/U.w,chh=src.height/U.h;
-  c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');x.drawImage(src,0,0);
+  const U=UG[it.k],sw=frameW(src),sh=frameH(src),cw=sw/U.w,chh=sh/U.h;
+  c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',SW_CANVAS);blitFrame(x,src,0,0);
   for(let dy=0;dy<U.h;dy++)for(let dx=0;dx<U.w;dx++)if(mask&(1<<(dy*U.w+dx)))x.clearRect(Math.floor(dx*cw),Math.floor(dy*chh),Math.ceil(cw),Math.ceil(chh));
   mcache.set(mk,c);return c;
 }
@@ -110,7 +110,7 @@ export function drawUG(c){
     if(mask===(1<<(U.w*U.h))-1)continue;
     const [src,key]=source(it),im=mask?masked(it,src,key,mask):src;
     const px=Math.round(P(it.x)),py=Math.round(Q(it.y));
-    c.drawImage(im,px,py,Math.round(P(it.x+U.w))-px,Math.round(Q(it.y+U.h))-py);
+    blitFrame(c,im,px,py,Math.round(P(it.x+U.w))-px,Math.round(Q(it.y+U.h))-py);
   }
 }
 /* the inspector's ring */
