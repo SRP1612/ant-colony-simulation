@@ -6,22 +6,86 @@ import {ANT_KEYS,BIOME_TILES,ITEM_KEYS,REQ_KEYS,SpriteManager} from '../render/s
 import {sim} from '../sim/state.js';
 import {$} from './dom.js';
 import {toast} from './hud.js';
+/* ===================== IndexedDB pack storage (localStorage fallback + migration) ===================== */
+const PACK_DB='antsim-pack-db',PACK_STORE='packs',PACK_KEY='active',LS_KEY='antsim-pack';
+let packDbP=null;
+function openPackDB(){
+  if(packDbP)return packDbP;
+  if(typeof indexedDB==='undefined')return Promise.reject(new Error('IndexedDB unavailable'));
+  packDbP=new Promise((res,rej)=>{
+    try{
+      const r=indexedDB.open(PACK_DB,1);
+      r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(PACK_STORE))db.createObjectStore(PACK_STORE)};
+      r.onsuccess=()=>{const db=r.result;db.onclose=()=>{packDbP=null};res(db)};
+      r.onerror=()=>{packDbP=null;rej(r.error)};
+      r.onblocked=()=>{packDbP=null;rej(new Error('IndexedDB blocked'))};
+    }catch(e){packDbP=null;rej(e)}
+  });
+  return packDbP;
+}
+function packTx(mode,fn){
+  return openPackDB().then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(PACK_STORE,mode),r=fn(tx.objectStore(PACK_STORE));
+    tx.oncomplete=()=>res(r&&r.result);
+    tx.onerror=()=>rej(tx.error);
+    tx.onabort=()=>rej(tx.error||new Error('IndexedDB aborted'));
+  }));
+}
+function readLsPack(){try{const s=localStorage.getItem(LS_KEY);return s?JSON.parse(s):null}catch(e){return null}}
+export async function saveStoredPack(p){
+  try{
+    await packTx('readwrite',st=>st.put(p,PACK_KEY));
+    try{localStorage.removeItem(LS_KEY)}catch(e){}
+    return true;
+  }catch(_){
+    try{localStorage.setItem(LS_KEY,JSON.stringify(p));return true}catch(__){return false}
+  }
+}
+export async function loadStoredPack(){
+  try{
+    const saved=await packTx('readonly',st=>st.get(PACK_KEY));
+    if(saved&&typeof saved==='object')return saved;
+    const legacy=readLsPack();
+    if(legacy&&typeof legacy==='object'){
+      try{await packTx('readwrite',st=>st.put(legacy,PACK_KEY));try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){}
+      return legacy;
+    }
+    return null;
+  }catch(_){
+    const legacy=readLsPack();
+    return legacy&&typeof legacy==='object'?legacy:null;
+  }
+}
+export async function clearStoredPack(){
+  try{await packTx('readwrite',st=>st.delete(PACK_KEY))}catch(e){}
+  try{localStorage.removeItem(LS_KEY)}catch(e){}
+}
 /* ===================== asset packs ===================== */
 const BRIEF=$('#brief').textContent.trim();
-let packRaw=null,packErrs=[];
+let packRaw=null,packErrs=[],packGen=0;
 export function applyPack(p){
+  const gen=++packGen;
   SpriteManager.reset();
   const errs=[];
   if(!p||typeof p!=='object'||Array.isArray(p))errs.push('The pack is not a JSON object');
   else{
-    if(!['antsim-assets/1','antsim-assets/2','antsim-assets/3'].includes(p.format))errs.push('format should be "antsim-assets/3" (loaded anyway)');
+    if(!['antsim-assets/1','antsim-assets/2','antsim-assets/3','antsim-assets/4'].includes(p.format))errs.push('format should be "antsim-assets/3" or "antsim-assets/4" (loaded anyway)');
     errs.push(...SpriteManager.loadPack(p),...AudioManager.loadPack(p.sounds||{}),...AudioManager.loadAmbience(p.ambience));
   }
   if(sim.W){paintSurface();paintUnder()}
   packRaw=p&&typeof p==='object'?p:null;packErrs=errs;updatePackStatus();drawPreview();
+  let readyDone=false;
+  const onSheetsReady=()=>{
+    if(readyDone||gen!==packGen)return;
+    readyDone=true;
+    if(sim.W){paintSurface();paintUnder()}
+    updatePackStatus();drawPreview();
+  };
+  if(SpriteManager.ready&&typeof SpriteManager.ready.then==='function')SpriteManager.ready.then(onSheetsReady,()=>{});
+  if(p&&p.sheets)SpriteManager.onReady=onSheetsReady;
   return errs;
 }
-function clearPack(){SpriteManager.reset();AudioManager.loadPack({});packRaw=null;packErrs=[];if(sim.W){paintSurface();paintUnder()}try{localStorage.removeItem('antsim-pack')}catch(e){}updatePackStatus();drawPreview()}
+function clearPack(){packGen++;if('onReady' in SpriteManager)SpriteManager.onReady=null;SpriteManager.reset();AudioManager.loadPack({});packRaw=null;packErrs=[];if(sim.W){paintSurface();paintUnder()}clearStoredPack();updatePackStatus();drawPreview()}
 export function updatePackStatus(){
   const el=$('#packStatus');
   if(!packRaw){el.textContent='Using placeholder blocks and no sounds. Copy the brief, give it to Gemini, then paste its reply here.';return}
@@ -58,7 +122,7 @@ export function drawPreview(){
     honeypot_worker:3,honeypot_soldier:3.7,honeypot_queen:5,replete:3,rally_flag:3,sprout:1.3,firefly:1};
   let x=pad,y=pad,rowH=0;const pos=[];
   for(const kk of [...ANT_KEYS,...ITEM_KEYS]){if(kk==='title_art')continue;   // the title banner is too big for the strip
-    const sp=SpriteManager.spr[kk],sz=(sp?Math.max(sp.w,sp.h)/3:(base[kk]||1))*s,cw=Math.max(sz,s*1.4)+pad*2;
+    const sp=SpriteManager.spr[kk],sz=(sp?Math.max(sp.w,sp.h)/(3*(SpriteManager.res||1)):(base[kk]||1))*s,cw=Math.max(sz,s*1.4)+pad*2;
     if(x+cw>Wd-pad){x=pad;y+=rowH;rowH=0}
     pos.push([kk,x+cw/2,y+sz/2+pad]);x+=cw;rowH=Math.max(rowH,sz+pad*2);
   }
@@ -94,10 +158,10 @@ $('#packApply').addEventListener('click',()=>{
   for(let i=0;i<blocks.length;i++){let q;const s=blocks[i],a=s.indexOf('{'),b=s.lastIndexOf('}');
     try{q=JSON.parse(s.slice(a,b+1))}catch(e){showErrs([`Not valid JSON${blocks.length>1?` in part ${i+1}`:''}: `+e.message]);return}
     if(!q||typeof q!=='object'||Array.isArray(q)){showErrs([`Part ${i+1} is not a JSON object`]);return}
-    for(const [k,v] of Object.entries(q))p[k]=['palette','sprites','sounds','tiles','biomes','ambience'].includes(k)&&p[k]&&typeof v==='object'?{...p[k],...v}:v}
+    for(const [k,v] of Object.entries(q))p[k]=['palette','sprites','sounds','tiles','biomes','ambience','sheets'].includes(k)&&p[k]&&typeof v==='object'?{...p[k],...v}:v}
   if(blocks.length>1)toast(`Merged ${blocks.length} parts`);
   const e=applyPack(p);showErrs(e);
-  try{localStorage.setItem('antsim-pack',JSON.stringify(p))}catch(_){toast('Applied, but too large to remember after a reload')}
+  saveStoredPack(p).then(ok=>{if(!ok)toast('Applied, but too large to remember after a reload')});
   if(!e.length){dlg.hidden=true;toast('Asset pack applied')}else toast(`Applied with ${e.length} warning${e.length>1?'s':''}`);
 });
 $('#packReset').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()<clearArm){clearPack();clearArm=0;b.textContent='Back to placeholders';toast('Placeholders restored')}else{clearArm=Date.now()+3000;b.textContent='Tap again to remove the pack';setTimeout(()=>{if(Date.now()>=clearArm)b.textContent='Back to placeholders'},3100)}});

@@ -18,7 +18,7 @@ import {$,stage} from './ui/dom.js';
 import {ALERTS,checkAlerts,coachStart,glAl,goalReached,goalsChanged,goalsReset,openGoals,raiseAlert,syncGoalsBtn} from './ui/goals.js';
 import {buzz,setSpeed,syncJump,syncMute,syncSpeed,toast} from './ui/hud.js';
 import {closeInsp,openInsp} from './ui/inspector.js';
-import {applyPack,drawPreview,updatePackStatus} from './ui/pack.js';
+import {applyPack,drawPreview,loadStoredPack,updatePackStatus} from './ui/pack.js';
 import {syncHaptic,syncMap,syncSeason,syncSliders} from './ui/sheet.js';
 import {activeSlot,bootSlots,firstRun,ioText,loadSlot,saveSlot,slotMeta,updateSlotUI} from './ui/slots.js';
 import {stats,statsText} from './ui/stats.js';
@@ -89,8 +89,8 @@ async function boot(){
   syncJump();
   updateSlotUI();
   const slotsReady=bootSlots();
-  {let saved=null;try{saved=JSON.parse(localStorage.getItem('antsim-pack')||'null')}catch(e){}
-   if(saved)applyPack(saved);else{updatePackStatus();drawPreview();fetch('assets.json').then(r=>r.ok?r.json():null).then(p=>{if(p)applyPack(p)}).catch(()=>{})}}
+  updatePackStatus();drawPreview();
+  loadStoredPack().then(saved=>{if(saved)applyPack(saved);else fetch('assets.json').then(r=>r.ok?r.json():null).then(p=>{if(p)applyPack(p)}).catch(()=>{})});
   requestAnimationFrame(frame);
   const hello=()=>{if(!coachStart(false)&&(firstRun||!activeSlot))toast('Colony founded. Tap “Underground” to see the nest')};   // v1.3: first run gets the 3-step coach instead
   if(titleWanted)slotsReady.then(()=>openTitle(()=>setTimeout(hello,400)));   // v1.6: the title screen first; the coach once it closes

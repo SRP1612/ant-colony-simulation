@@ -1,8 +1,9 @@
 // Builds dist/Ant_Colony_Simulation.html: the whole game as ONE file that works offline from file:// (CSS, JS,
 // assets.json and the icon all inline). It replaces tools/make_standalone.py. It also writes the list of game files
 // into sw.js, so the service worker caches every src/*.js module.
-//   cd tools && npm install && node build.js        (esbuild is the only dependency, and only for this build;
-//                                                   index.html + src/ run on GitHub Pages as they are, unbuilt)
+//   cd tools && npm install && node build.js [--png-pack]  (esbuild is the only dependency, and only for this build;
+//                                                          --png-pack compiles assets.json to an antsim-assets/4 PNG sheet;
+//                                                          index.html + src/ run on GitHub Pages as they are, unbuilt)
 const fs=require('fs'),path=require('path');
 const esbuild=require('esbuild');
 const root=path.resolve(__dirname,'..'),rd=p=>fs.readFileSync(path.join(root,p),'utf8').replace(/\r\n/g,'\n');   // Windows checkouts may have CRLF
@@ -31,16 +32,24 @@ async function main(){
     for(const [x,y] of EDITS[rel]||[]){s=rep(s,x,y,rel);seen.add(rel)}
     return{contents:s,loader:'js'};
   })}};
-  const r=await esbuild.build({entryPoints:[path.join(root,'src/main.js')],bundle:true,format:'iife',write:false,
+  const r=await esbuild.build({entryPoints:[path.join(root,'src/main.js')],bundle:true,minify:true,format:'iife',write:false,
     target:'es2020',charset:'utf8',legalComments:'none',plugins:[plugin],logLevel:'warning'});
   for(const k of Object.keys(EDITS))if(!seen.has(k))throw new Error('build: edit target not bundled: '+k);
   const js=r.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
-  const wr=await esbuild.build({entryPoints:[path.join(root,'src/sim/worker.js')],bundle:true,format:'iife',write:false,
+  const wr=await esbuild.build({entryPoints:[path.join(root,'src/sim/worker.js')],bundle:true,minify:true,format:'iife',write:false,
     target:'es2020',charset:'utf8',legalComments:'none',logLevel:'warning'});
   const wjs=JSON.stringify(wr.outputFiles[0].text).replace(/<\//g,'<\\/');
 
   const icon='data:image/svg+xml;base64,'+Buffer.from(rd('icon.svg')).toString('base64');
-  const pack=JSON.stringify(JSON.parse(rd('assets.json'))).replace(/<\//g,'<\\/');
+  let rawPack=JSON.parse(rd('assets.json'));
+  if(process.argv.includes('--png-pack')){
+    const {compilePackToPng}=require('./pack_png.js');
+    const beforeKB=(Buffer.byteLength(JSON.stringify(rawPack))/1024).toFixed(1);
+    rawPack=compilePackToPng(rawPack);
+    const afterKB=(Buffer.byteLength(JSON.stringify(rawPack))/1024).toFixed(1);
+    console.log(`png-pack: assets.json ${beforeKB} KB -> ${afterKB} KB (antsim-assets/4 PNG sheet)`);
+  }
+  const pack=JSON.stringify(rawPack).replace(/<\//g,'<\\/');
   let h=rd('index.html');
   h=rep(h,'<link rel="manifest" href="manifest.json">\n','','index.html');
   h=rep(h,'<link rel="icon" href="icon.svg" type="image/svg+xml">',`<link rel="icon" href="${icon}" type="image/svg+xml">`,'index.html');
