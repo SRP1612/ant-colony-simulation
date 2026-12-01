@@ -30,11 +30,33 @@ function alphaOf(p){
   if(sim.col.season==='Winter')return 0;
   return p.t==null?1:clamp(Math.min((p.t0-p.t)/6+.2,p.t/24),0,1);
 }
+/* low-zoom static prop layer: on big maps at fit view (k < 5), hundreds of static props (everything except fading
+   mushrooms) bake into one cached offscreen canvas so drawProps issues 1 drawImage instead of 400-600 per frame. */
+let bakeCv=null,bakeKey='',bakeSrc=null;
+function getStaticLayer(L,spr,wb){
+  const W=sim.W,H=sim.H,S=W<=128?6:3,key=`${W}x${H}|${L.length}|${wb}|${sim.col&&sim.col.seed||0}`;
+  if(bakeCv&&bakeSrc===L&&bakeKey===key&&cacheSpr===spr)return bakeCv;
+  if(cacheSpr!==spr){cache.clear();cacheSpr=spr;bakeCv=null}
+  const cw=W*S,ch=H*S;
+  if(!bakeCv||bakeCv.width!==cw||bakeCv.height!==ch){bakeCv=document.createElement('canvas');bakeCv.width=cw;bakeCv.height=ch}
+  const x=bakeCv.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,cw,ch);
+  const px=S/(3*(SpriteManager.res||1)),wet=wb/4;
+  for(const p of L){
+    if(p.k==='mushrooms')continue;
+    const sp=spr[p.k];
+    if(sp&&sp.frames&&sp.frames.length){const im=variant(p,sp.frames,wb),dw=Math.max(1,Math.round(frameW(im)*px)),dh=Math.max(1,Math.round(frameH(im)*px));blitFrame(x,im,Math.round(p.x*S-dw/2),Math.round(p.y*S-dh/2),dw,dh)}
+    else placeholder(x,p,p.x*S,p.y*S,S,1-.25*wet);
+  }
+  bakeKey=key;bakeSrc=L;return bakeCv;
+}
 export function drawProps(c){
   const L=sim.props;if(!L||!L.length)return;
   const spr=SpriteManager.spr,px=SpriteManager.px(k,1),wet=sim.col.wet||0,wb=wet>.05?clamp(Math.round(wet*4),1,4):0;
   const vb=viewBounds('S'),x0=-ox/k-4,y0=(vb.y0-oy)/k-4,x1=(cv.width-ox)/k+4,y1=(vb.y0+vb.h-oy)/k+4;   // only what is on screen
+  const baked=k<5&&L.length>40;
+  if(baked)c.drawImage(getStaticLayer(L,spr,wb),ox,oy,sim.W*k,sim.H*k);
   for(const p of L){
+    if(baked&&p.k!=='mushrooms')continue;
     if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;
     const a=alphaOf(p);if(a<=0)continue;if(a<1)c.globalAlpha=a;
     const sp=spr[p.k];

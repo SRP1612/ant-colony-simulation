@@ -75,14 +75,15 @@ export function applyPack(p){
   if(sim.W){paintSurface();paintUnder()}
   packRaw=p&&typeof p==='object'?p:null;packErrs=errs;updatePackStatus();drawPreview();
   let readyDone=false;
-  const onSheetsReady=()=>{
+  const onSheetsReady=(e2)=>{
     if(readyDone||gen!==packGen)return;
     readyDone=true;
+    if(Array.isArray(e2)&&e2.length){packErrs=[...errs,...e2];showErrs(packErrs)}
     if(sim.W){paintSurface();paintUnder()}
     updatePackStatus();drawPreview();
   };
-  if(SpriteManager.ready&&typeof SpriteManager.ready.then==='function')SpriteManager.ready.then(onSheetsReady,()=>{});
   if(p&&p.sheets)SpriteManager.onReady=onSheetsReady;
+  if(SpriteManager.ready&&typeof SpriteManager.ready.then==='function')SpriteManager.ready.then(()=>onSheetsReady([]),()=>{});
   return errs;
 }
 function clearPack(){packGen++;if('onReady' in SpriteManager)SpriteManager.onReady=null;SpriteManager.reset();AudioManager.loadPack({});packRaw=null;packErrs=[];if(sim.W){paintSurface();paintUnder()}clearStoredPack();updatePackStatus();drawPreview()}

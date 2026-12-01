@@ -72,13 +72,12 @@ function surfR(s,sh){const W=s.w+1,o=ras(W,s.h+1);for(let y=0;y<s.h;y++)o.d.set(
 function avgHex(s){let r=0,g=0,b=0,n=0;for(let pass=0;pass<2&&!n;pass++)for(const v of s.d){if(CA(v)<(pass?1:128))continue;r+=CR(v);g+=CG(v);b+=CB(v);n++}
   if(!n)return null;const h=x=>(x/n|0).toString(16).padStart(2,'0');return'#'+h(r)+h(g)+h(b)}
 const mkCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-/* every canvas the renderer builds to draw from (atlas pages, prop and buried-item copies, craters, glows) is a software
-   canvas. Measured in Chrome: once the main canvas is demoted to software (it is after a run of getImageData readbacks:
-   screenshots, tests), any source canvas Chrome had promoted to the GPU costs a texture readback on every draw, which took
-   the XL surface from 20 ms to 300+ ms a frame. Software sources are uploaded once and cached on the GPU path. */
-export const SW_CANVAS={willReadFrequently:true};
+/* GPU-backed canvases by default so normal gameplay draws GPU->GPU without CPU upload overhead.
+   Finished atlas pages are also promoted to immutable ImageBitmaps when available, which stay fast on both GPU and
+   software-demoted contexts (e.g. after getImageData screenshots or perf_render). */
+export const SW_CANVAS=undefined;
 const imgData=r=>new ImageData(new Uint8ClampedArray(r.d.buffer,r.d.byteOffset,r.w*r.h*4),r.w,r.h);
-function rasCanvas(r){const c=mkCanvas(r.w,r.h);if(r.w&&r.h)c.getContext('2d',SW_CANVAS).putImageData(imgData(r),0,0);return c}
+function rasCanvas(r){const c=mkCanvas(r.w,r.h);if(r.w&&r.h)c.getContext('2d').putImageData(imgData(r),0,0);return c}
 /* ---- frames: atlas descriptors or plain canvases / images, used the same way everywhere ---- */
 export const frameW=f=>f.img?f.w:f.width,frameH=f=>f.img?f.h:f.height;
 export function blitFrame(c,f,dx,dy,dw=frameW(f),dh=frameH(f)){if(f.img)c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,dx,dy,dw,dh);else c.drawImage(f,dx,dy,dw,dh)}
@@ -101,7 +100,9 @@ function packAtlas(list){
   }
   const out=pages.map(p=>{const W=p.w,H=p.y+p.sh,buf=new Uint32Array(W*H);
     for(const f of p.it){const r=f._r;for(let y=0;y<r.h;y++)buf.set(r.d.subarray(y*r.w,(y+1)*r.w),(f.sy+y)*W+f.sx)}
-    const cv=rasCanvas(ras(W,H,buf));for(const f of p.it)f.img=cv;return cv});
+    const cv=rasCanvas(ras(W,H,buf));for(const f of p.it)f.img=cv;
+    if(typeof createImageBitmap==='function')createImageBitmap(cv).then(bmp=>{for(const f of p.it)if(f.img===cv)f.img=bmp}).catch(()=>{});
+    return cv});
   for(const f of items)delete f._r;
   return out;
 }
