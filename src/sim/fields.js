@@ -101,18 +101,40 @@ export function pher(dt){
   evap(sim.rHome,dexp(-(e+w)*dt),act.rHome);evap(sim.rFood,dexp(-(e*1.2+w)*dt),act.rFood);evap(sim.rAlarm,dexp(-(1.4+w)*dt),act.rAlarm);
   pw.fill(0);
 }
+/* pheromone blocks that may hold scent right now (for the overlay, track.js): worked on last pass, or written since.
+   Fills out (one byte per block, bw*bh) and returns {bw,bh,BS}, or null when the state doesn't describe the current
+   grids (a new colony or a load before the next pass): then the caller must look at every cell. */
+export function pherActive(out){
+  if(!refs||bw!==Math.ceil(sim.W/BS)||bh!==Math.ceil(sim.H/BS)||refs.home!==sim.home||refs.food!==sim.food||refs.alarm!==sim.alarm||refs.rFood!==sim.rFood)return null;
+  const nb=bw*bh,h=act.home,f=act.food,a=act.alarm,r=act.rFood;
+  for(let b=0;b<nb;b++)out[b]=h[b]|f[b]|a[b]|r[b]|pw[b];
+  return{bw,bh,BS};
+}
+/* v1.7.1: water is only worked on where there is any. Each row is cut into segments of 16 cells, walked in the same
+   order as the cells were; when the walk reaches a segment whose cells all hold +0 (all bits 0, read 32 bits at a time
+   through an integer view), it is passed over: each of its cells would have been a no-op (0 < .002, set to 0 again).
+   The test is made right then, so water that came in from a neighbour earlier in the same pass is seen exactly as the
+   full walk saw it, and nothing has to tell this code where water was put (rain at the entrance, tests, a load). */
+let wbits=null;
+const bitsOf=w=>wbits&&wbits.buffer===w.buffer&&wbits.byteOffset===w.byteOffset&&wbits.length===w.length?wbits:(wbits=new Int32Array(w.buffer,w.byteOffset,w.length));
+/* the water's bit view (for the overlay, track.js): a cell is 0 exactly when its 32 bits are */
+export const waterBits=()=>bitsOf(sim.water);
 export function waterStep(dt){
-  const m=1-S.moist/100*.7;let fl=0;
+  const m=1-S.moist/100*.7,W=sim.W,water=sim.water,soil=sim.soil,roots=sim.roots,u=bitsOf(water),sbw=Math.ceil(W/BS);let fl=0;
   for(let y=sim.H-2;y>=G;y--){
-    const rev=y&1;
-    for(let xx=1;xx<sim.W-1;xx++){
-      const x=rev?xx:sim.W-1-xx,i=y*sim.W+x;let w=sim.water[i];
-      if(w<.002||sim.soil[i]!==0){sim.water[i]=0;continue}
-      const b=i+sim.W;
-      if(sim.soil[b]===0&&sim.water[b]<1){const t=Math.min(w,1-sim.water[b]);sim.water[b]+=t;w-=t}
-      else w-=dt*ABS[sim.soil[b]]*m*(sim.roots[b]?.4:1)*ugAbs(b);   // v1.5: clay holds water (puddles pool above), damp soil takes less
-      if(w>.01)for(let s=-1;s<=1;s+=2){const j=i+s;if(sim.soil[j]===0&&sim.water[j]<w){const t=(w-sim.water[j])*.25;sim.water[j]+=t;w-=t}}
-      sim.water[i]=w>0?w:0;if(w>.3)fl++;
+    const rev=y&1,r=y*W;
+    for(let q=0;q<sbw;q++){
+      const sx=rev?q:sbw-1-q,xa=Math.max(1,sx*BS),xb=Math.min(W-2,sx*BS+BS-1);
+      let any=0;for(let i=r+xa;i<=r+xb;i++)any|=u[i];if(!any)continue;   // all +0: nothing in it moves
+      for(let x=rev?xa:xb;rev?x<=xb:x>=xa;rev?x++:x--){
+        const i=r+x;let w=water[i];
+        if(w<.002||soil[i]!==0){water[i]=0;continue}
+        const b=i+W;
+        if(soil[b]===0&&water[b]<1){const t=Math.min(w,1-water[b]);water[b]+=t;w-=t}
+        else w-=dt*ABS[soil[b]]*m*(roots[b]?.4:1)*ugAbs(b);   // v1.5: clay holds water (puddles pool above), damp soil takes less
+        if(w>.01)for(let s=-1;s<=1;s+=2){const j=i+s;if(soil[j]===0&&water[j]<w){const t=(w-water[j])*.25;water[j]+=t;w-=t}}
+        water[i]=w>0?w:0;if(w>.3)fl++;
+      }
     }
   }
   sim.col.flood=fl;

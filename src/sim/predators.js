@@ -3,7 +3,7 @@ import {PRED,S} from '../config.js';
 import {die,turnTo} from './ants.js';
 import {recordFight} from './combat.js';
 import {burstAlarm,scented} from './fields.js';
-import {buildGrid,GC,grid} from './grid.js';
+import {buildGrid,GC,grid,hypGT,hypLT} from './grid.js';
 import {hooks} from './hooks.js';
 import {BIO,logEvent,popB,sim} from './state.js';
 import {clamp,datan2,dcos,dsin,PI,TAU} from '../util/math.js';
@@ -54,7 +54,7 @@ function findPrey(s){
     if(a.dead||a.L!=='S'||a.caste!=='minor'||a.raid||a.role==='alate')continue;
     const dx=a.x-s.x,dy=a.y-s.y,d2=dx*dx+dy*dy;if(d2>100)continue;
     const webbed=a.held>0&&a.heldK==='web',i=(a.y|0)*sim.W+(a.x|0),trail=sim.food[i]+sim.home[i]*.35;
-    if(!webbed&&(trail>.9||Math.hypot(a.x-sim.ex,a.y-sim.ey)<6||!preyLone(a)))continue;   // trail ants are safe in numbers, and so is the crater
+    if(!webbed&&(trail>.9||hypLT(a.x-sim.ex,a.y-sim.ey,6)||!preyLone(a)))continue;   // trail ants are safe in numbers, and so is the crater
     const sc=(webbed?50:0)-Math.sqrt(d2)-trail*3;if(sc>bs||sc===bs&&g.slot[q]<bk){bs=sc;best=a;bk=g.slot[q]}   // ties: the first in sim.ants order, as the full scan did
   }}
   return best;
@@ -75,23 +75,52 @@ function spMove(s,sp,dt){
   if(sim.rock[(ny|0)*sim.W+(nx|0)])s.ang+=PI*.5+rnd()*PI;else{s.x=nx;s.y=ny}
   return true;
 }
-/* one spider's turn; returns true when it is gone (killed, driven off, or left) */
-function spiderStep(s,dt,night){
+/* v1.7.1: what each spider's turn used to find with its own pass over every ant (a count, a `near` array and, for a
+   bite, a filter), worked out for all spiders in one pass before their turns, into scratch reused from tick to tick:
+   per spider (by index) its attackers (target === it, any layer) and the surface ants within reach that aren't, each in
+   sim.ants order with that order's index (slot). During the spiders' turns no ant moves or changes layer, and a target
+   only ever becomes the spider whose turn it is, from no target; the one change is an ant a spider catches, which dies
+   (a.dead) and is skipped. So each list is exactly what that spider's own pass would have found. */
+const spA=[],spAs=[],spAn=[],spN=[],spNs=[],spNn=[],eng=[],engA=[];let engN=0;
+function scratch(L,n){while(L.length<n)L.push([])}
+function spiderLists(){
+  const S=sim.spiders,n=S.length;scratch(spA,n);scratch(spAs,n);scratch(spN,n);scratch(spNs,n);
+  for(let j=0;j<spA.length;j++){for(let q=0;q<(spAn[j]||0);q++)spA[j][q]=null;for(let q=0;q<(spNn[j]||0);q++)spN[j][q]=null;spAn[j]=0;spNn[j]=0}
+  if(!n)return;
+  const ants=sim.ants;
+  for(let k=0;k<ants.length;k++){const a=ants[k],t=a.target;
+    if(t&&t.kind==='spider')for(let j=0;j<n;j++)if(S[j]===t){spA[j][spAn[j]]=a;spAs[j][spAn[j]++]=k;break}
+    if(a.L!=='S')continue;
+    for(let j=0;j<n;j++){const s=S[j];if(t===s)continue;const dx=a.x-s.x,dy=a.y-s.y;if(dx*dx+dy*dy<4.4){spN[j][spNn[j]]=a;spNs[j][spNn[j]++]=k}}
+  }
+}
+/* one spider's turn; returns true when it is gone (killed, driven off, or left); j is its index when the lists were made */
+function spiderStep(s,dt,night,j){
   const PS=PRED.spider;s.timer+=dt;s.age+=dt;if(s.cool>0)s.cool-=dt;
   if(s.hp<=0){
     for(let q=0;q<6;q++){const a=rnd()*TAU,d=rnd()*1.6,j=Math.round(s.y+dsin(a)*d)*sim.W+Math.round(s.x+dcos(a)*d);if(j>0&&j<sim.N&&!sim.rock[j]){sim.fAmt[j]=Math.min(14,sim.fAmt[j]+5);sim.fQ[j]=3}}
     sim.col.spiders++;s.gone='Killed by your ants';hooks.audio.play('victory',{x:s.x,y:s.y,L:'S'});hooks.toast('Wolf spider killed: meat for the colony');logEvent('Wolf spider killed by the colony (+meat)');return true;
   }
   if(!s._p&&s.preyId){s._p=sim.ants.find(a=>a.id===s.preyId)||null;if(!s._p)s.preyId=0}   // after a load
-  let att=0;const near=[];
-  for(const a of sim.ants){if(a.L!=='S')continue;if(a.target===s){att++;continue}const dx=a.x-s.x,dy=a.y-s.y;if(dx*dx+dy*dy<4.4)near.push(a)}
-  if(near.length){const grp=near.length+att;   // soldiers and groups fight; a lone worker backs off and raises the alarm
-    for(const a of near){if(a.target||a.held>0||a.role==='alate'||a.st==='fly')continue;
-      if(a.caste==='major'||(grp>=3&&a.carry!==1&&rnd()<.15)){a.target=s;if(!s.engaged){s.engaged=true;hooks.audio.play('fightStart',{x:s.x,y:s.y,L:'S'})}recordFight(s.x,s.y)}
+  const A=spA[j],As=spAs[j],An=spAn[j],Nr=spN[j],Ns=spNs[j],Nn=spNn[j];
+  let att=0,all=0,nn=0;for(let q=0;q<An;q++){const a=A[q];if(a.dead)continue;all++;if(a.L==='S')att++}
+  for(let q=0;q<Nn;q++)if(!Nr[q].dead)nn++;
+  engN=0;
+  if(nn){const grp=nn+att;   // soldiers and groups fight; a lone worker backs off and raises the alarm
+    for(let q=0;q<Nn;q++){const a=Nr[q];if(a.dead||a.target||a.held>0||a.role==='alate'||a.st==='fly')continue;
+      if(a.caste==='major'||(grp>=3&&a.carry!==1&&rnd()<.15)){a.target=s;engA[engN]=a;eng[engN++]=Ns[q];if(!s.engaged){s.engaged=true;hooks.audio.play('fightStart',{x:s.x,y:s.y,L:'S'})}recordFight(s.x,s.y)}
       else if(rnd()<.2){a.panic=1.4;a.ang=datan2(a.y-s.y,a.x-s.x);burstAlarm(s.x,s.y,2,1)}}}
   if(att){
     s.swarmT+=dt;
-    if(rnd()<dt*PS.bite){const vs=sim.ants.filter(a=>a.target===s),v=vs[(rnd()*vs.length)|0];if(v){v.hp-=.8;hooks.audio.play('spider',{x:s.x,y:s.y,L:'S'})}}
+    if(rnd()<dt*PS.bite){   // a random one of the ants on it now (the earlier attackers and the ones that just joined), in sim.ants order
+      let m=(rnd()*(all+engN))|0,v=null,p=0,e=0;
+      while(!v&&(p<An||e<engN)){
+        if(p<An&&A[p].dead){p++;continue}
+        const useA=p<An&&(e>=engN||As[p]<eng[e]),c=useA?A[p]:engA[e];
+        if(m--===0)v=c;if(useA)p++;else e++;
+      }
+      for(let q=0;q<engN;q++)engA[q]=null;
+      if(v){v.hp-=.8;hooks.audio.play('spider',{x:s.x,y:s.y,L:'S'})}}
     if(rnd()<dt*2){burstAlarm(s.x,s.y,2,1.2);recordFight(s.x,s.y)}
     if(s.st!=='flee'&&(s.swarmT>3&&att>=2||s.hp<s.maxhp*.2)){s.st='flee';s._p=null;s.preyId=0;sim.col.spidersDriven++;logEvent('Your ants drove the wolf spider off');hooks.toast('Wolf spider driven off')}
   }else{s.engaged=false;s.swarmT=Math.max(0,s.swarmT-dt)}
@@ -142,7 +171,7 @@ function fillPit(p,msg){
 export function fillPitAt(x,y){for(const p of sim.pits)if(Math.hypot(p.x-x,p.y-y)<p.r+1){fillPit(p,'You filled in an antlion pit');hooks.audio.play('place');hooks.buzz(8);return true}return false}
 /* an ant (or rival) that reaches a pit's slope: the colony may already know to skirt it, else it slides in */
 function pitCheck(a,riv){
-  for(const p of sim.pits){const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);if(d>p.r+1.8)continue;
+  for(const p of sim.pits){const dx=a.x-p.x,dy=a.y-p.y;if(hypGT(dx,dy,p.r+1.8))continue;const d=Math.hypot(dx,dy);
     if(!riv&&p.known>0&&!(a.panic>0)){turnTo(a,datan2(dy,dx),.6);const i=(a.y|0)*sim.W+(a.x|0);if(sim.alarm[i]<.35){sim.alarm[i]=.35;scented(i)}if(d>p.r*.8)return}   // learned: mark the rim and walk round
     if(d<p.r&&sim.simT>(a.pitFree||0)){
       const P0=PRED.pit,ch=(a.caste==='major'?P0.soldierP:P0.catchP)*(p.known>0?.5:1)*(sim.col.season==='Winter'?.4:1);
@@ -168,7 +197,7 @@ function pitHeld(a,k,riv){
 function predContact(dt){
   for(const a of sim.ants)if(a.fillPit&&a.L==='S'){const p=pitById(a.fillPit);if(!p)continue;   // excavators carry soil to a known pit
     turnTo(a,datan2(p.y-a.y,p.x-a.x),.8);
-    if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+.4){a.carry=0;a.fillPit=0;a.dumpR=2.5+rnd()*4;a.ang+=PI;p.fill+=.25;hooks.audio.play('drop',{x:p.x,y:p.y,L:'S'});if(p.fill>=1)fillPit(p,'Excavators filled in an antlion pit with soil')}}
+    if(hypLT(p.x-a.x,p.y-a.y,p.r+.4)){a.carry=0;a.fillPit=0;a.dumpR=2.5+rnd()*4;a.ang+=PI;p.fill+=.25;hooks.audio.play('drop',{x:p.x,y:p.y,L:'S'});if(p.fill>=1)fillPit(p,'Excavators filled in an antlion pit with soil')}}
   if(!sim.pits.length&&!sim.webs.length)return;
   if(sim.pmDirty||!pmask||pmask.length!==sim.N)buildPMask();
   for(let k=sim.ants.length-1;k>=0;k--){const a=sim.ants[k];if(a.L!=='S'||a.st==='fly')continue;
@@ -202,7 +231,8 @@ export function predatorTick(dt){
   if(sim.col.spiderCD>0)sim.col.spiderCD-=dt;
   if(!winter&&sim.col.spiderCD<=0&&sim.spiders.length<Math.round((sim.SC>1.6?2:1)*popB())&&rnd()<dt*PS.rate*B.spider*(night?2.4:.45)*Math.sqrt(sim.SC))spawnSpider();
   if(!winter&&B.pits>0&&sim.pits.length<pitCap()&&rnd()<dt*.0015*B.pits)placePit();
-  for(let k=sim.spiders.length-1;k>=0;k--)if(spiderStep(sim.spiders[k],dt,night)){sim.spiders[k].dead=true;sim.spiders.splice(k,1);sim.col.spiderCD=PS.cd*(.7+rnd()*.6)}
+  spiderLists();
+  for(let k=sim.spiders.length-1;k>=0;k--)if(spiderStep(sim.spiders[k],dt,night,k)){sim.spiders[k].dead=true;sim.spiders.splice(k,1);sim.col.spiderCD=PS.cd*(.7+rnd()*.6)}
   for(let k=sim.webs.length-1;k>=0;k--){const w=sim.webs[k];if((w.t-=dt)<=0||w.hp<=0){sim.webs.splice(k,1);sim.pmDirty=true}}
   for(const p of sim.pits){p.age+=dt;if(p.known>0)p.known-=dt}
   if(sim.tickN%2===0)predContact(dt*2);

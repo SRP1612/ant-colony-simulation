@@ -6,6 +6,7 @@ import {capOf,chooseNursery,needsMove,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {raidS} from './rival.js';
 import {fillRepletes} from './species.js';
+import {hypGE,hypGT,hypLT,near} from './grid.js';
 import {popB,sim,SPC} from './state.js';
 import {clamp,datan2,dcos,dexp,dsin,INF,PI,TAU} from '../util/math.js';
 import {rnd} from '../util/rng.js';
@@ -161,6 +162,17 @@ export function moveS(a,sp,dt){
   if(nx<1||ny<1||nx>=sim.W-1||ny>=sim.H-1||sim.rock[(ny|0)*sim.W+(nx|0)])a.ang+=PI*.5+rnd()*PI;else{a.x=nx;a.y=ny}
   if(a.ang>TAU*4||a.ang<-TAU*4)a.ang%=TAU;
 }
+/* v1.7.1: the pasture nearest the entrance (within 25*SC) is the same for every guarding soldier in a tick (pastures
+   only come and go in aphidTick, and never move), so it is worked out once per tick */
+let gpKey=-1,gpT=-1,gpList=null,gpN=-1,gpP=null;
+function guardPasture(){
+  const P=sim.pastures;
+  if(gpKey!==sim.tickN||gpT!==sim.simT||gpList!==P||gpN!==P.length){
+    gpKey=sim.tickN;gpT=sim.simT;gpList=P;gpN=P.length;
+    near.start(sim.ex,sim.ey,25*sim.SC);for(const p of P)near.try(p,p.x,p.y);gpP=near.best;near.best=null;
+  }
+  return gpP;
+}
 export function updS(a,dt){
   if(a.held>0){a.held-=dt;return}   // v1.3: snagged in a web or sliding into an antlion pit
   if(a.target&&fight(a,dt))return;
@@ -168,7 +180,7 @@ export function updS(a,dt){
   if(a.snip>0){a.snip-=dt;return}   // a leafcutter snipping a fragment
   if(a.raid&&raidS(a,dt))return;
   a.timer+=dt;
-  const dxn=sim.ex+.5-a.x,dyn=sim.ey+.5-a.y,dn=Math.hypot(dxn,dyn),toN=datan2(dyn,dxn),i=(a.y|0)*sim.W+(a.x|0);
+  const dxn=sim.ex+.5-a.x,dyn=sim.ey+.5-a.y,toN=datan2(dyn,dxn),i=(a.y|0)*sim.W+(a.x|0);   // (the distance home, Math.hypot(dxn,dyn), is only ever compared: hypLT/GT/GE)
   let homeward=false,sp=5;
   switch(a.role){
     case 'forager':case 'scout':{
@@ -180,40 +192,40 @@ export function updS(a,dt){
         if(sim.alarm[i]>.15)steer(a,sim.alarm,-.25);
         if(!sc)steer(a,sim.food,.12);
         a.ang+=(rnd()-.5)*(sc?.16:.2);
-        if(sim.pastures.length){let bp=null,bd=7;for(const p of sim.pastures){if(!p.ready)continue;const d=Math.hypot(p.x-a.x,p.y-a.y);if(d<bd){bd=d;bp=p}}if(bp)turnTo(a,datan2(bp.y-a.y,bp.x-a.x),dt*.7)}
-        {const bc=sim.beacon;if(bc&&bc.kind==='trail'){const d=Math.hypot(bc.x-a.x,bc.y-a.y);if(d<26*sim.SC&&d>1.5)turnTo(a,datan2(bc.y-a.y,bc.x-a.x),dt*(sc?1.1:.6))}}   // v1.7: the Keeper's explore marker
+        if(sim.pastures.length){near.start(a.x,a.y,7);for(const p of sim.pastures){if(!p.ready)continue;near.try(p,p.x,p.y)}const bp=near.best;if(bp)turnTo(a,datan2(bp.y-a.y,bp.x-a.x),dt*.7)}
+        {const bc=sim.beacon;if(bc&&bc.kind==='trail'){const dx=bc.x-a.x,dy=bc.y-a.y;if(hypLT(dx,dy,26*sim.SC)&&hypGT(dx,dy,1.5))turnTo(a,datan2(bc.y-a.y,bc.x-a.x),dt*(sc?1.1:.6))}}   // v1.7: the Keeper's explore marker
         if(!tryFood(a))tryAphid(a);
       }
       break;
     }
     case 'soldier':{
       sp=4.2;
-      let f=null,fd=1e9;for(const z of sim.fights){if(sim.simT-z.t>8)continue;const d=Math.hypot(z.x-a.x,z.y-a.y);if(d<fd){fd=d;f=z}}
-      a.rally=!!(f&&fd<22*sim.SC&&a.energy>.25);
+      near.start(a.x,a.y,1e9);for(const z of sim.fights){if(sim.simT-z.t>8)continue;near.try(z,z.x,z.y)}const f=near.best;
+      a.rally=!!(f&&near.d()<22*sim.SC&&a.energy>.25);
       if(a.rally){turnTo(a,datan2(f.y-a.y,f.x-a.x),dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.6;a.timer=Math.min(a.timer,40);break} // rally to the fight
       {const bc=sim.beacon;if(bc&&bc.kind==='rally'&&a.energy>.25){   // v1.7: the Keeper's rally banner: converge, then hold the ground round it
-        const d=Math.hypot(bc.x-a.x,bc.y-a.y),to=datan2(bc.y-a.y,bc.x-a.x);a.timer=Math.min(a.timer,40);
-        if(d>4){turnTo(a,to,dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.4}else{a.ang+=(rnd()-.5)*.6;if(d>2.5)turnTo(a,to,dt*1.5);sp=3}
+        const bdx=bc.x-a.x,bdy=bc.y-a.y,to=datan2(bc.y-a.y,bc.x-a.x);a.timer=Math.min(a.timer,40);
+        if(hypGT(bdx,bdy,4)){turnTo(a,to,dt*2.5);a.ang+=(rnd()-.5)*.15;sp=5.4}else{a.ang+=(rnd()-.5)*.6;if(hypGT(bdx,bdy,2.5))turnTo(a,to,dt*1.5);sp=3}
         break}}
       if(a.timer>70*sim.SC||a.energy<.35){homeward=true;turnTo(a,toN,dt*1.5);break}
       const m=Math.max(sense(sim.alarm,a,-.55,0),sense(sim.alarm,a,0,0),sense(sim.alarm,a,.55,0));
       if(m>.03){steer(a,sim.alarm,.25);sp=5.5}else a.ang+=(rnd()-.5)*.2;
       a.guardP=null;   // every third soldier guards the nearest aphid pasture
-      if(a.id%3===0&&sim.pastures.length){let bd=25*sim.SC;for(const p of sim.pastures){const d=Math.hypot(p.x-sim.ex,p.y-sim.ey);if(d<bd){bd=d;a.guardP=p}}}
-      {const ax=a.guardP?a.guardP.x:sim.ex+.5,ay=a.guardP?a.guardP.y:sim.ey+.5;if(Math.hypot(ax-a.x,ay-a.y)>(a.guardP?5:13*sim.SC)&&m<.03)turnTo(a,datan2(ay-a.y,ax-a.x),dt*.8)}
+      if(a.id%3===0&&sim.pastures.length)a.guardP=guardPasture();
+      {const ax=a.guardP?a.guardP.x:sim.ex+.5,ay=a.guardP?a.guardP.y:sim.ey+.5;if(hypGT(ax-a.x,ay-a.y,a.guardP?5:13*sim.SC)&&m<.03)turnTo(a,datan2(ay-a.y,ax-a.x),dt*.8)}
       break;
     }
     case 'alate':
       if(a.st==='fly'){a.fz=(a.fz||0)+dt;a.x+=dcos(a.ang)*7*dt;a.y+=dsin(a.ang)*7*dt-dt*2.5;if(a.fz>3||a.x<-4||a.y<-4||a.x>sim.W+4||a.y>sim.H+4)a.flown=true;return}
-      if(dn>3.5)turnTo(a,toN,dt*2);else a.ang+=(rnd()-.5)*.5;
+      if(hypGT(dxn,dyn,3.5))turnTo(a,toN,dt*2);else a.ang+=(rnd()-.5)*.5;
       moveS(a,1.4,dt);return;
     case 'excavator':
-      if(a.carry===2){turnTo(a,toN+PI,dt*.8);a.ang+=(rnd()-.5)*.2;if(dn>=a.dumpR){if(!sim.rock[i]){sim.mound[i]+=1;sim.col.mound++}a.carry=0;hooks.audio.play('drop',{x:a.x,y:a.y,L:'S'})}}
+      if(a.carry===2){turnTo(a,toN+PI,dt*.8);a.ang+=(rnd()-.5)*.2;if(hypGE(dxn,dyn,a.dumpR)){if(!sim.rock[i]){sim.mound[i]+=1;sim.col.mound++}a.carry=0;hooks.audio.play('drop',{x:a.x,y:a.y,L:'S'})}}
       else{homeward=true;turnTo(a,toN,dt*2)}
       break;
     default:homeward=true;turnTo(a,toN,dt*2);
   }
-  if(homeward&&dn<1.4){if(!sim.col.plugged){toUnder(a);return}a.ang=toN+PI*.6}
+  if(homeward&&hypLT(dxn,dyn,1.4)){if(!sim.col.plugged){toUnder(a);return}a.ang=toN+PI*.6}
   moveS(a,sp,dt);
 }
 export function die(k){

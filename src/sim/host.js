@@ -31,7 +31,7 @@ const now=()=>performance.now();
 export function startHost(port){
   const post=(m,tr)=>port.postMessage(m,tr||[]);
   let events=[],aspect=1.8,cams=undefined,world=null,changed=true,want=false,spare=null,paused=false,view='S',overlay=true;
-  let acc=0,last=now(),simRate=1,lastTerr=-1e9,lastState=-1e9,lastCH='',lastHist=-1,errs=0,insp=null,inspKey=null;
+  let acc=0,last=now(),simRate=1,lastTerr=-1e9,lastState=-1e9,lastCH='',lastHist=-1,errs=0,insp=null,inspKey=null,lastFull=-1e9,viewT=-1e9;
   let nAud=0;const ev=(...e)=>{if(e[0]==='audio'){if(++nAud>32)return}events.push(e)};   // at 16x a slice can make hundreds of sounds: the page plays a few anyway
   Object.assign(hooks,{toast:m=>ev('toast',m),buzz:ms=>ev('buzz',ms),audio:{play:(n,o)=>ev('audio',n,o)},look:(sp,bi)=>ev('look',sp,bi),
     alloc(){},paintSurface(){},paintUnder(){},paintCell(){},aspect:()=>aspect,
@@ -42,7 +42,7 @@ export function startHost(port){
   const flushEv=()=>{nAud=0;if(events.length){post({t:'ev',e:events});events=[]}};
   function sendWorld(kind){
     const s=sim,g={};for(const k of [...TER,'tA','tB','tV','uV'])g[k]=s[k].slice();
-    tr.reset();tr.terrain();ovPrev.S=ovPrev.U=null;lastCH='';lastHist=-1;
+    tr.reset();tr.terrain();for(const v of ['S','U'])if(ovPrev[v])ovPrev[v].ok=false;lastCH='';lastHist=-1;lastFull=-1e9;
     s.ugCh=[];s.ugChFull=false;s.ugDirty=false;
     post({t:'world',kind,W:s.W,H:s.H,SC:s.SC,ex:s.ex,ey:s.ey,entI:s.entI,g,props:s.props||[],ug:ugPack(s.ug),shade:s.shade?s.shade.slice():null,col:colOut(),rival:{...s.rival},CH:chOut(),events:s.events.slice(),hist:s.hist.slice(),cams:kind==='restored'?cams0:null},Object.values(g).map(a=>a.buffer));
     s.evDirty=false;s.propsDirty=false;lastProps=now();
@@ -62,12 +62,18 @@ export function startHost(port){
     for(let k=0;k<n;k++){const i=list[k],o=k*5;I[o]=i;I[o+1]=s.soil[i]|s.rock[i]<<8|s.roots[i]<<16|s.fQ[i]<<24;I[o+2]=s.cham[i];F[o+3]=s.fAmt[i];F[o+4]=s.mound[i]}
     post({t:'terrain',n,b},[b]);
   }
+  /* v1.7.1: two overlay grids per view that take turns (this pull and the last one, never transferred) and one index
+     scratch: only what goes out (the changed cells, or a full copy) is allocated, not 2-3 grids 10 times a second */
+  let ovIdx=null;
   function sendOverlay(v){
-    const N=sim.N,cur=v==='S'?overlayS(new Uint32Array(N)):overlayU(new Uint8Array(N)),prev=ovPrev[v];ovPrev[v]=cur;
-    if(prev&&prev.length===N){
-      let n=0;const idx=new Int32Array(N>>2);for(let i=0;i<N;i++)if(cur[i]!==prev[i]){if(n===idx.length){n=-1;break}idx[n++]=i}
+    const N=sim.N,C=v==='S'?Uint32Array:Uint8Array;let st=ovPrev[v];
+    if(!st||st.a.length!==N)st=ovPrev[v]={a:new C(N),b:new C(N),ok:false};
+    const cur=v==='S'?overlayS(st.a):overlayU(st.a),prev=st.b,had=st.ok;st.a=prev;st.b=cur;st.ok=true;
+    if(had){
+      if(!ovIdx||ovIdx.length!==N>>2)ovIdx=new Int32Array(N>>2);
+      let n=0;const idx=ovIdx;for(let i=0;i<N;i++)if(cur[i]!==prev[i]){if(n===idx.length){n=-1;break}idx[n++]=i}
       if(n===0)return;
-      if(n>0){const val=new cur.constructor(n);for(let k=0;k<n;k++)val[k]=cur[idx[k]];const ix=idx.slice(0,n);post({t:'ov',v,idx:ix,val},[ix.buffer,val.buffer]);return}
+      if(n>0){const val=new C(n);for(let k=0;k<n;k++)val[k]=cur[idx[k]];const ix=idx.slice(0,n);post({t:'ov',v,idx:ix,val},[ix.buffer,val.buffer]);return}
     }
     const full=cur.slice();post({t:'ov',v,full},[full.buffer]);
   }
@@ -84,7 +90,13 @@ export function startHost(port){
     const t=now();
     if(world){flushEv();sendWorld(world);world=null;changed=true;lastTerr=t;lastState=-1e9}
     flushEv();
-    if(want&&(changed||force)){const {buf,h}=packFrame(spare,{simRate});spare=null;want=false;changed=false;post({t:'frame',buf,h},[buf])}
+    if(want&&(changed||force)){
+      /* v1.7.1: a single view gets partial frames (its layer only, wire.js); everything goes in split view, at least
+         every 250 ms (the page's other layer and its counts stay fresh), and for 700 ms after the view changes (the
+         flip animation shows the old layer for its first half) */
+      const full=view==='B'||t-lastFull>=250||t-viewT<700;if(full)lastFull=t;
+      const ik=inspKey?inspKey.slice(0,inspKey.indexOf(':')):null,iid=inspKey?+inspKey.slice(inspKey.indexOf(':')+1):null;
+      const {buf,h}=packFrame(spare,{simRate},{view,full,kind:ik,id:iid});spare=null;want=false;changed=false;post({t:'frame',buf,h},[buf])}
     if(t-lastTerr>=100){lastTerr=t;sendTerrain();if(view==='U'||view==='B')sendOverlay('U');if((view==='S'||view==='B')&&overlay)sendOverlay('S')}   // v1.7: 'B' is the split view, both halves
     if(sim.propsDirty||t-lastProps>=2000)sendProps();
     if(sim.ugDirty)sendUg();
@@ -115,7 +127,7 @@ export function startHost(port){
         case 'boot':Object.assign(S,m.s);if(m.aspect>0)aspect=m.aspect;break;
         case 'set':CMD.settings(m.s);changed=true;break;
         case 'pause':paused=!!m.v;last=now();break;
-        case 'view':view=m.v;overlay=!!m.overlay;lastTerr=-1e9;break;
+        case 'view':if(m.v!==view)viewT=now();view=m.v;overlay=!!m.overlay;lastTerr=-1e9;break;
         case 'aspect':aspect=m.v;break;
         case 'cams':cams=m.v;break;
         case 'want':spare=m.buf||spare;want=true;if(changed)publish(true);return;

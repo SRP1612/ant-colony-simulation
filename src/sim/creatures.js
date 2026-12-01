@@ -42,8 +42,21 @@ export function spawnBeetle(x,y){
   const b={kind:'beetle',role:'beetle',caste:'beetle',id:sim.nid++,x,y,ang:datan2(sim.H/2-y,sim.W/2-x)+(rnd()-.5),hp:24,maxhp:24,L:'S',timer:0,dead:false,engaged:false,age:0,energy:1,carry:0};
   sim.beetles.push(b);logEvent(`A ${BIO().short.toLowerCase()} beetle wandered in`);return b;
 }
+/* v1.7.1: each beetle's attackers (ants whose target it is), in sim.ants order, from one pass over the ants per tick
+   instead of a count and a filter (an allocation) over every ant for each beetle. Nothing in beetleTick changes a
+   target or the ant list, so the lists are exactly what the per-beetle scans saw. Scratch, reused from tick to tick. */
+const bAtt=[],bAttN=[];
+function beetleAttackers(){
+  const n=sim.beetles.length,B=sim.beetles;
+  while(bAtt.length<n){bAtt.push([]);bAttN.push(0)}
+  for(let j=0;j<bAtt.length;j++){const l=bAtt[j];for(let q=0;q<bAttN[j];q++)l[q]=null;bAttN[j]=0}   // no stale links to dead ants
+  if(!n)return;
+  for(const a of sim.ants){const t=a.target;if(!t||t.kind!=='beetle')continue;
+    for(let j=0;j<n;j++)if(B[j]===t){bAtt[j][bAttN[j]++]=a;break}}
+}
 export function beetleTick(dt){
   if(sim.beetles.length<Math.round(popB())&&sim.col.season!=='Winter'&&rnd()<dt*.004*Math.sqrt(sim.SC)*BIO().beetle)spawnBeetle();
+  beetleAttackers();
   for(let k=sim.beetles.length-1;k>=0;k--){
     const b=sim.beetles[k];b.timer+=dt;b.age+=dt;
     if(b.hp<=0){
@@ -51,10 +64,10 @@ export function beetleTick(dt){
       for(let s=0;s<9;s++){const a=rnd()*TAU,d=rnd()*2,j=Math.round(b.y+dsin(a)*d)*sim.W+Math.round(b.x+dcos(a)*d);if(j>0&&j<sim.N&&!sim.rock[j]){sim.fAmt[j]=Math.min(14,sim.fAmt[j]+6);sim.fQ[j]=3}}
       hooks.audio.play('victory',{x:b.x,y:b.y,L:'S',alt:'beetle'});hooks.toast('Beetle defeated: meat for the colony');logEvent('Beetle defeated (+meat)');continue;
     }
-    let att=0;for(const a of sim.ants)if(a.target===b)att++;
+    const vs=bAtt[k],att=bAttN[k];   // (k: beetles after this one only ever leave the list, so indices up to k still match)
     b.hp=Math.min(b.maxhp,b.hp+dt*.9);
     if(att){
-      if(rnd()<dt*1.1){const vs=sim.ants.filter(a=>a.target===b);const v=vs[(rnd()*vs.length)|0];if(v)v.hp-=.9;if(rnd()<.4)hooks.audio.play('beetle',{x:b.x,y:b.y,L:'S'})}
+      if(rnd()<dt*1.1){const v=vs[(rnd()*att)|0];if(v)v.hp-=.9;if(rnd()<.4)hooks.audio.play('beetle',{x:b.x,y:b.y,L:'S'})}
       if(rnd()<dt*2){burstAlarm(b.x,b.y,2,1.2);recordFight(b.x,b.y)}
     }else b.engaged=false;
     const leaving=b.timer>150;

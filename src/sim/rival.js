@@ -2,6 +2,7 @@
 import {CORNER_NAMES,CORNERS,S,SEAS,YEAR} from '../config.js';
 import {moveS,sense,steer,tendStep,tryAphid,tryFood,turnTo} from './ants.js';
 import {fight,recordFight} from './combat.js';
+import {hypGT,hypLT} from './grid.js';
 import {burstAlarm,scented} from './fields.js';
 import {hooks} from './hooks.js';
 import {logEvent,popB,sim,SPC} from './state.js';
@@ -41,13 +42,13 @@ function updR(r,dt){
   if(r.target&&fight(r,dt))return false;
   if(tendStep(r,dt))return false;
   r.timer+=dt;r.age+=dt;
-  const R=sim.rival,dxn=R.x+.5-r.x,dyn=R.y+.5-r.y,dn=Math.hypot(dxn,dyn),toN=datan2(dyn,dxn),i=(r.y|0)*sim.W+(r.x|0),ag=S.aggr/100;
+  const R=sim.rival,dxn=R.x+.5-r.x,dyn=R.y+.5-r.y,toN=datan2(dyn,dxn),i=(r.y|0)*sim.W+(r.x|0),ag=S.aggr/100;
   let goHome=sim.col.rain>.45||r.age>150*sim.SC,sp=r.caste==='major'?4.2:4.8;
   if(r.raid){   // a raid column marches on your entrance to steal from the granary
     if(sim.simT-r.raid>70||sim.col.rain>.45)r.raid=0;
     else{
-      const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y,d=Math.hypot(dx,dy);scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
-      if(d>1.8){turnTo(r,datan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
+      const dx=sim.ex+.5-r.x,dy=sim.ey+.5-r.y;scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*2.5);
+      if(hypGT(dx,dy,1.8)){turnTo(r,datan2(dy,dx),dt*2.2);r.ang+=(rnd()-.5)*.15;moveS(r,r.caste==='major'?4.4:5,dt);return false}
       const take=1.5*popB(),room=!R.raidOn||R.raidOn.cap==null||R.raidOn.stole+take<=R.raidOn.cap;if(r.caste!=='major'&&!sim.col.plugged&&sim.col.food>=take&&room){sim.col.food-=take;sim.col.stolen+=take;if(R.raidOn)R.raidOn.stole+=take;r.carry=1;r.cq=take;r.fs=1.2;r.timer=0;r.raid=0;r.ang+=PI;hooks.audio.play('pick',{x:r.x,y:r.y,L:'S'});burstAlarm(sim.ex,sim.ey,3,1.5);return false}
       r.ang+=(rnd()-.5)*1.2;if(rnd()<dt)burstAlarm(r.x,r.y,2,1);moveS(r,1.6,dt);return false;
     }
@@ -61,8 +62,8 @@ function updR(r,dt){
       else{
         r.ang+=(rnd()-.5)*.2;const rp=r.raidP&&r.raidP.n>0?r.raidP:null;
         if(rp){turnTo(r,datan2(rp.y-r.y,rp.x-r.x),dt*.9);
-          if(Math.hypot(rp.x-r.x,rp.y-r.y)<2.5&&rnd()<dt*ag*.6){const ap=sim.aphids.find(q=>q.p===rp&&Math.abs(q.x-r.x)<2&&Math.abs(q.y-r.y)<2);if(ap){ap.dead=true;sim.aphids.splice(sim.aphids.indexOf(ap),1)}}}
-        else if(ag>.5)turnTo(r,datan2(sim.ey-r.y,sim.ex-r.x),dt*(ag-.5)*1.2);else if(dn>14*sim.SC)turnTo(r,toN,dt*.8);
+          if(hypLT(rp.x-r.x,rp.y-r.y,2.5)&&rnd()<dt*ag*.6){const ap=sim.aphids.find(q=>q.p===rp&&Math.abs(q.x-r.x)<2&&Math.abs(q.y-r.y)<2);if(ap){ap.dead=true;sim.aphids.splice(sim.aphids.indexOf(ap),1)}}}
+        else if(ag>.5)turnTo(r,datan2(sim.ey-r.y,sim.ex-r.x),dt*(ag-.5)*1.2);else if(hypGT(dxn,dyn,14*sim.SC))turnTo(r,toN,dt*.8);
       }
     }
   }else if(r.carry===1){goHome=true;scented(i);sim.rFood[i]=Math.min(6,sim.rFood[i]+dt*4*r.fs*r.cq);r.fs*=dexp(-dt*.04);steer(r,sim.rHome,.1);turnTo(r,toN,dt*(.4+r.timer*.03/sim.SC));r.ang+=(rnd()-.5)*.12}
@@ -73,7 +74,7 @@ function updR(r,dt){
     if(sim.alarm[i]>.3&&ag<.5)steer(r,sim.alarm,-.25);
     steer(r,sim.rFood,.12);r.ang+=(rnd()-.5)*.2;if(!tryFood(r))tryAphid(r);
   }
-  if(goHome&&dn<1.4){R.food+=r.carry===1?r.cq*(1+RIVAL.haul*bigS()*econ()):0;r.home=true;return true}
+  if(goHome&&hypLT(dxn,dyn,1.4)){R.food+=r.carry===1?r.cq*(1+RIVAL.haul*bigS()*econ()):0;r.home=true;return true}
   moveS(r,sp,dt);return false;
 }
 export function rivalTick(dt){
@@ -100,7 +101,7 @@ export function rivalTick(dt){
     if(R.raidQ>0&&(R.raidQT-=dt)<=0){R.raidQT=.35;R.raidQ--;const maj=rnd()<.45;
       sim.rivals.push({raidP:null,raid:sim.simT,id:sim.nid++,rival:true,role:maj?'rival_soldier':'rival_worker',caste:maj?'major':'minor',L:'S',x:R.x+.5+(rnd()-.5),y:R.y+.5+(rnd()-.5),ang:datan2(sim.ey-R.y,sim.ex-R.x),carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:maj?2.4:1.1,target:null,panic:0,mv:0})}
     /* defenders pour out when your raiders reach the crater */
-    if(sim.col.raid&&R.pop>2&&rnd()<dt*.9){let at=null;for(const a of sim.ants)if(a.raid&&a.L==='S'&&Math.hypot(a.x-R.x,a.y-R.y)<4){at=a;break}
+    if(sim.col.raid&&R.pop>2&&rnd()<dt*.9){let at=null;for(const a of sim.ants)if(a.raid&&a.L==='S'&&hypLT(a.x-R.x,a.y-R.y,4)){at=a;break}
       if(at&&sim.rivals.filter(r=>Math.hypot(r.x-R.x,r.y-R.y)<5).length<(s>0?Math.round(RIVAL.defend*popB()):6))sim.rivals.push({raidP:null,id:sim.nid++,rival:true,role:'rival_soldier',caste:'major',L:'S',x:R.x+.5,y:R.y+.5,ang:rnd()*TAU,carry:0,cq:1,fs:0,hs:1,timer:0,age:0,hp:2.2,target:at,panic:0,mv:0})}
   }else if(R.pop<=0&&!R.defeated)rivalDefeated();
   else if(R.defeated&&(R.peaceT-=dt)<=0&&!sim.rivals.length)refoundRival();
@@ -138,9 +139,9 @@ export function launchRaid(){
 export function raidS(a,dt){
   const R=sim.rival;
   if(!sim.col.raid||R.defeated||R.pop<=0||sim.simT-a.raid>75||a.energy<.25||sim.col.rain>.45){a.raid=0;a.st='home';return false}
-  const dx=R.x+.5-a.x,dy=R.y+.5-a.y,d=Math.hypot(dx,dy),i=(a.y|0)*sim.W+(a.x|0);
+  const dx=R.x+.5-a.x,dy=R.y+.5-a.y,i=(a.y|0)*sim.W+(a.x|0);
   scented(i);sim.home[i]=Math.min(5,sim.home[i]+dt*2);   // the raid trail leads back home
-  if(d>2.2){turnTo(a,datan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
+  if(hypGT(dx,dy,2.2)){turnTo(a,datan2(dy,dx),dt*2.2);a.ang+=(rnd()-.5)*.15;moveS(a,a.caste==='major'?4.6:5,dt);return true}
   a.ang+=(rnd()-.5)*.8;
   if(a.caste==='major'){
     const s=bigS(),e=Math.min(1,econ()),front=s>0&&atCrater>0?1-(1-Math.min(1,RIVAL.front*popB()/atCrater))*e:1;   // v1.5: big maps, only so many fit round the crater

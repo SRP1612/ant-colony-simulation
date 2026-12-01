@@ -19,7 +19,7 @@ import {packSave} from './sim/savefile.js';
 import {sim} from './sim/state.js';
 import {summary as sumLocal} from './sim/summary.js';
 import {overlayS,overlayU,Tracker} from './sim/track.js';
-import {resetMirror,unpackFrame} from './sim/wire.js';
+import {resetMirror,setInspected,unpackFrame} from './sim/wire.js';
 import {page} from './view.js';
 import {ugUnpack} from './world/underground.js';
 /* ---------------- local mode ---------------- */
@@ -179,7 +179,9 @@ export function restoreSave(d){
 export const summary=()=>mode.worker?(last&&last.sum||null):sumLocal();
 /* the inspector: which entity, and its rows (worker mode: the latest the worker sent, null until it has) */
 const PAGE_INSP=new Set(['prop','ug','chamber','rival_nest','replete']);
-export function inspectTarget(o){if(o&&PAGE_INSP.has(o.kind))o=null;if(mode.worker)post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}   // props, buried things, chambers, the rival nest and repletes are inspected on the page
+export function inspectTarget(o){if(o&&PAGE_INSP.has(o.kind))o=null;if(mode.worker){setInspected(o);post({t:'insp',kind:o?kindOf(o):null,id:o?o.id:null})}}   // props, buried things, chambers, the rival nest and repletes are inspected on the page
+/* (worker mode: the page's ants and rivals are pooled objects that the next frame may fill with another ant; setInspected
+   pins the one the inspector now holds, so it stays that ant, wire.js) */
 export function inspectRows(o){
   if(!mode.worker)return inspectInfo(o);
   const r=last&&last.insp;return r&&r.key===kindOf(o)+':'+o.id?r:null;
